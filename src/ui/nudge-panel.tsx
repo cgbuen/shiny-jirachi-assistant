@@ -1,5 +1,6 @@
 import { useMemo } from 'preact/hooks';
-import { formatPlayTime } from '../core/checksum';
+import { formatPlayTime, hex4 } from '../core/checksum';
+import { spreadOf } from '../core/jirachi';
 import { describeKey, nudgeItems, nudgeRows, outcomeFor } from '../core/nudge';
 import { bestNudgeAt, nearestNudgeTime, type Technique } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
@@ -57,6 +58,7 @@ export function NudgePanel(props: {
 
       {nudge ? (
         <>
+          <p data-testid="nudge-aim">Aiming at seed <b class="mono">{hex4(nudge.seed)}</b> · {spreadOf(nudge.seed).nature}</p>
           <table>
             <thead><tr><th>Game option</th><th class="m">Set to</th><th>Done</th></tr></thead>
             <tbody>

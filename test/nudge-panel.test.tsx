@@ -5,6 +5,7 @@ import { App } from '../src/app';
 import { formatPlayTime, playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
 import { nudgeItems } from '../src/core/nudge';
+import { spreadOf } from '../src/core/jirachi';
 import type { OptionVariant } from '../src/core/shiny';
 import { runCharacter, initialRun } from '../src/state/run';
 import type { KeyValueStore } from '../src/state/persist';
@@ -93,6 +94,21 @@ describe('Nudge panel', () => {
     expect(other).toBeTruthy();
     setTicks(other!);
     expect(screen.getByTestId('stale-warning').textContent).toContain('already marked');
+  });
+
+  it('names the seed and nature being aimed at, and follows the encounters ticked', async () => {
+    await armed();
+    const key = (z: boolean, w: boolean, g: boolean) => OUTCOMES.findIndex((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g);
+    const aim = () => screen.queryByTestId('nudge-aim')?.textContent ?? null;
+    const expectFor = (z: boolean, w: boolean, g: boolean) => {
+      const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, TECH, P);
+      if (n) expect(aim()).toBe(`Aiming at seed ${n.seed.toString(16).toUpperCase().padStart(4, '0')} · ${spreadOf(n.seed).nature}`);
+      else expect(aim()).toBeNull();
+    };
+    expectFor(false, false, false);
+    tick('Zigzagoon'); expectFor(true, false, false);
+    tick('Wurmple'); expectFor(true, true, false);
+    tick('Wingull'); expectFor(true, true, true);
   });
 
   it('lists every game option with its value and a Done box', async () => {
