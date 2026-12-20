@@ -95,6 +95,18 @@ describe('Identify tab', () => {
     expect(rows()).toHaveLength(54);
   });
 
+  it('settles on its play times with a berry filter set (no redraw loop)', async () => {
+    mount();
+    fillFive();
+    fireEvent.click(within(screen.getByRole('group', { name: /Keep only/ })).getByLabelText('Salac'));
+    const pending = () => rows().filter((r) => r.children[6]!.textContent === '...').length;
+    await waitFor(() => expect(pending()).toBe(0));
+    const html = document.querySelector('[data-testid=candidates]')!.innerHTML;
+    // A loop would blank the column again on every redraw, so sample it for a while.
+    for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 10)); expect(pending()).toBe(0); }
+    expect(document.querySelector('[data-testid=candidates]')!.innerHTML).toBe(html);
+  });
+
   it('explains a bad entry and a result with no seed', () => {
     mount();
     type(obs(1).getByLabelText('HP'), '26');
@@ -130,7 +142,8 @@ describe('Identify tab', () => {
     it('shows the luck percentage: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1 } });
       fillFive();
-      expect(screen.getByTestId('near-status').textContent).toContain('not supported');
+      expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 of F500');
+      expect(screen.getByTestId('near-status').textContent).not.toContain('supported');
       expect(screen.getByTestId('luck').textContent).toContain('3.4%');
       expect(screen.getByTestId('luck').textContent).toContain('54 × 41 / 65,536');
       fireEvent.click(screen.getByLabelText('Salac'));

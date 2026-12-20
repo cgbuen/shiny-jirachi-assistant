@@ -62,7 +62,7 @@ export function TargetFinder(props: {
       <div class="row">
         <NumberField label="From (minutes)" value={f.fromMinutes} min={0} max={59} narrow onChange={(fromMinutes) => props.onInputs({ ...f, fromMinutes })} />
         <NumberField label="To (minutes)" value={f.toMinutes} min={0} max={59} narrow onChange={(toMinutes) => props.onInputs({ ...f, toMinutes })} />
-        <div class="field"><Check label="Tune options (try all 1,440 option combinations)" checked={f.tune} onChange={(tune) => props.onInputs({ ...f, tune })} /></div>
+        <Check label="Tune options (try all 1,440 option combinations)" checked={f.tune} onChange={(tune) => props.onInputs({ ...f, tune })} />
         {phase.kind === 'running'
           ? <button type="button" class="btn" onClick={cancel}>Cancel</button>
           : <button type="button" class="btn primary" disabled={invalid} onClick={start}>Find targets</button>}

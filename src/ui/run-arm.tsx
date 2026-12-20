@@ -26,11 +26,11 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
         <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
         <div><div class="mute small">Timer target</div><output class="bignum" aria-label="Timer target">{formatStopwatch(targetMs, true)}</output><div class="mute small" data-testid="from-now">{lead >= 0 ? `${secs(lead)} from now` : `${secs(-lead)} ago`}</div></div>
       </div>
-      <p class="mute small">Target play time {formatPlayTime(s.target)}.</p>
-      <div class="row" style={{ alignItems: 'center' }}>
+      <p class="mute small arm-target">Target play time {formatPlayTime(s.target)}.</p>
+      <div class="row adjust">
         <span class="mute">Adjust frame</span>
         <button type="button" class="btn" aria-label="Minus one frame" disabled={s.adjust <= -MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: -1 })}>−</button>
-        <output class="pill" aria-label="Frames adjusted">{s.adjust > 0 ? '+' : ''}{s.adjust} frames</output>
+        <output class="pill frames" aria-label="Frames adjusted">{s.adjust > 0 ? '+' : ''}{s.adjust} frames</output>
         <button type="button" class="btn" aria-label="Plus one frame" disabled={s.adjust >= MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: 1 })}>+</button>
         <button type="button" class="btn" disabled={s.adjust === 0} onClick={() => dispatch({ type: 'resetAdjust' })}>Reset</button>
       </div>

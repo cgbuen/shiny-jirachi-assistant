@@ -72,7 +72,7 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
         <Stepper label="Frame type" value={t.baseline.frameType} min={TECHNIQUE_LIMITS.frameType[0]} max={TECHNIQUE_LIMITS.frameType[1]} onChange={(v) => setBase({ frameType: v })} />
       </div>
       <h3 class="sub">The Nudge may change</h3>
-      <div class="row">
+      <div class="check-grid">
         {OPTION_KEYS.map((k) => (
           <Check key={k} label={`May change: ${OPTION_LABEL[k]}`} checked={t.mayChange[k]} onChange={(v) => props.onChange((cur) => ({ mayChange: { ...cur.mayChange, [k]: v } }))} />
         ))}

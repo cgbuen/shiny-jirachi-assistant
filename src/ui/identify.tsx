@@ -78,7 +78,8 @@ export function Identify(props: {
   const all = useMemo(() => (problem || entered.length === 0 ? [] : findCandidates(entered)), [entered, problem]);
   const salac = all.filter((c) => c.berry === 'Salac').length;
   const ganlon = all.length - salac;
-  const listed = s.berry === 'any' ? all : all.filter((c) => c.berry === (s.berry as Berry));
+  // Memoised: the play-time scan restarts whenever this list changes identity.
+  const listed = useMemo(() => (s.berry === 'any' ? all : all.filter((c) => c.berry === (s.berry as Berry))), [all, s.berry]);
 
   const aim = typedAim(s.aim) ?? props.lastAim?.seed ?? null;
   const aimFromRun = typedAim(s.aim) === null && props.lastAim !== null;
@@ -155,7 +156,7 @@ export function Identify(props: {
             <>
               {near ? (
                 <p data-testid="near-status">
-                  <span class={near.supported ? 'tag ok' : 'tag bad'}>{near.supported ? 'supported' : 'not supported'}</span>{' '}
+                  {near.supported ? <><span class="tag ok">supported</span>{' '}</> : null}
                   {near.supported
                     ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} of {hex4(aim!)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.distance})`).join(', ')}.</>
                     : <>No candidate is within {near.window} of {hex4(aim!)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} away` : 'none'}.</>}
@@ -191,7 +192,7 @@ export function Identify(props: {
                 </table>
               </div>
               <p class="mute small">Play times are for the Run's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options in Settings{props.hasIds ? '' : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
-              <div class="row">
+              <div class="row actions">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}
                 {note ? <span class="mute small" role="status">{note}</span> : null}
