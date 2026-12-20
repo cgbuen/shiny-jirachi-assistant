@@ -92,6 +92,12 @@ describe('Nudge panel', () => {
     expect(screen.getByTestId('stale-warning').textContent).toContain('already marked');
   });
 
+  it('shows the stopwatch time of the final cue, apart from the play time', async () => {
+    await armed();
+    expect(screen.getByTestId('armed-timer-target').textContent).toMatch(/^\d+:\d{2}/);
+    expect(screen.getByTestId('armed-timer-target').textContent).not.toBe(screen.getByTestId('armed-target').textContent);
+  });
+
   it('with no nudge, offers the nearest play time and re-submits it, and Undo restores the old one', async () => {
     await armed();
     const a = asFor(withoutNudge[0]!);

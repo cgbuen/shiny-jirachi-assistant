@@ -122,6 +122,9 @@ textarea.input { height: auto; padding: 6px 9px; }
 .finder-status progress { width: 100%; height: 8px; }
 .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .table-wrap.short { max-height: 340px; }
+.table-wrap.compact { max-height: 200px; width: fit-content; max-width: 100%; }
+.table-wrap.compact table { width: auto; }
+.table-wrap.compact :is(th, td) { padding: 3px 14px 3px 9px; }
 .alt-wrap { max-height: 360px; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { padding: 5px 9px; text-align: left; border-bottom: 1px solid var(--line); }

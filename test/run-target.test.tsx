@@ -46,7 +46,8 @@ describe('Target step', () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     expect(mode('target')).toBe('active');
     await waitTargets();
-    const cov = targets().map((tr) => Number(cell(tr, 1).split(' / ')[0]));
+    const cov = targets().map((tr) => Number(cell(tr, 2).split(' / ')[0]));
+    expect(cov.every((n) => n >= 1 && n <= 8)).toBe(true);
     expect(targets().length).toBeLessThanOrEqual(10);
     expect(cov).toEqual([...cov].sort((a, b) => b - a)); // coverage never goes up down the list
     expect(screen.getByTestId('path-banner').textContent).toContain('Path for Mudkip · XX:00');
@@ -66,6 +67,16 @@ describe('Target step', () => {
     expect(run().getByLabelText('Offset').textContent).toBe('494042');
     expect(stepEl('target').textContent).toContain('08m 02s 27F');
     expect(offsetMs(playTimeFrames(8, 2, 27), DEFAULT_PLAN)).toBe(494_042);
+  });
+
+  it('lists the shiny seeds each target reaches next to the play time', async () => {
+    await toTarget(R_ONLY);
+    await waitTargets();
+    expect(targets().some((tr) => cell(tr, 0) === '08m 02s 27F')).toBe(true);
+    expect(document.querySelector('[data-testid=targets] thead')!.textContent).toContain('Shiny seeds reached');
+    for (const tr of targets()) expect(cell(tr, 1)).toMatch(/^[0-9A-F]{4}(, [0-9A-F]{4})*$/);
+    const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
+    for (const tr of targets()) for (const sd of cell(tr, 1).split(', ')) expect(shiny).toContain(sd);
   });
 
   it('a target can be picked with the keyboard: rows are focusable and Enter or Space selects', async () => {

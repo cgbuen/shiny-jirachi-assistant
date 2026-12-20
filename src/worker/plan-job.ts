@@ -12,7 +12,10 @@ export interface PlanJob {
   hi: number;
 }
 
-export interface ComboRows { starter: Starter; clock: Clock; rows: TargetRow[] }
+/** A scored play time as sent back: the numbers, plus the distinct shiny seeds its nudges land on (sorted). */
+export interface PlanRow extends TargetRow { seeds: number[] }
+
+export interface ComboRows { starter: Starter; clock: Clock; rows: PlanRow[] }
 
 export type PlanFromWorker =
   | { kind: 'progress'; progress: Progress }
@@ -24,7 +27,7 @@ export type PlanRunner = (job: PlanJob, onProgress: (p: Progress) => void) => Ru
 
 /**
  * The scoring itself, as a generator so a worker or a sliced main-thread loop can drive it. Only play times
- * with at least one covered outcome are kept, and only frames, coverage and worst are sent back: the
+ * with at least one covered outcome are kept, and only frames, coverage, worst and the seeds reached are sent back: the
  * per-outcome nudges are recomputed for the one play time the user picks.
  */
 export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
@@ -35,7 +38,10 @@ export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
     const g = scoreWindow({ ...job.character, starter, clock }, job.technique, job.lo, job.hi);
     let s = g.next();
     while (!s.done) { yield { done: i * 1000 + (1000 * s.value.done) / s.value.total, total: n * 1000 }; s = g.next(); }
-    out.push({ starter, clock, rows: s.value.map((r) => ({ frames: r.frames, coverage: r.coverage, worst: r.worst })) });
+    out.push({ starter, clock, rows: s.value.map((r) => ({
+      frames: r.frames, coverage: r.coverage, worst: r.worst,
+      seeds: [...new Set(r.nudges.flatMap((nd) => (nd ? [nd.seed] : [])))].sort((a, b) => a - b),
+    })) });
   }
   return out;
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { MAX_ID_FRAME, searchGen3, type IdRow } from '../core/gen3';
-import { FieldGroup, TextField } from './controls';
+import { formatPlayTime } from '../core/checksum';
+import { FieldGroup, TextField, pickable } from './controls';
 
 const parse16 = (t: string): number | null | 'bad' => {
   const s = t.trim();
@@ -47,16 +48,15 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void }) {
         <p class="notice" role="status">No frame produces this TID{sid === null ? '' : ' and SID'}. Check the numbers read from the game.</p>
       ) : (
         <>
-          <p class="mute small" role="status">{rows.length} {rows.length === 1 ? 'match' : 'matches'}{result.truncated ? ' (list cut short)' : ''}. A TID can come from more than one frame: pick the one that fits when you saw it.</p>
-          <div class="table-wrap" tabIndex={0} aria-label="Matching frames">
+          <p class="mute small" role="status">{rows.length} {rows.length === 1 ? 'match' : 'matches'}{result.truncated ? ' (list cut short)' : ''}. A TID can come from more than one frame: click the one that fits when you saw it.</p>
+          <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Matching frames">
             <table>
-              <thead><tr><th>Pick</th><th class="m">Frame</th><th class="m">TID</th><th class="m">SID</th><th>Note</th></tr></thead>
+              <thead><tr><th class="m">Play time</th><th class="m">Frame</th><th class="m">TID</th><th class="m">SID</th>{near !== null ? <th>Note</th> : null}</tr></thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={r.frame} class={sel?.frame === r.frame ? 'sel' : undefined}>
-                    <td><input type="radio" name="lk-pick" aria-label={`Frame ${r.frame}`} checked={sel?.frame === r.frame} onChange={() => setChosen(r.frame)} /></td>
-                    <td class="m">{r.frame}</td><td class="m">{r.tid}</td><td class="m">{r.sid}</td>
-                    <td>{i === 0 && near !== null ? `closest to ${near}` : ''}</td>
+                  <tr key={r.frame} class={sel?.frame === r.frame ? 'sel' : undefined} aria-selected={sel?.frame === r.frame} {...pickable(() => setChosen(r.frame))}>
+                    <td class="m">{formatPlayTime(r.frame)}</td><td class="m">{r.frame}</td><td class="m">{r.tid}</td><td class="m">{r.sid}</td>
+                    {near !== null ? <td>{i === 0 ? `closest to ${near}` : ''}</td> : null}
                   </tr>
                 ))}
               </tbody>

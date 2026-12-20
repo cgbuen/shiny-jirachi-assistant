@@ -200,6 +200,21 @@ describe('TID step', () => {
     expect(stepEl('tid').textContent).toContain('Enter the TID');
   });
 
+  it('lists matching frames with their play time, picks a row by clicking it, and has no pick column', () => {
+    toTid();
+    setInput(TID_LABEL, '17070');
+    setInput('SID (optional)', '2128');
+    const table = within(stepEl('tid')).getByRole('region', { name: 'Matching frames' });
+    expect([...table.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['Play time', 'Frame', 'TID', 'SID']);
+    const row = [...table.querySelectorAll('tbody tr')].find((tr) => tr.children[1]!.textContent === '4500') as HTMLElement;
+    expect(row.children[0]!.textContent).toBe('01m 15s 00F'); // 4,500 frames
+    expect(table.querySelector('input[type=radio]')).toBeNull();
+    expect(row.tabIndex).toBe(0);
+    fireEvent.click(row);
+    expect(row.getAttribute('aria-selected')).toBe('true');
+    expect(within(stepEl('tid')).getByText('Use frame 4500')).toBeTruthy();
+  });
+
   it('picking a row sets the frame and SID, moves to Target and locks name and gender', () => {
     toTid();
     setInput(TID_LABEL, '17070');
