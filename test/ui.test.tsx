@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
@@ -49,18 +50,33 @@ describe('name keypad', () => {
 });
 
 describe('number field', () => {
-  it('clamps what it reports, lets the text be emptied, and shows the clamped value on blur', () => {
+  it('reports only whole numbers in range, lets the text be emptied, and says what is wrong', () => {
     const seen: number[] = [];
-    const Host = () => <NumberField label="Frames" value={seen.at(-1) ?? 5} min={0} max={59} onChange={(v) => seen.push(v)} />;
+    const Host = () => {
+      const [v, setV] = useState(5);
+      return <NumberField label="Frames" value={v} min={0} max={59} onChange={(n) => { seen.push(n); setV(n); }} />;
+    };
     render(<Host />);
     const input = screen.getByLabelText('Frames') as HTMLInputElement;
-    fireEvent.input(input, { target: { value: '99' } });
-    expect(seen.at(-1)).toBe(59);
-    fireEvent.input(input, { target: { value: '' } });
-    expect(input.value).toBe('');
-    expect(seen).toEqual([59]);
-    fireEvent.input(input, { target: { value: '-4' } });
-    expect(seen.at(-1)).toBe(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.input(input, { target: { value: '42' } });
+    expect(seen).toEqual([42]);
+    expect(screen.queryByRole('alert')).toBeNull();
+    for (const bad of ['99', '', '-4', 'abc', '4x', '1.5']) {
+      fireEvent.input(input, { target: { value: bad } });
+      expect(input.value).toBe(bad);
+      expect(screen.getByRole('alert').textContent).toBe('Enter a whole number from 0 to 59.');
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id);
+    }
+    expect(seen).toEqual([42]); // nothing bad was reported
+    fireEvent.input(input, { target: { value: ' 7 ' } });
+    expect(seen).toEqual([42, 7]);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.input(input, { target: { value: 'abc' } });
+    fireEvent.blur(input);
+    expect(input.value).toBe('7');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -171,6 +187,8 @@ describe('frame and offset box', () => {
     fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '4500' } });
     expect(screen.getByLabelText('Frame').textContent).toBe('4413');
     fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '45x' } });
+    expect(screen.getByRole('alert').className).toBe('err');
+    expect(screen.getByLabelText(/idFrame/).closest('.field')!.contains(screen.getByRole('alert'))).toBe(true); // under its own input
     expect(screen.getByRole('alert').textContent).toMatch(/whole number/);
     fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '' } });
     expect(screen.getByLabelText('Frame').textContent).toBe('-');

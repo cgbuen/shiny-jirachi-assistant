@@ -5,7 +5,7 @@ import type { PlanConstants } from '../core/flowplan';
 import { CueRunner, prefersReducedMotion, type CueRun } from '../cues/render';
 import { runCueSettings, type RunCueSettings } from '../state/settings';
 import type { CueSettings } from '../cues/gating';
-import { Card, NumberField } from './controls';
+import { Card, FieldGroup, NumberField } from './controls';
 
 /** One practice timer: the final cue lands this long after it starts (more if the cue group is longer). */
 export const TRIAL_MS = 5000;
@@ -86,7 +86,7 @@ export function Practice(props: {
     <>
       <Card title="Practice">
         <p class="mute">Each round is a short timer with the Run's cue group ({beeps} beep{beeps === 1 ? '' : 's'}, {interval} ms apart). Press Space, or the pad below, exactly on the final cue. The page compares your press with the cue and suggests a bias for the Offset. Keep this window in front and on the display you will really use.</p>
-        <div class="row">
+        <FieldGroup id="practice-row">
           <NumberField label="Presses" id="practice-presses" narrow value={total} min={PRESS_RANGE.min} max={PRESS_RANGE.max} onChange={setTotal} />
           {running ? <button type="button" class="btn" onClick={stop}>Stop</button>
             : <button type="button" class="btn primary" onClick={start}>Start practice</button>}
@@ -94,7 +94,7 @@ export function Practice(props: {
             {running ? `Press ${Math.min(errors.length + 1, total)} of ${total}` : done ? 'Done' : errors.length ? 'Stopped' : ''}
             {missed ? ` · ${missed} round${missed === 1 ? '' : 's'} with no press` : ''}
           </span>
-        </div>
+        </FieldGroup>
         <CueRunner run={run} settings={settings} reducedMotion={reduced}>
           <button type="button" class="btn pad" disabled={!running} onPointerDown={(e) => press(e.timeStamp)} onKeyDown={(e) => { if (e.key === ' ') e.preventDefault(); }}>
             Press here on the final cue (or Space)

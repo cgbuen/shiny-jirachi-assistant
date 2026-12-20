@@ -33,24 +33,26 @@ describe('manual Fixed Offset timer', () => {
     expect(document.querySelector('.err')).toBeNull();
   });
 
-  it('shows each error under its own field and disables Start', () => {
+  it('says what is wrong once, below the row, and marks the fields that are wrong', () => {
     render(<Timers store={memoryStore()} reducedMotion={false} />);
+    const alertText = () => document.getElementById('fixed-row-err')?.textContent ?? null;
     type(OFFSETS, '1999'); // below 500 * 4
     expect(field(OFFSETS).getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById('fixed-offsets-err')!.textContent).toContain('2,000');
+    expect(field(OFFSETS).getAttribute('aria-describedby')).toBe('fixed-row-err');
+    expect(alertText()).toContain('2,000');
     expect(start().disabled).toBe(true);
     type(OFFSETS, '5000');
     type('Interval (ms)', 'abc');
-    expect(document.getElementById('fixed-interval-err')!.textContent).toContain('whole number');
+    expect(alertText()).toContain('whole number');
     type('Beeps', '99999999999');
-    expect(document.getElementById('fixed-beeps-err')!.textContent).toContain('whole number');
-    expect(document.getElementById('fixed-offsets-err')).toBeNull();
+    expect(document.querySelectorAll('#fixed-row-err > span')).toHaveLength(2); // one line per problem, one element
+    expect(field(OFFSETS).getAttribute('aria-invalid')).toBeNull();
     type(OFFSETS, '33553920');
     type('Interval (ms)', '500');
     type('Beeps', '5');
-    expect(document.getElementById('fixed-offsets-err')!.textContent).toContain('33,553,920');
+    expect(alertText()).toContain('33,553,920');
     type(OFFSETS, '5000//6000');
-    expect(document.getElementById('fixed-offsets-err')!.textContent).toContain('empty');
+    expect(alertText()).toContain('empty');
     expect(start().disabled).toBe(true);
   });
 

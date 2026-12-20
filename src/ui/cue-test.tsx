@@ -5,7 +5,7 @@ import {
   FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings,
 } from '../cues/gating';
 import type { Fired } from '../cues/raf-engine';
-import { Card, Check, NumberField } from './controls';
+import { Card, Check, FieldGroup, NumberField } from './controls';
 
 const LEAD_MS = 6000;
 
@@ -58,12 +58,12 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
   return (
     <Card title="Cue test">
       <p class="mute">Runs one group of cues {finalAt / 1000} s after you press Start, so you can see the panel flash and the sweep bar and read the timing the page achieved on this display. Keep this window in front.</p>
-      <div class="row">
+      <FieldGroup id="cue-fields">
         <NumberField label="Test interval (ms)" value={interval} min={1} max={60_000} onChange={setInterval_} id="cue-interval" />
         <NumberField label="Test beeps" value={beeps} min={1} max={20} onChange={setBeeps} id="cue-beeps" />
         <NumberField label="Flash length (ms)" value={settings.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => update({ flashMs: v })} id="cue-flash" />
         <NumberField label="Display delay (ms)" value={settings.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => update({ latencyMs: v })} id="cue-delay" />
-      </div>
+      </FieldGroup>
       <p class="mute">Display delay: how late the flash reaches your eyes (screen, capture card). A positive number draws the flash that much earlier.</p>
       <Check label="No flashing (sweep bar only)" checked={!flashing} onChange={(v) => update({ noFlash: v })}
         note={settings.noFlash === null && reduced ? 'Following your system "reduce motion" setting.' : ''} />

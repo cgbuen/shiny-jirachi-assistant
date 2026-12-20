@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { DEFAULT_PLAN, planNumbers, type PlanConstants } from '../core/flowplan';
 import { MAX_ID_FRAME } from '../core/gen3';
 import { copyText } from './clipboard';
-import { Card } from './controls';
+import { Card, FieldError } from './controls';
 
 /** The Frame and Offset to type into a timer for a play time (SPEC 5.9). */
 export function FrameOffsetBox(props: {
@@ -20,7 +20,7 @@ export function FrameOffsetBox(props: {
     <Card title="Frame and Offset for the timer">
       <div class="field">
         <label for="id-frame">idFrame (from the TID lookup)</label>
-        <input id="id-frame" class="input" inputMode="numeric" autocomplete="off" value={shown} aria-invalid={bad}
+        <input id="id-frame" class="input" inputMode="numeric" autocomplete="off" value={shown} aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'id-frame-err' : undefined}
           onInput={(e) => {
             const t = e.currentTarget.value;
             setText(t);
@@ -28,8 +28,8 @@ export function FrameOffsetBox(props: {
             else if (/^\d+$/.test(t.trim())) props.onIdFrame(Math.min(Number(t.trim()), MAX_ID_FRAME));
           }}
           onBlur={() => setText(null)} />
+        {bad ? <FieldError id="id-frame-err">Enter a whole number from 0 to {MAX_ID_FRAME}.</FieldError> : null}
       </div>
-      {bad ? <p class="notice" role="alert">idFrame must be a whole number.</p> : null}
       <div class="row big-numbers">
         <div>
           <div class="mute small">Frame</div>

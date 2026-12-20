@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '../cues/render';
 import {
   OPTION_CHOICES, PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
 } from '../state/settings';
-import { Card, Check, NumberField, Segmented, Stepper } from './controls';
+import { Card, Check, FieldGroup, NumberField, Segmented, Stepper, TextField } from './controls';
 import type { AppSettings } from './use-settings';
 
 /** A number field that accepts decimals. The typed text stays as typed, and only a valid number is reported. */
@@ -15,17 +15,16 @@ function DecimalField(props: { label: string; value: number; onChange: (v: numbe
   const shown = text ?? String(props.value);
   const n = Number(shown);
   const bad = shown.trim() === '' || !Number.isFinite(n) || n < props.min || n > props.max;
+  const label = `${props.label}${props.unit ? ` (${props.unit})` : ''}`;
   return (
-    <div class="field">
-      <label for={props.id}>{props.label}{props.unit ? ` (${props.unit})` : ''}</label>
-      <input id={props.id} class="input" inputMode="decimal" autocomplete="off" value={shown} aria-invalid={bad}
-        onInput={(e) => { const t = e.currentTarget.value; setText(t); const v = Number(t); if (t.trim() !== '' && Number.isFinite(v) && v >= props.min && v <= props.max) props.onChange(v); }}
-        onBlur={() => setText(null)} />
-      {bad ? <small class="mute" role="alert">Enter a number from {props.min} to {props.max}.</small> : null}
-    </div>
+    <TextField
+      id={props.id} label={label} errorLabel={props.label} inputMode="decimal" value={shown}
+      error={bad ? `Enter a number from ${props.min} to ${props.max}.` : null}
+      onInput={(t) => { setText(t); const v = Number(t); if (t.trim() !== '' && Number.isFinite(v) && v >= props.min && v <= props.max) props.onChange(v); }}
+      onBlur={() => setText(null)}
+    />
   );
 }
-
 const OPTION_LABEL: Record<OptionKey, string> = {
   textSpeed: 'Text speed', battleScene: 'Battle scene', battleStyle: 'Battle style', sound: 'Sound', buttonMode: 'Button mode', frameType: 'Frame type',
 };
@@ -39,13 +38,13 @@ function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanC
   return (
     <Card title="Timing constants" aside={custom ? <span class="tag warn">changed from the defaults</span> : undefined}>
       <p class="mute">These turn a play time into the Frame and Offset for the timer. Only FPS is a fact about the console. The rest describe the routine they came from (same encounters, same start sync), so change them only to match yours. They update the Frame and Offset everywhere at once.</p>
-      <div class="row">
+      <FieldGroup id="set-timing">
         <DecimalField id="set-fps" label="FPS" value={k.fps} min={0.001} max={PLAN_LIMITS.fpsMax} onChange={(fps) => onChange({ fps })} />
         <NumberField label="ID frame adjustment" id="set-idadj" value={k.idFrameAdjustment} min={-a} max={a} onChange={(v) => onChange({ idFrameAdjustment: v })} />
         <NumberField label="Final frame adjustment" id="set-finaladj" value={k.finalFrameAdjustment} min={-a} max={a} onChange={(v) => onChange({ finalFrameAdjustment: v })} />
         <NumberField label="Extra delay (ms)" id="set-delay" value={k.extraDelayMs} min={0} max={PLAN_LIMITS.extraDelayMs} onChange={(v) => onChange({ extraDelayMs: v })} />
         <DecimalField id="set-bias" label="Bias" unit="frames" value={k.biasFrames} min={-PLAN_LIMITS.bias} max={PLAN_LIMITS.bias} onChange={(v) => onChange({ biasFrames: v })} />
-      </div>
+      </FieldGroup>
       {problem ? <p class="notice" role="alert">{problem}</p> : null}
       <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs} ms, bias {DEFAULT_PLAN.biasFrames}. Bias is normally set by Practice.</p>
     </Card>
@@ -78,14 +77,14 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
         ))}
       </div>
       <h3 class="sub">Planning</h3>
-      <div class="row">
+      <FieldGroup id="set-planning">
         <Stepper label="Nudge limit (option changes)" value={t.nudgeLimit} min={TECHNIQUE_LIMITS.nudgeLimit[0]} max={TECHNIQUE_LIMITS.nudgeLimit[1]} onChange={(v) => props.onChange({ nudgeLimit: v })} />
         <Stepper label="Minimum coverage (of 8)" value={t.minCoverage} min={TECHNIQUE_LIMITS.minCoverage[0]} max={TECHNIQUE_LIMITS.minCoverage[1]} onChange={(v) => props.onChange({ minCoverage: v })} />
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}
           onChange={(v) => props.onChange((cur) => ({ windowMinutes: [v, Math.max(v, cur.windowMinutes[1])] }))} />
         <NumberField label="Window to (min)" id="set-win-hi" narrow value={hi} min={wl} max={wh}
           onChange={(v) => props.onChange((cur) => ({ windowMinutes: [Math.min(v, cur.windowMinutes[0]), v] }))} />
-      </div>
+      </FieldGroup>
     </Card>
   );
 }
@@ -101,12 +100,12 @@ function CuesCard(props: {
   return (
     <Card title="Cues">
       <p class="mute">The cue group of a Run is {run.beeps} beep{run.beeps === 1 ? '' : 's'} {run.interval} ms apart, the last one on the target. The Timers tab has a Cue test to see and measure it.</p>
-      <div class="row">
+      <FieldGroup id="set-cues">
         <NumberField label="Run interval (ms)" id="set-run-interval" value={run.interval} min={il} max={ih} onChange={(v) => props.onRun({ interval: v, fastOk: false })} />
         <NumberField label="Run beeps" id="set-run-beeps" narrow value={run.beeps} min={bl} max={bh} onChange={(v) => props.onRun({ beeps: v })} />
         <NumberField label="Cue flash length (ms)" id="set-cue-flash" value={cue.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => props.onCue({ flashMs: v })} />
         <NumberField label="Cue display delay (ms)" id="set-cue-delay" value={cue.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => props.onCue({ latencyMs: v })} />
-      </div>
+      </FieldGroup>
       <p class="mute small">Display delay: how late the flash reaches your eyes (screen, capture card). A positive number draws the flash that much earlier.</p>
       <Check label="Never flash (sweep bar only)" checked={!flashing} onChange={(v) => props.onCue({ noFlash: v })}
         note={cue.noFlash === null && props.reducedMotion ? 'Following your system "reduce motion" setting.' : ''} />

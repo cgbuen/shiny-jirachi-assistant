@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { MAX_ID_FRAME, searchGen3, type IdRow } from '../core/gen3';
+import { FieldGroup, TextField } from './controls';
 
 const parse16 = (t: string): number | null | 'bad' => {
   const s = t.trim();
@@ -31,27 +32,15 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void }) {
 
   const rows = result?.rows ?? [];
   const sel = rows.find((r) => r.frame === chosen) ?? rows[0] ?? null;
-  const err = (v: number | null | 'bad', what: string) => (v === 'bad' ? <small class="err">{what}</small> : null);
+  const msg = (v: number | null | 'bad', max: number) => (v === 'bad' ? `Enter a whole number from 0 to ${max}.` : null);
 
   return (
     <div class="stack">
-      <div class="row">
-        <div class="field">
-          <label for="lk-tid">TID (read from the game)</label>
-          <input id="lk-tid" class="input" inputMode="numeric" autocomplete="off" value={tidText} onInput={(e) => { setTid(e.currentTarget.value); setChosen(null); }} />
-          {err(tid, 'TID is a whole number from 0 to 65535.')}
-        </div>
-        <div class="field">
-          <label for="lk-sid">SID (optional)</label>
-          <input id="lk-sid" class="input" inputMode="numeric" autocomplete="off" value={sidText} onInput={(e) => { setSid(e.currentTarget.value); setChosen(null); }} />
-          {err(sid, 'SID is a whole number from 0 to 65535.')}
-        </div>
-        <div class="field">
-          <label for="lk-near">Approx. frame (optional, sorts by closeness)</label>
-          <input id="lk-near" class="input" inputMode="numeric" autocomplete="off" value={nearText} onInput={(e) => { setNear(e.currentTarget.value); setChosen(null); }} />
-          {err(near, `Frame is a whole number from 0 to ${MAX_ID_FRAME.toLocaleString('en-US')}.`)}
-        </div>
-      </div>
+      <FieldGroup id="lk">
+        <TextField id="lk-tid" label="TID (read from the game)" errorLabel="TID" inputMode="numeric" value={tidText} error={msg(tid, 65535)} onInput={(v) => { setTid(v); setChosen(null); }} />
+        <TextField id="lk-sid" label="SID (optional)" errorLabel="SID" inputMode="numeric" value={sidText} error={msg(sid, 65535)} onInput={(v) => { setSid(v); setChosen(null); }} />
+        <TextField id="lk-near" label="Approx. frame (optional, sorts by closeness)" errorLabel="Frame" inputMode="numeric" value={nearText} error={msg(near, MAX_ID_FRAME)} onInput={(v) => { setNear(v); setChosen(null); }} />
+      </FieldGroup>
       {result === null ? (
         <p class="mute small">Enter the TID to list the frames it can come from.</p>
       ) : rows.length === 0 ? (

@@ -59,6 +59,7 @@ describe('Settings tab', () => {
     for (const bad of ['0', '-5', 'abc', '']) {
       type(s, 'FPS', bad);
       expect(s.getByRole('alert').textContent).toContain('Enter a number');
+      expect(s.getByRole('alert').className).toContain('err'); // the same error line as every other field
       expect((store.dump().constants as { fps: number }).fps).toBe(60);
     }
     type(s, 'FPS', '59.8');

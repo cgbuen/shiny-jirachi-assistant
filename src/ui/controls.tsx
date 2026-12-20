@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useState } from 'preact/hooks';
 import { clampInt } from '../core/u32';
 
 export interface Option<T extends string> { value: T; label: string }
@@ -23,31 +23,118 @@ export function Segmented<T extends string>(props: {
   );
 }
 
+/** The one inline error under an input: same look and wording style everywhere. Give the input `aria-describedby={id}`. */
+export function FieldError(props: { id: string; group?: boolean; children: ComponentChildren }) {
+  return <small class={props.group ? 'err group' : 'err'} id={props.id} role="alert">{props.children}</small>;
+}
+
+interface GroupReport { id: string; report: (field: string, label: string, message: string | null) => void }
+const GroupContext = createContext<GroupReport | null>(null);
+
 /**
- * A whole-number field that clamps to [min, max]. While typing, the text stays as typed (so a field can be
- * emptied and retyped); the clamped value is reported on every valid keystroke and shown again on blur.
+ * A row of fields. Whatever is wrong in the row is said once, in a line below the row, naming the fields, so an
+ * error never moves its field or its neighbours. A field with a bad value gets a warning border. A field that is
+ * not inside a group (a lone field in a card) shows its own error under itself.
+ */
+export function FieldGroup(props: { id: string; class?: string; children: ComponentChildren }) {
+  const [bad, setBad] = useState<Record<string, { label: string; message: string }>>({});
+  const report = (field: string, label: string, message: string | null) =>
+    setBad((cur) => {
+      const was = cur[field];
+      if (message === null ? was === undefined : was?.label === label && was.message === message) return cur;
+      const next = { ...cur };
+      if (message === null) delete next[field]; else next[field] = { label, message };
+      return next;
+    });
+  // One line per distinct message: "Atk, Def: Enter a whole number from 0 to 999."
+  const lines = new Map<string, string[]>();
+  for (const { label, message } of Object.values(bad)) lines.set(message, [...(lines.get(message) ?? []), label]);
+  return (
+    <GroupContext.Provider value={{ id: `${props.id}-err`, report }}>
+      <div class={props.class ? `row ${props.class}` : 'row'}>{props.children}</div>
+      {lines.size > 0 ? (
+        <FieldError id={`${props.id}-err`} group>
+          {[...lines].map(([message, labels]) => {
+            const names = labels.filter((l) => l !== '').join(', ');
+            return <span key={message}>{names ? `${names}: ` : ''}{message}</span>;
+          })}
+        </FieldError>
+      ) : null}
+    </GroupContext.Provider>
+  );
+}
+
+/**
+ * What an input needs to show an error: the id for its `aria-describedby`, and the inline error to render under
+ * it when it is not in a FieldGroup. `label` names the field in the group's line ('' when the message names it).
+ */
+export function useFieldError(id: string, label: string, message: string | null) {
+  const group = useContext(GroupContext);
+  useEffect(() => {
+    group?.report(id, label, message);
+    return () => group?.report(id, label, null);
+  }, [message, id, label]);
+  const errId = group ? group.id : `${id}-err`;
+  return {
+    invalid: message !== null ? ('true' as const) : undefined,
+    describedBy: message !== null ? errId : undefined,
+    inline: message !== null && !group ? <FieldError id={errId}>{message}</FieldError> : null,
+  };
+}
+
+/** A text input with a label and an error. The error text comes from the caller. */
+export function TextField(props: {
+  id: string; label: string; value: string; error: string | null; onInput: (v: string) => void; errorLabel?: string;
+  class?: string; style?: Record<string, string | number>; disabled?: boolean; maxLength?: number; placeholder?: string;
+  inputMode?: 'numeric' | 'decimal' | 'text'; onBlur?: () => void;
+}) {
+  const e = useFieldError(props.id, props.errorLabel ?? props.label, props.error);
+  return (
+    <div class="field">
+      <label for={props.id}>{props.label}</label>
+      <input
+        id={props.id} class={props.class ? `input ${props.class}` : 'input'} inputMode={props.inputMode ?? 'text'} autocomplete="off"
+        value={props.value} aria-invalid={e.invalid} aria-describedby={e.describedBy}
+        {...(props.style ? { style: props.style } : {})} {...(props.disabled !== undefined ? { disabled: props.disabled } : {})}
+        {...(props.maxLength !== undefined ? { maxLength: props.maxLength } : {})} {...(props.placeholder !== undefined ? { placeholder: props.placeholder } : {})}
+        onInput={(ev) => props.onInput(ev.currentTarget.value)} onBlur={props.onBlur}
+      />
+      {e.inline}
+    </div>
+  );
+}
+
+/**
+ * A whole-number field. While typing, the text stays as typed (so a field can be emptied and retyped).
+ * Text that is not a whole number in [min, max] shows an error and changes nothing; a valid number is reported
+ * on every keystroke. On blur the field shows the stored value again.
  */
 export function NumberField(props: {
   label: string; value: number; min: number; max: number; onChange: (v: number) => void; narrow?: boolean; id?: string;
 }) {
   const [text, setText] = useState<string | null>(null);
   const id = props.id ?? `num-${props.label.replace(/\W+/g, '-').toLowerCase()}`;
+  const bad = text !== null && parseWhole(text, props.min, props.max) === null;
   return (
-    <div class="field">
-      <label for={id}>{props.label}</label>
-      <input
-        id={id} class={props.narrow ? 'input narrow' : 'input'} inputMode="numeric" autocomplete="off"
-        value={text ?? String(props.value)}
-        onInput={(e) => {
-          const t = e.currentTarget.value;
-          setText(t);
-          const n = parseInt(t, 10);
-          if (!Number.isNaN(n)) props.onChange(clampInt(n, props.min, props.max));
-        }}
-        onBlur={() => setText(null)}
-      />
-    </div>
+    <TextField
+      id={id} label={props.label} value={text ?? String(props.value)} inputMode="numeric" {...(props.narrow ? { class: 'narrow' } : {})}
+      error={bad ? `Enter a whole number from ${props.min} to ${props.max}.` : null}
+      onInput={(t) => {
+        setText(t);
+        const n = parseWhole(t, props.min, props.max);
+        if (n !== null) props.onChange(n);
+      }}
+      onBlur={() => setText(null)}
+    />
   );
+}
+
+/** Text that is a whole number within [min, max] (optional sign, surrounding spaces allowed), else null. */
+export function parseWhole(text: string, min: number, max: number): number | null {
+  const t = text.trim();
+  if (!/^[+-]?\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n >= min && n <= max ? n : null;
 }
 
 /** A small - / + selector for a bounded whole number. */

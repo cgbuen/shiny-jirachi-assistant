@@ -5,7 +5,7 @@ import { CueRunner, prefersReducedMotion, type CueRun } from '../cues/render';
 import { FAST_INTERVAL_MS, needsConfirmation, type CueSettings } from '../cues/gating';
 import { parseFixedFields } from '../state/timer';
 import { readAll, writeSection, type KeyValueStore } from '../state/persist';
-import { Card, Check } from './controls';
+import { Card, Check, FieldGroup, TextField } from './controls';
 
 const SECTION = 'timer';
 /** The run ends this long after the last offset, so the final flash is seen. */
@@ -56,17 +56,12 @@ export function FixedTimer(props: { store: KeyValueStore | undefined; settings: 
   return (
     <Card title="Manual timer (Fixed Offset)">
       <p class="mute">A simple countdown with cues, for testing the cue settings and as a fallback. The live run happens on the Run tab. The last cue of each offset is exactly on that offset.</p>
-      <div class="row">
+      <FieldGroup id="fixed-row">
         {(['offsets', 'interval', 'beeps'] as const).map((k) => (
-          <div class="field" key={k}>
-            <label for={`fixed-${k}`}>{LABELS[k]}</label>
-            <input id={`fixed-${k}`} class="input" style={{ width: WIDTH[k] }} value={fields[k]} disabled={run !== null} autocomplete="off"
-              aria-invalid={errors[k] ? 'true' : undefined} aria-describedby={errors[k] ? `fixed-${k}-err` : undefined}
-              onInput={(e) => set(k, e.currentTarget.value)} />
-            {errors[k] ? <small class="err" id={`fixed-${k}-err`}>{errors[k]}</small> : null}
-          </div>
+          <TextField key={k} id={`fixed-${k}`} label={LABELS[k]} errorLabel="" value={fields[k]} error={errors[k] ?? null}
+            style={{ width: WIDTH[k] }} disabled={run !== null} onInput={(v) => set(k, v)} />
         ))}
-      </div>
+      </FieldGroup>
       {needConfirm && (
         <div class="notice" role="alert">
           An interval below {FAST_INTERVAL_MS} ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.

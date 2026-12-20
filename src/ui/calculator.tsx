@@ -5,7 +5,7 @@ import {
 } from '../core/checksum';
 import { DEFAULT_CALCULATOR, MAX_RANGE, parseCalculator, type CalculatorState } from '../state/calculator';
 import { browserStore, readAll, writeSection, type KeyValueStore } from '../state/persist';
-import { Card, Check, NumberField, Segmented, Stepper } from './controls';
+import { Card, Check, FieldGroup, NumberField, Segmented, Stepper } from './controls';
 import { NameKeypad } from './name-keypad';
 import { ResultsTable } from './results-table';
 import { SeedTable } from './seed-table';
@@ -83,11 +83,11 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
           <NameKeypad name={c.name} onChange={(name) => set({ name })} />
         </Card>
         <Card title="Identity">
-          <div class="row">
+          <FieldGroup id="calc-ids">
             <Segmented<Gender> label="Gender" name="gender" value={c.gender} options={opts(['Boy'], ['Girl'])} onChange={(gender) => set({ gender })} />
             <NumberField label="TID" value={c.tid} min={0} max={65535} onChange={(tid) => set({ tid })} />
             <NumberField label="SID" value={c.sid} min={0} max={65535} onChange={(sid) => set({ sid })} />
-          </div>
+          </FieldGroup>
           <div class="row">
             <Segmented<Starter> label="Starter" name="starter" value={c.starter} options={opts(['Treecko'], ['Torchic'], ['Mudkip'])} onChange={(starter) => set({ starter })} />
             <Segmented<Clock> label="Room clock" name="clock" value={c.clock} options={opts<Clock>(['XX:00', 'XX:00 (no change)'], ['XX:01-59', 'XX:01-59 (nudge)'], ['00:00'])} onChange={(clock) => set({ clock })} />
@@ -115,12 +115,12 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
           </div>
         </Card>
         <Card title="Play time">
-          <div class="row">
+          <FieldGroup id="calc-time">
             <NumberField label="Minutes" value={state.minutes} min={0} max={59} narrow onChange={(minutes) => setState((s) => ({ ...s, minutes }))} />
             <NumberField label="Seconds" value={state.seconds} min={0} max={59} narrow onChange={(seconds) => setState((s) => ({ ...s, seconds }))} />
             <NumberField label="Frames" value={state.frames} min={0} max={59} narrow onChange={(f) => setState((s) => ({ ...s, frames: f }))} />
             <p class="mute small">= {frames.toLocaleString('en-US')} frames (max {MAX_FRAMES.toLocaleString('en-US')})</p>
-          </div>
+          </FieldGroup>
         </Card>
         <button type="button" class="btn" onClick={() => setState(DEFAULT_CALCULATOR)}>Reset to defaults</button>
       </div>

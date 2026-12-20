@@ -5,7 +5,7 @@ import { minutesToFrames, type ShinyTarget } from '../core/shiny';
 import type { FinderInputs } from '../state/calculator';
 import { LIST_LIMIT, type Runner, type SearchResult } from '../worker/protocol';
 import { copyText } from './clipboard';
-import { Card, Check, NumberField, pickable } from './controls';
+import { Card, Check, FieldGroup, NumberField, pickable } from './controls';
 
 type Phase =
   | { kind: 'idle' }
@@ -59,7 +59,7 @@ export function TargetFinder(props: {
 
   return (
     <Card title="Find play times for this character" aside="plain target finder (the Run tab uses the planner list instead)">
-      <div class="row">
+      <FieldGroup id="tf-range">
         <NumberField label="From (minutes)" value={f.fromMinutes} min={0} max={59} narrow onChange={(fromMinutes) => props.onInputs({ ...f, fromMinutes })} />
         <NumberField label="To (minutes)" value={f.toMinutes} min={0} max={59} narrow onChange={(toMinutes) => props.onInputs({ ...f, toMinutes })} />
         <Check label="Tune options (try all 1,440 option combinations)" checked={f.tune} onChange={(tune) => props.onInputs({ ...f, tune })} />
@@ -67,7 +67,7 @@ export function TargetFinder(props: {
           ? <button type="button" class="btn" onClick={cancel}>Cancel</button>
           : <button type="button" class="btn primary" disabled={invalid} onClick={start}>Find targets</button>}
         <button type="button" class="btn" disabled={phase.kind === 'running' || phase.kind === 'idle'} onClick={clear}>Clear results</button>
-      </div>
+      </FieldGroup>
       {invalid ? <p class="notice" role="alert">From must not be greater than To.</p> : null}
 
       <div role="status" class="finder-status">

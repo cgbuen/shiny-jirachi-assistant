@@ -197,10 +197,78 @@ describe('Identify tab', () => {
       fireEvent.click(screen.getByLabelText(/Play times with option changes/)); // a new scan replaces the old one
       expect(cancels).toBeGreaterThan(before);
     });
+    it('keeps the old play times while a new list is scanned, and shows "..." only for seeds not scanned yet', async () => {
+      let release: (v: ReturnType<typeof playTimesFor>) => void = () => {};
+      const runner = vi.fn((job: { seeds: number[] }) => ({
+        done: new Promise<ReturnType<typeof playTimesFor>>((res) => { release = res; }), cancel: () => {}, job,
+      }));
+      mount({ timesRunner: runner as never });
+      own();
+      release([{ seed: 0xF500, frames: 123, changes: [] }] as never);
+      await waitFor(() => expect(f500Cell()).not.toBe('...'));
+      const shown = f500Cell();
+      fireEvent.click(screen.getByLabelText('Salac')); // a new list restarts the scan
+      expect(f500Cell()).toBe(shown); // F500 is still listed, so its time stays until the scan answers
+    });
     it('needs the TID, and says so', () => {
       mount({ hasIds: false });
       own();
       expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.children[6]!.textContent).toBe('needs the TID');
+    });
+  });
+
+  it('names bad stats in one line under the row, marks the fields, and clears when fixed', () => {
+    mount();
+    const o = obs(1);
+    type(o.getByLabelText('Atk'), '14a');
+    type(o.getByLabelText('Def'), '1000');
+    const alert = o.getByRole('alert');
+    expect(alert.textContent).toBe('Atk, Def: Enter a whole number from 0 to 999.');
+    expect(o.getAllByRole('alert')).toHaveLength(1); // one line for the whole row, not one per field
+    for (const label of ['Atk', 'Def']) {
+      expect(o.getByLabelText(label).getAttribute('aria-invalid')).toBe('true');
+      expect(o.getByLabelText(label).getAttribute('aria-describedby')).toBe(alert.id);
+    }
+    expect(o.getByLabelText('HP').getAttribute('aria-invalid')).toBeNull();
+    type(o.getByLabelText('Atk'), '14');
+    expect(o.getByRole('alert').textContent).toBe('Def: Enter a whole number from 0 to 999.');
+    type(o.getByLabelText('Def'), '15');
+    expect(o.queryByRole('alert')).toBeNull();
+    type(o.getByLabelText('Spe EV'), '300');
+    expect(o.getByRole('alert').textContent).toBe('Spe EV: Enter a whole number from 0 to 255.');
+  });
+
+  describe('typing without flicker', () => {
+    const resolved = () => ({ done: Promise.resolve([]), cancel: () => {} });
+
+    it('a keystroke that leaves the numbers as they were does not touch the table or restart the scan', async () => {
+      const runner = vi.fn(resolved);
+      mount({ timesRunner: runner });
+      fillFive();
+      await waitFor(() => expect(rows()).toHaveLength(54));
+      const first = rows()[0]!;
+      const calls = runner.mock.calls.length;
+      const spe = obs(1).getByLabelText('Spe');
+      type(spe, '15x');
+      type(spe, '15');
+      type(spe, '015');
+      expect(runner.mock.calls.length).toBe(calls);
+      expect(rows()[0]).toBe(first); // the same row element, not a rebuilt one
+    });
+
+    it('keeps the list on screen through a value that matches nothing, then drops it after a pause', async () => {
+      mount();
+      fillFive();
+      expect(rows()).toHaveLength(54);
+      type(obs(1).getByLabelText('Spe'), '1'); // on the way to 15: no seed gives 1
+      expect(screen.queryByTestId('none')).toBeNull();
+      expect(rows()).toHaveLength(54);
+      expect(screen.getByTestId('candidate-count').textContent).toBe('54 \u00b7 Salac 31 \u00b7 Ganlon 23');
+      type(obs(1).getByLabelText('Spe'), '15'); // the real value is back before the pause ends
+      expect(rows()).toHaveLength(54);
+      type(obs(1).getByLabelText('Spe'), '1');
+      await waitFor(() => expect(screen.getByTestId('none')).toBeTruthy(), { timeout: 1500 });
+      expect(rows()).toHaveLength(0);
     });
   });
 
