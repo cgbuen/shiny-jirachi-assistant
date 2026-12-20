@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_FRAMES, type Character } from '../src/core/checksum';
+import {
+  DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, matches, nearTarget, playTimesFor, seedDistance, statsAt,
+  validateObservation, type Observation, type Six,
+} from '../src/core/identify';
+import { spreadOf } from '../src/core/jirachi';
+import { NATURES, natureIndex } from '../src/core/natures';
+import { shinyTargets } from '../src/core/shiny';
+
+const R: Character = {
+  name: '\uFF3A\uFF3A\uFF3A\uFF27\uFF27', gender: 'Boy', tid: 17070, sid: 2128, clock: 'XX:00', starter: 'Mudkip',
+  seenZigzagoon: true, seenWurmple: false, seenWingull: false,
+  textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2,
+};
+const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, '0');
+const LV5: Observation = { level: 5, stats: [26, 15, 13, 17, 15, 15], evs: NO_EVS, nature: 'Mild' };
+const lv10 = (seed: number): Observation => ({ level: 10, stats: statsAt(spreadOf(seed).ivs, NO_EVS, natureIndex(spreadOf(seed).nature), 10) as unknown as Six, evs: NO_EVS });
+
+describe('stat formulas', () => {
+  it('HP and other stats at level 5 and 10 for known IVs (no EVs, neutral nature)', () => {
+    // IV 31: HP floor(231*L/100)+L+10, other floor(231*L/100)+5
+    expect(statsAt([31, 31, 31, 31, 31, 31], NO_EVS, natureIndex('Hardy'), 5)).toEqual([26, 16, 16, 16, 16, 16]);
+    expect(statsAt([0, 0, 0, 0, 0, 0], NO_EVS, natureIndex('Hardy'), 100)).toEqual([310, 205, 205, 205, 205, 205]);
+    expect(statsAt([31, 31, 31, 31, 31, 31], NO_EVS, natureIndex('Hardy'), 100)).toEqual([341, 236, 236, 236, 236, 236]);
+  });
+  it('a nature raises one stat by 10 percent and lowers one by 10 percent, rounding down, and never HP', () => {
+    const iv: Six = [31, 31, 31, 31, 31, 31];
+    expect(statsAt(iv, NO_EVS, natureIndex('Adamant'), 100)).toEqual([341, 259, 236, 212, 236, 236]); // +Atk -SpA
+    expect(statsAt(iv, NO_EVS, natureIndex('Naughty'), 100)).toEqual([341, 259, 236, 236, 212, 236]); // +Atk -SpD
+    expect(statsAt(iv, NO_EVS, natureIndex('Mild'), 100)).toEqual([341, 236, 212, 259, 236, 236]); // +SpA -Def
+    expect(statsAt(iv, NO_EVS, natureIndex('Timid'), 100)).toEqual([341, 212, 236, 236, 236, 259]); // +Spe -Atk
+  });
+  it('EVs add floor(EV / 4) to the IV term', () => {
+    const iv: Six = [0, 0, 0, 0, 0, 0];
+    const base = statsAt(iv, NO_EVS, 0, 100);
+    expect(statsAt(iv, [252, 252, 6, 3, 0, 4], 0, 100)).toEqual(base.map((b, i) => b + [63, 63, 1, 0, 0, 1][i]!));
+  });
+  it('validates the observation', () => {
+    expect(validateObservation(LV5)).toBeNull();
+    expect(validateObservation({ ...LV5, level: 0 })).toMatch(/Level/);
+    expect(validateObservation({ ...LV5, level: 5.5 })).toMatch(/Level/);
+    expect(validateObservation({ ...LV5, stats: [26, 15, 13, 17, 15, 0] })).toMatch(/stat/);
+    expect(validateObservation({ ...LV5, evs: [255, 255, 1, 0, 0, 0] })).toMatch(/510/);
+    expect(validateObservation({ ...LV5, evs: [256, 0, 0, 0, 0, 0] })).toMatch(/EV/);
+    expect(validateObservation({ ...LV5, nature: 'Sweet' })).toMatch(/not a nature/);
+    expect(validateObservation({ ...LV5, nature: '' })).toBeNull();
+  });
+});
+
+describe('candidate search', () => {
+  it('level 5, Mild, 26/15/13/17/15/15: 54 candidates, 31 with Salac, 2354 is one and is not Salac', () => {
+    const c = findCandidates([LV5]);
+    expect(c).toHaveLength(54);
+    expect(c.filter((s) => s.berry === 'Salac')).toHaveLength(31);
+    const own = c.find((s) => s.seed === 0x2354)!;
+    expect(own).toBeTruthy();
+    expect(own.berry).toBe('Ganlon');
+    expect(['1720', '1C0C', '1F18', '2D3C'].every((h) => c.some((s) => hex(s.seed) === h && s.berry === 'Salac'))).toBe(true);
+    expect(c.map((s) => s.seed)).toEqual([...c.map((s) => s.seed)].sort((a, b) => a - b));
+    expect(c.every((s) => s.nature === 'Mild')).toBe(true);
+  });
+  it('the berry filter keeps only that berry', () => {
+    expect(findCandidates([LV5], { berry: 'Salac' })).toHaveLength(31);
+    expect(findCandidates([LV5], { berry: 'Ganlon' })).toHaveLength(23);
+    expect(findCandidates([LV5], { berry: null })).toHaveLength(54);
+  });
+  it('without a nature the stats still pin the nature (the candidates are the same here)', () => {
+    const c = findCandidates([{ level: LV5.level, stats: LV5.stats, evs: LV5.evs }]);
+    expect(c.length).toBeGreaterThanOrEqual(54);
+    expect(c.filter((s) => s.nature === 'Mild')).toHaveLength(54);
+  });
+  it('every candidate shows the same stats at level 5, and at level 10 the five seeds give five distinct lines', () => {
+    for (const s of findCandidates([LV5])) expect(statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 5)).toEqual([26, 15, 13, 17, 15, 15]);
+    const seeds = [0x02f9, 0x1720, 0x1911, 0x1c0c, 0x1f18];
+    const lines = seeds.map((s) => statsAt(spreadOf(s).ivs, NO_EVS, natureIndex(spreadOf(s).nature), 10).join('/'));
+    expect(lines).toEqual(['42/25/23/29/26/25', '42/26/23/30/25/26', '42/26/22/29/25/25', '42/25/22/30/25/25', '42/25/22/29/26/26']);
+    expect(new Set(lines).size).toBe(5);
+    expect(seeds.every((s) => findCandidates([LV5]).some((c) => c.seed === s))).toBe(true);
+  });
+  it('a second observation keeps only the seeds that match both', () => {
+    const second = findCandidates([LV5, lv10(0x1720)]);
+    expect(second.map((s) => hex(s.seed))).toEqual(['1720']);
+    // Other seeds of the five share level 5 stats but not these level 10 stats.
+    // 02F9 shares its stats at both levels with one other seed (6BB5), so two seeds can stay.
+    const other = findCandidates([LV5, lv10(0x02f9)]);
+    expect(other.map((s) => hex(s.seed))).toEqual(['02F9', '6BB5']);
+    expect(other.every((s) => statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 10).join() === lv10(0x02f9).stats.join())).toBe(true);
+    expect(findCandidates([LV5, { ...lv10(0x1720), stats: [1, 1, 1, 1, 1, 1] }])).toEqual([]);
+    expect(findCandidates([])).toEqual([]);
+  });
+  it('property: a seed\'s own stats at any level find that seed (sampled seeds, levels and EVs)', () => {
+    let x = 12345;
+    const rnd = (n: number) => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % n; };
+    for (let k = 0; k < 120; k++) {
+      const seed = rnd(65536);
+      const s = spreadOf(seed);
+      const level = 1 + rnd(100);
+      const evs = [rnd(253), rnd(253), 0, rnd(5), 0, rnd(10)] as unknown as Six;
+      const obs: Observation = { level, stats: statsAt(s.ivs, evs, NATURES.indexOf(s.nature), level) as unknown as Six, evs, nature: s.nature };
+      expect(matches(s, obs), `${hex(seed)} L${level}`).toBe(true);
+      expect(findCandidates([obs]).some((c) => c.seed === seed)).toBe(true);
+    }
+  });
+  it('the wrong nature excludes a seed whose stats would otherwise fit', () => {
+    const s = spreadOf(0x2354);
+    const obs: Observation = { level: 5, stats: statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 5) as unknown as Six, evs: NO_EVS };
+    expect(matches(s, obs)).toBe(true);
+    expect(matches(s, { ...obs, nature: 'Adamant' })).toBe(false);
+    expect(matches(s, { ...obs, nature: 'mild' })).toBe(true);
+  });
+  it('allSpreads covers 65536 seeds in order', () => {
+    expect(allSpreads()).toHaveLength(65536);
+    expect(allSpreads()[0x2354]!.seed).toBe(0x2354);
+  });
+});
+
+describe('near-target check', () => {
+  it('luck is candidates * (2 * window + 1) / 65536, about 3.4% for 54 and window 20, 1.9% for the 31 Salac', () => {
+    const c = findCandidates([LV5]);
+    expect(nearTarget(c, 0xf500).luck).toBeCloseTo((54 * 41) / 65536, 12);
+    expect(nearTarget(c, 0xf500).luck * 100).toBeCloseTo(3.38, 2);
+    expect(nearTarget(findCandidates([LV5], { berry: 'Salac' }), 0xf500).luck * 100).toBeCloseTo(1.94, 2);
+    expect(nearTarget(c, 0xf500, 0).luck).toBeCloseTo(54 / 65536, 12);
+    expect(DEFAULT_WINDOW).toBe(20);
+  });
+  it('is supported only when a candidate is within the window, with the distance and the nearest listed', () => {
+    const seeds = [0x1000, 0x1010, 0x2000].map(spreadOf);
+    const r = nearTarget(seeds, 0x1008, 8);
+    expect(r.supported).toBe(true);
+    expect(r.within.map((w) => [w.spread.seed, w.distance])).toEqual([[0x1000, 8], [0x1010, 8]]);
+    expect(nearTarget(seeds, 0x1008, 7).supported).toBe(false);
+    expect(nearTarget(seeds, 0x1008, 7).nearest).toMatchObject({ distance: 8, spread: { seed: 0x1000 } });
+    expect(nearTarget([], 5).nearest).toBeNull();
+    expect(nearTarget([], 5).luck).toBe(0);
+  });
+  it('distance wraps around the end of the 16 bit range, and the luck chance is capped at 1', () => {
+    expect(seedDistance(0xfffe, 0x0003)).toBe(5);
+    expect(seedDistance(0x0003, 0xfffe)).toBe(5);
+    expect(nearTarget([spreadOf(0xfffe)], 0x0003, 5).supported).toBe(true);
+    expect(nearTarget([spreadOf(0xfffe)], 0x0003, 4).supported).toBe(false);
+    expect(nearTarget(allSpreads(), 0, 20).luck).toBe(1);
+  });
+});
+
+describe('play times per candidate', () => {
+  it('for the nine shiny seeds they equal the shiny search for R (same frames and seeds)', () => {
+    const shiny = [0x353d, 0x3d60, 0x7236, 0x7360, 0x9359, 0xa030, 0xcf37, 0xecdd, 0xf500];
+    const mine = playTimesFor(R, shiny, false, 1e9).map((p) => `${p.frames}:${p.seed}`).sort();
+    const theirs = shinyTargets(R, 0, MAX_FRAMES, false, 1e9).targets.map((t) => `${t.frames}:${t.seed}`).sort();
+    expect(mine).toEqual(theirs);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(playTimesFor(R, [0xf500], false).some((p) => p.frames === 8 * 3600 + 2 * 60 + 27)).toBe(true); // R at 8m02s27f
+  });
+  it('lists each seed in order with the nearest-in-changes first when option variants are allowed, and caps the list', () => {
+    const t = playTimesFor(R, [0x2354, 0x0001], true, 3);
+    expect(t.filter((p) => p.seed === 0x2354)).toHaveLength(3);
+    expect(t.filter((p) => p.seed === 0x0001)).toHaveLength(3);
+    expect(t.map((p) => p.seed)).toEqual([...t.map((p) => p.seed)].sort((a, b) => a - b));
+    const own = t.filter((p) => p.seed === 0x2354);
+    expect(own.map((p) => p.changes.length)).toEqual([...own.map((p) => p.changes.length)].sort((a, b) => a - b));
+  });
+  it('with every seed wanted it visits every play time of the hour exactly once, the last being 59m59s59f', () => {
+    const t = playTimesFor(R, Array.from({ length: 65536 }, (_, i) => i), false, 1e9);
+    expect(t).toHaveLength(MAX_FRAMES + 1);
+    expect(t.reduce((m, p) => Math.max(m, p.frames), 0)).toBe(MAX_FRAMES);
+    expect(new Set(t.map((p) => p.frames)).size).toBe(MAX_FRAMES + 1);
+  });
+  it('with the options as set, every play time has no option changes and a time inside the hour', () => {
+    const t = playTimesFor(R, [0x2354], false);
+    expect(t.every((p) => p.changes.length === 0 && p.frames >= 0 && p.frames <= MAX_FRAMES)).toBe(true);
+  });
+});

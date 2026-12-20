@@ -314,17 +314,18 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 **Result:** `natures.ts` (the 25-nature table with the raise/lower rule, `natureEffect`, `describeNature`, `natureIndex`) and `jirachi.ts` (now also returns `shiny`, using the Jirachi's own OT). `identify-gen.test.ts` (7 tests): every one of the 65,536 seeds matches `Jirachi_Spreads.txt` (PID, IVs, nature, 0 differences) and the file's SHA-256 is the recorded one, seed 2354 (hex) gives B1CB01F5 / 31/3/11/25/11/17 / Mild, the shiny flag marks exactly the nine seeds, and all 25 natures are checked against a hand-written table (Adamant +Atk -SpA, Naughty +Atk -SpD, Mild +SpA -Def). 7 mutations, all caught. The file is read only. The berry rule is still the unverified one from SPEC 5.10.
 
-### [ ] Task 17: Core: stats, candidate search, near-target check
+### [x] Task 17: Core: stats, candidate search, near-target check
 **Description:** Stat formulas with EVs and nature, observations (one or two), candidate search over all seeds, near-target check with luck percentage, play times per candidate for a character.
 **Acceptance criteria:**
-- [ ] Level 5, Mild, 26/15/13/17/15/15, EVs 0: 54 candidates, 31 with Salac; 2354 is among the 54 and is not Salac.
-- [ ] At level 10 the seeds 02F9, 1720, 1911, 1C0C, 1F18 give the five distinct stat lines listed in the spec; a second observation keeps only seeds matching both.
-- [ ] Luck chance = `candidates * (2*window+1) / 65536` (about 3.4% for 54, window 20); play times per candidate equal `shinyTargets`-style checksum matches for R.
+- [x] Level 5, Mild, 26/15/13/17/15/15, EVs 0: 54 candidates, 31 with Salac; 2354 is among the 54 and is not Salac.
+- [x] At level 10 the seeds 02F9, 1720, 1911, 1C0C, 1F18 give the five distinct stat lines listed in the spec; a second observation keeps only seeds matching both.
+- [x] Luck chance = `candidates * (2*window+1) / 65536` (about 3.4% for 54, window 20); play times per candidate equal `shinyTargets`-style checksum matches for R.
 **Verification:**
-- [ ] `npm test -- identify`; property: a seed's own stats at level L find that seed; mutation spot-checks on the stat formula and nature table.
+- [x] `npm test -- identify`; property: a seed's own stats at level L find that seed; mutation spot-checks on the stat formula and nature table.
 **Dependencies:** Task 16
 **Files likely touched:** `src/core/identify.ts`, `test/identify-search.test.ts`
 **Scope:** S
+**Result:** `identify.ts`: `statsAt` (HP, nature, EVs), `validateObservation`, `matches`, `findCandidates` (one or more observations, optional nature and berry filter), `seedDistance` (wraps at 65536), `nearTarget` (window, nearest, luck capped at 1), `playTimesFor` (all 60 minutes, current options or all 1440 variants, per seed cap). 19 tests (410 total). Level 5 Mild gives 54 candidates (31 Salac, 23 Ganlon), 2354 is one and is Ganlon, the five level 10 stat lines match the spec, luck is 3.38% (1.94% for Salac). Play times for the nine shiny seeds equal `shinyTargets` for R. 14 mutations, all caught once I added a test that visits every play time of the hour. One finding: 02F9 shares its stats at levels 5 and 10 with a second seed (6BB5), so a second observation does not always leave one seed.
 
 ### [ ] Task 18: Identify tab
 **Description:** UI for observations (level, six stats, EVs, nature, optional berry), aimed seed and window, candidate list, near-target status, play times per candidate, "Add to log".

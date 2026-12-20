@@ -1,0 +1,137 @@
+import type { Character } from './checksum';
+import { spreadOf, type Berry, type Spread } from './jirachi';
+import { NATURES, STATS, natureEffect, natureIndex } from './natures';
+import { allVariants, changesBetween, variantBase, variantOf } from './shiny';
+
+// The Jirachi identifier (SPEC 5.10): which seeds could have produced an observed Jirachi. Stat formulas are
+// the Gen III ones for base 100 in every stat (oracle: `Jirachi Identifier.py`, generalised to EVs).
+
+export type Six = readonly [number, number, number, number, number, number];
+
+export interface Observation {
+  level: number;
+  /** HP, Atk, Def, SpA, SpD, Spe as shown in the game. */
+  stats: Six;
+  /** EVs in the same order. */
+  evs: Six;
+  /** The displayed nature, if the player knows it. */
+  nature?: string | undefined;
+}
+
+export const NO_EVS: Six = [0, 0, 0, 0, 0, 0];
+const BASE = 100;
+
+/** The six stats of a Jirachi with these IVs, EVs and nature index, at `level`. */
+export function statsAt(ivs: Six, evs: Six, nature: number, level: number): number[] {
+  const e = natureEffect(nature);
+  return STATS.map((name, i) => {
+    const core = Math.floor(((2 * BASE + ivs[i]! + Math.floor(evs[i]! / 4)) * level) / 100);
+    if (name === 'HP') return core + level + 10;
+    const plain = core + 5;
+    if (e.up === name) return Math.floor((plain * 110) / 100);
+    if (e.down === name) return Math.floor((plain * 90) / 100);
+    return plain;
+  });
+}
+
+/** A reason the observation cannot be used, or null. */
+export function validateObservation(o: Observation): string | null {
+  if (!Number.isInteger(o.level) || o.level < 1 || o.level > 100) return 'Level must be a whole number from 1 to 100.';
+  if (o.stats.some((s) => !Number.isInteger(s) || s < 1 || s > 999)) return 'Every stat must be a whole number from 1 to 999.';
+  if (o.evs.some((v) => !Number.isInteger(v) || v < 0 || v > 255)) return 'Every EV must be a whole number from 0 to 255.';
+  if (o.evs.reduce((a, b) => a + b, 0) > 510) return 'EVs add up to more than 510.';
+  if (o.nature !== undefined && o.nature.trim() !== '' && natureIndex(o.nature) < 0) return `"${o.nature}" is not a nature.`;
+  return null;
+}
+
+let all: Spread[] | null = null;
+/** The spread of every seed, built once. */
+export const allSpreads = (): readonly Spread[] => (all ??= Array.from({ length: 65536 }, (_, s) => spreadOf(s)));
+
+export function matches(s: Spread, o: Observation): boolean {
+  if (o.nature !== undefined && o.nature.trim() !== '' && natureIndex(o.nature) !== NATURES.indexOf(s.nature)) return false;
+  const got = statsAt(s.ivs, o.evs, NATURES.indexOf(s.nature), o.level);
+  return got.every((v, i) => v === o.stats[i]);
+}
+
+export interface SearchOptions {
+  /** Keep only seeds whose (unverified) berry rule gives this berry. */
+  berry?: Berry | null;
+}
+
+/** Every seed whose Jirachi shows all of the observations (and the berry, when asked), ascending by seed. */
+export function findCandidates(observations: readonly Observation[], opts: SearchOptions = {}): Spread[] {
+  if (observations.length === 0) return [];
+  return allSpreads().filter((s) => (!opts.berry || s.berry === opts.berry) && observations.every((o) => matches(s, o)));
+}
+
+/** Distance between two seeds. One frame of play time moves the checksum by one step, and it wraps at 65536. */
+export const seedDistance = (a: number, b: number): number => {
+  const d = Math.abs((a & 0xffff) - (b & 0xffff));
+  return Math.min(d, 65536 - d);
+};
+
+export const DEFAULT_WINDOW = 20;
+
+export interface NearTarget {
+  /** Candidates within `window` seed steps of the aimed seed, nearest first. */
+  within: { spread: Spread; distance: number }[];
+  /** The nearest candidate to the aim, whatever its distance, or null with no candidates. */
+  nearest: { spread: Spread; distance: number } | null;
+  /** Chance that at least this many fall in the window by luck: candidates * (2w+1) / 65536, capped at 1. */
+  luck: number;
+  window: number;
+  /** "supported": at least one candidate is within the window of the aim. */
+  supported: boolean;
+}
+
+export function nearTarget(candidates: readonly Spread[], aimSeed: number, window: number = DEFAULT_WINDOW): NearTarget {
+  const w = Math.max(0, Math.floor(window));
+  const ranked = candidates.map((spread) => ({ spread, distance: seedDistance(spread.seed, aimSeed) }))
+    .sort((a, b) => a.distance - b.distance || a.spread.seed - b.spread.seed);
+  const within = ranked.filter((r) => r.distance <= w);
+  return {
+    within, nearest: ranked[0] ?? null, window: w, supported: within.length > 0,
+    luck: Math.min(1, (candidates.length * (2 * w + 1)) / 65536),
+  };
+}
+
+export interface PlayTime {
+  seed: number;
+  frames: number;
+  /** Option changes from the character's own options (empty when the options already match). */
+  changes: string[];
+}
+
+/**
+ * Play times whose checksum equals one of `seeds`, for this character (its options as set, or every option
+ * combination with `tune`). Sorted by seed, then number of option changes, then time. `limitPerSeed` caps each list.
+ */
+export function playTimesFor(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20): PlayTime[] {
+  const wanted = new Uint8Array(65536);
+  for (const s of seeds) wanted[s & 0xffff] = 1;
+  const current = variantOf(c);
+  const found: (PlayTime & { n: number })[] = [];
+  for (const v of tune ? allVariants() : [current]) {
+    const base = variantBase(c, v);
+    let changes: string[] | null = null;
+    for (let m = 0; m < 60; m++) { // 60 minutes of 60 seconds of 60 frames is exactly MAX_FRAMES + 1
+      for (let s = 0; s < 60; s++) {
+        const part = (base + s * 256 + m) >>> 0;
+        for (let f = 0; f < 60; f++) {
+          const frames = m * 3600 + s * 60 + f;
+          const sum = (part + f * 65536) >>> 0;
+          const seed = (((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0;
+          if (wanted[seed] === 1) {
+            changes ??= changesBetween(current, v);
+            found.push({ seed, frames, changes, n: changes.length });
+          }
+        }
+      }
+    }
+  }
+  found.sort((a, b) => a.seed - b.seed || a.n - b.n || a.frames - b.frames);
+  const kept = new Map<number, number>();
+  return found.filter((p) => { const k = (kept.get(p.seed) ?? 0) + 1; kept.set(p.seed, k); return k <= limitPerSeed; })
+    .map(({ seed, frames, changes }) => ({ seed, frames, changes }));
+}
