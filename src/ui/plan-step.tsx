@@ -22,24 +22,27 @@ export function PlanForm(props: { state: RunState; dispatch: (a: RunAction) => v
       <div class="two">
         <div>
           <div class="field">
+          {idLocked
+            ? <div>
+                <span class="lbl">Gender</span>
+                <p><span aria-hidden="true">🔒</span> {p.gender}</p>
+              </div>
+            : <Segmented<Gender> label="Gender · locked in the game once the TID exists" name="run-gender" value={p.gender} options={GENDERS} onChange={(gender) => dispatch({ type: 'plan', patch: { gender } })} />}
+          </div>
+          <div class="field">
             <span class="lbl">Name <span class="mute">(7 characters max, keypad only) {idLocked ? '' : '· locked in the game once the TID exists'}</span></span>
             {idLocked
-              ? <p><span aria-hidden="true">🔒</span> <output class="namebox" aria-label={`Name: ${p.name}`}>{p.name}</output> <span class="mute">Locked: the TID exists, so the game has this name.</span></p>
+              ? <p><span aria-hidden="true">🔒</span> <output class="namebox" aria-label={`Name: ${p.name}`}>{p.name}</output></p>
               : <NameKeypad name={p.name} onChange={(name) => dispatch({ type: 'plan', patch: { name } })} />}
           </div>
-          {idLocked
-            ? <p><span aria-hidden="true">🔒</span> Gender: <b>{p.gender}</b> <span class="mute">Locked.</span></p>
-            : <Segmented<Gender> label="Gender · locked in the game once the TID exists" name="run-gender" value={p.gender} options={GENDERS} onChange={(gender) => dispatch({ type: 'plan', patch: { gender } })} />}
         </div>
         <div>
           {picksLocked
             ? <p><span aria-hidden="true">🔒</span> Starter: <b>{p.starter}</b> · Clock: <b>{p.clock}</b> <span class="mute">Locked: armed.</span></p>
             : (
               <>
-                <Segmented<Starter> label="Preferred starter · fixed in the game when chosen" name="run-starter" value={p.starter} options={STARTER_OPTS} onChange={(starter) => dispatch({ type: 'plan', patch: { starter } })} />
-                <p class="mute small" data-testid="rival">Rival takes {RIVAL_STARTER[p.starter]} (derived). Mudkip: easier rival fight. Torchic is the default choice: just mash A.</p>
-                <Segmented<Clock> label="Preferred clock · fixed in the game once set" name="run-clock" value={p.clock} options={CLOCK_OPTS} onChange={(clock) => dispatch({ type: 'plan', patch: { clock } })} />
-                <p class="mute small">00:00 is hard to set exactly, but allowed.</p>
+                <Segmented<Clock> label="Preferred room clock · fixed in the game once set, after TID generation" name="run-clock" value={p.clock} options={CLOCK_OPTS} onChange={(clock) => dispatch({ type: 'plan', patch: { clock } })} />
+                <Segmented<Starter> label="Preferred starter · fixed in the game when chosen, after TID generation" name="run-starter" value={p.starter} options={STARTER_OPTS} onChange={(starter) => dispatch({ type: 'plan', patch: { starter } })} />
               </>
             )}
         </div>

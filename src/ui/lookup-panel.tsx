@@ -53,12 +53,12 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void }) {
         </div>
       </div>
       {result === null ? (
-        <p class="mute">Enter the TID to list the frames it can come from.</p>
+        <p class="mute small">Enter the TID to list the frames it can come from.</p>
       ) : rows.length === 0 ? (
         <p class="notice" role="status">No frame produces this TID{sid === null ? '' : ' and SID'}. Check the numbers read from the game.</p>
       ) : (
         <>
-          <p class="mute" role="status">{rows.length} {rows.length === 1 ? 'match' : 'matches'}{result.truncated ? ' (list cut short)' : ''}. A TID can come from more than one frame: pick the one that fits when you saw it.</p>
+          <p class="mute small" role="status">{rows.length} {rows.length === 1 ? 'match' : 'matches'}{result.truncated ? ' (list cut short)' : ''}. A TID can come from more than one frame: pick the one that fits when you saw it.</p>
           <div class="table-wrap" tabIndex={0} aria-label="Matching frames">
             <table>
               <thead><tr><th>Pick</th><th class="m">Frame</th><th class="m">TID</th><th class="m">SID</th><th>Note</th></tr></thead>

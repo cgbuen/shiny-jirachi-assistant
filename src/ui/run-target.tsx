@@ -89,7 +89,7 @@ export function TargetStep(props: {
 
   return (
     <div class="stack">
-      <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000} s ahead are greyed.</p>
+      <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000}s ahead are greyed.</p>
       {error ? <p class="notice" role="alert">Planning failed: {error}</p> : null}
       {progress ? <progress max={progress.total} value={progress.done} aria-label="Planning progress" /> : null}
 

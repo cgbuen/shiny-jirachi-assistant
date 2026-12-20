@@ -60,6 +60,10 @@ h3 { font-size: 15px; }
 .card.path.good, .card.nudge.good { border-color: var(--ok); }
 .card.path.bad, .card.nudge.bad { border-color: var(--warn); }
 .row { display: flex; gap: var(--s3) 14px; flex-wrap: wrap; align-items: flex-end; }
+/* An error never widens its field: it wraps to the input's width. */
+.field > :is(.err, [role=alert]) { width: 0; min-width: 100%; max-width: none; }
+/* A field that shows its own error grows downward, so tops stay level instead of bottoms. */
+.row:has(> .field > :is(.err, [role=alert])) { align-items: flex-start; }
 .row.center, .row.adjust, .row.arm-actions, .start-over, .run-bar, .working-copy { align-items: center; }
 .row.adjust { gap: var(--s3); }
 .row.arm-actions { gap: 14px; }
