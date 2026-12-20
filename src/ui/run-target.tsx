@@ -3,7 +3,7 @@ import { MAX_FRAMES, formatPlayTime, hex4, type Clock, type Starter } from '../c
 import type { PlanConstants } from '../core/flowplan';
 import { CLOCKS, STARTERS, rankOptions, summarize, visibleList, windowFor } from '../core/pathfinder';
 import { rankTargets, type Technique } from '../core/planner';
-import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, targetForPlay, RUN_MARGIN_MS } from '../core/scheduler';
+import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
 import { InfoTip, pickable } from './controls';
@@ -123,16 +123,15 @@ export function TargetStep(props: {
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Worst</th><th class="m">Timer target<InfoTip text="The stopwatch time of the final cue. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="m">From now<InfoTip text="Timer target minus the stopwatch now, so it also includes your bias settings." /></th><th>Status</th></tr></thead>
+              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th>Status</th></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
-                  const target = targetForPlay(row.frames, id.frame, k);
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
                   return (
                     <tr key={row.frames} class={[reachable ? '' : 'grey', selected === row.frames ? 'sel' : ''].join(' ').trim()}
                       {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
-                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m">{row.seeds.map(hex4).join(', ')}</td><td class="m">{row.coverage} / 8</td><td class="m">{row.worst}</td>
-                      <td class="m">{formatStopwatch(target)}</td><td class="m">{secs(r.leadMs)}</td>
+                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m">{row.seeds.map(hex4).join(', ')}</td><td class="m">{row.coverage} / 8</td>
+                      <td class="m">{secs(r.leadMs)}</td>
                       <td>{reachable ? <span class="tag ok">reachable</span> : <><span class="tag bad">too close</span> needs {secs(r.neededMs)} (span {secs(span)} + {secs(RUN_MARGIN_MS)})</>}</td>
                     </tr>
                   );

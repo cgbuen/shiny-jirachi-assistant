@@ -2,7 +2,6 @@ import { formatPlayTime } from '../core/checksum';
 import { frameFor, offsetMs, type PlanConstants } from '../core/flowplan';
 import { RUN_MARGIN_MS, cueSpan, targetForPlay } from '../core/scheduler';
 import { MAX_ADJUST, variableConfig, type RunCues, type RunAction, type RunState } from '../state/run';
-import { formatStopwatch } from './stopwatch';
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
@@ -24,9 +23,8 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
       <div class="row arm-numbers">
         <div><div class="mute small">Frame (submitted)</div><output class="bignum" aria-label="Frame">{frame}</output><div class="mute small">frame {s.id.frame} {k.idFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.idFrameAdjustment)}</div></div>
         <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
-        <div><div class="mute small">Timer target</div><output class="bignum" aria-label="Timer target">{formatStopwatch(targetMs, true)}</output><div class="mute small" data-testid="from-now">{lead >= 0 ? `${secs(lead)} from now` : `${secs(-lead)} ago`}</div></div>
       </div>
-      <p class="mute small">Target play time {formatPlayTime(s.target)}.</p>
+      <p class="mute small">Target play time {formatPlayTime(s.target)} · final cue <span data-testid="from-now">{lead >= 0 ? `${secs(lead)} from now` : `${secs(-lead)} ago`}</span>.</p>
       <div class="row adjust">
         <span class="mute">Adjust frame</span>
         <button type="button" class="btn" aria-label="Minus one frame" disabled={s.adjust <= -MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: -1 })}>−</button>

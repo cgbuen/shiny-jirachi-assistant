@@ -124,11 +124,11 @@ describe('Target step', () => {
     expect(playTimeFrames(+after[1]!, +after[2]!, +after[3]!)).toBe(frames + 3599);
   });
 
-  it('explains that Timer target and From now include the bias settings', async () => {
+  it('explains that Time until cue includes the bias settings', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
     const tips = [...document.querySelectorAll('[data-testid=targets] thead .info')].map((e) => e.getAttribute('aria-label'));
-    expect(tips).toHaveLength(2);
+    expect(tips).toHaveLength(1);
     for (const tip of tips) expect(tip).toContain('bias');
   });
 });
@@ -216,7 +216,7 @@ describe('Arm and the armed view', () => {
 
   it('plus and minus adjust the Arm target by one frame each, and Reset clears them', async () => {
     await toArm();
-    const out = () => run().getByLabelText('Timer target').textContent;
+    const out = () => screen.getByTestId('from-now').textContent;
     const before = out();
     fireEvent.click(run().getByLabelText('Plus one frame'));
     fireEvent.click(run().getByLabelText('Plus one frame'));

@@ -22,6 +22,13 @@ export function nudgeItems(baseline: OptionVariant, variant: OptionVariant): Nud
   }));
 }
 
+export interface NudgeRow { key: string; option: string; value: string; changed: boolean }
+
+/** Every game option with the value to have set, in the game's option order. `changed` marks those that differ from the baseline. */
+export function nudgeRows(baseline: OptionVariant, variant: OptionVariant): NudgeRow[] {
+  return OPTION_KEYS.map((k) => ({ key: `${k}=${String(variant[k])}`, option: LABEL[k], value: String(variant[k]), changed: baseline[k] !== variant[k] }));
+}
+
 export interface Seen { zigzagoon: boolean; wurmple: boolean; wingull: boolean }
 export const NOTHING_SEEN: Seen = { zigzagoon: false, wurmple: false, wingull: false };
 

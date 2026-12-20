@@ -1,12 +1,11 @@
 import { useMemo } from 'preact/hooks';
 import { formatPlayTime } from '../core/checksum';
-import { describeKey, nudgeItems, outcomeFor } from '../core/nudge';
+import { describeKey, nudgeItems, nudgeRows, outcomeFor } from '../core/nudge';
 import { bestNudgeAt, nearestNudgeTime, type Technique } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable, targetForPlay } from '../core/scheduler';
 import { runCharacter, type RunAction, type RunCues, type RunState } from '../state/run';
 import { Check } from './controls';
-import { formatStopwatch } from './stopwatch';
 
 /** How far from the planned play time the re-aim looks, in frames (keeps the page responsive). */
 const REAIM_RADIUS = 20_000;
@@ -27,6 +26,7 @@ export function NudgePanel(props: {
   const character = useMemo(() => runCharacter(s), [s.plan, s.id]);
   const nudge = useMemo(() => bestNudgeAt(character, outcome, t, P), [character, outcome, t, P]);
   const items = nudge ? nudgeItems(t.baseline, nudge.variant) : [];
+  const rows = nudge ? nudgeRows(t.baseline, nudge.variant) : [];
   // Nearest play time with a nudge, only when this one has none. Recomputed when a re-aim is refused (the clock moved).
   const near = useMemo(() => {
     if (nudge !== null || s.startedAt === null) return null;
@@ -59,20 +59,18 @@ export function NudgePanel(props: {
       {nudge ? (
         <>
           <span class="tag ok" data-testid="nudge-status">nudge exists at {formatPlayTime(P)} · {nudge.count} {nudge.count === 1 ? 'change' : 'changes'}</span>
-          {items.length === 0 ? <p>No option changes needed: the baseline already lands on a shiny seed.</p> : (
-            <table>
-              <thead><tr><th>Set in the game's options</th><th class="m">From</th><th class="m">To</th><th>Done</th></tr></thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.key}>
-                    <td>{i.option}</td><td class="m">{i.from}</td><td class="m">{i.to}</td>
-                    <td><input type="checkbox" aria-label={`${i.option} set in the game`} checked={s.doneItems.includes(i.key)} onChange={(e) => dispatch({ type: 'markDone', key: i.key, done: e.currentTarget.checked })} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <p class="mute small">Everything else stays at the baseline: {t.baseline.textSpeed} · scene {t.baseline.battleScene} · {t.baseline.battleStyle} · {t.baseline.sound} · {t.baseline.buttonMode}. If you meet another species later, this list changes.</p>
+          <table>
+            <thead><tr><th>Game option</th><th class="m">Set to</th><th>Done</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.option}>
+                  <td>{r.option}</td><td class="m">{r.value}</td>
+                  <td>{r.changed ? <input type="checkbox" aria-label={`${r.option} set in the game`} checked={s.doneItems.includes(r.key)} onChange={(e) => dispatch({ type: 'markDone', key: r.key, done: e.currentTarget.checked })} /> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mute small">The values change when you tick another species. If you meet one later, check this list again.</p>
         </>
       ) : (
         <>
@@ -80,13 +78,12 @@ export function NudgePanel(props: {
           {near ? (
             <>
               <table>
-                <thead><tr><th>Nearest play time that works</th><th class="m">Shift</th><th>Option changes</th><th class="m">Timer target</th><th class="m">From now</th></tr></thead>
+                <thead><tr><th>Nearest play time that works</th><th class="m">Shift</th><th>Option changes</th><th class="m">Time until cue</th></tr></thead>
                 <tbody>
                   <tr class="sel" data-testid="reaim-row">
                     <td class="m">{formatPlayTime(near.frames)}</td>
                     <td class="m">{near.frames - P > 0 ? '+' : ''}{near.frames - P} frames</td>
                     <td>{near.changes.length === 0 ? 'none' : near.changes.join(', ')}</td>
-                    <td class="m">{formatStopwatch(targetForPlay(near.frames, id.frame, k), true)}</td>
                     <td class="m">{secs(targetForPlay(near.frames, id.frame, k) - elapsed)}</td>
                   </tr>
                 </tbody>

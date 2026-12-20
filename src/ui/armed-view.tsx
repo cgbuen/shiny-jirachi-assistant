@@ -3,7 +3,7 @@ import type { Attempt } from '../core/attemptlog';
 import { attemptFromRun } from '../state/log';
 import { formatPlayTime } from '../core/checksum';
 import { type PlanConstants } from '../core/flowplan';
-import { NUDGE_GUARD_MS, canAdjust, cueSpan, elapsed, remaining, targetMs, variableCues } from '../core/scheduler';
+import { NUDGE_GUARD_MS, canAdjust, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
 import type { Technique } from '../core/planner';
 import type { CueSettings } from '../cues/gating';
 import { CueRunner } from '../cues/render';
@@ -53,7 +53,6 @@ export function ArmedView(props: {
 
   const now = () => performance.now();
   const effective = s.target! + engine.adjusted;
-  const timerTarget = targetMs(engine, cfg) ?? 0;
   return (
     <div class="armed-view" data-testid="armed">
       <div class="row run-bar">
@@ -80,7 +79,7 @@ export function ArmedView(props: {
           <CueRunner run={run} settings={props.cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} onTick={tick}>
             <div class="mute">Time remaining</div>
             <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
-            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · final cue at <span class="mono" data-testid="armed-timer-target">{formatStopwatch(timerTarget)}</span> on the stopwatch · target play time <span data-testid="armed-target">{formatPlayTime(effective)}{engine.adjusted !== 0 ? ` (${engine.adjusted > 0 ? '+' : ''}${engine.adjusted} frames)` : ''}</span></div>
+            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(effective)}{engine.adjusted !== 0 ? ` (${engine.adjusted > 0 ? '+' : ''}${engine.adjusted} frames)` : ''}</span></div>
           </CueRunner>
           <div class="row adjust">
             <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: -1, now: now(), k, cues })}>−1 frame</button>

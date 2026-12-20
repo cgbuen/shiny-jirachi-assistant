@@ -92,10 +92,12 @@ describe('Nudge panel', () => {
     expect(screen.getByTestId('stale-warning').textContent).toContain('already marked');
   });
 
-  it('shows the stopwatch time of the final cue, apart from the play time', async () => {
+  it('lists every game option with its value, and only the changed ones get a Done box', async () => {
     await armed();
-    expect(screen.getByTestId('armed-timer-target').textContent).toMatch(/^\d+:\d{2}/);
-    expect(screen.getByTestId('armed-timer-target').textContent).not.toBe(screen.getByTestId('armed-target').textContent);
+    const rows = [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')];
+    expect(rows.map((tr) => tr.children[0]!.textContent)).toEqual(['Text speed', 'Battle scene', 'Battle style', 'Sound', 'Button mode', 'Frame type']);
+    for (const tr of rows) expect(tr.children[1]!.textContent).not.toBe('');
+    expect(document.querySelectorAll('[data-testid=nudge-panel] table tbody input[type=checkbox]').length).toBeLessThanOrEqual(rows.length);
   });
 
   it('with no nudge, offers the nearest play time and re-submits it, and Undo restores the old one', async () => {
