@@ -91,7 +91,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 **Checkpoint 3:** the full workflow runs end to end in a real browser for R (start, enter TID 17070, pick F500 target, arm, countdown, cue, done); fake-clock tests cover every timer rule; manual measurement of visual cue error recorded. *Review with owner; device checklist needs the owner's setup.*
 
 ### Phase 4: Identifier and log
-- [ ] T16 Core: Jirachi generation, spreads golden, nature table
+- [x] T16 Core: Jirachi generation, spreads golden, nature table
 - [ ] T17 Core: stats, candidate search, near-target check
 - [ ] T18 Identify tab
 - [ ] T19 Core: attempt log and model status

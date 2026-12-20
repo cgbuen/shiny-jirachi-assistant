@@ -302,16 +302,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 
 ## Phase 4: Identifier and log
 
-### [ ] Task 16: Core: Jirachi generation and nature table
+### [x] Task 16: Core: Jirachi generation and nature table
 **Description:** From a seed: PID, nature, IVs, held berry (optional rule), shiny; the standard 25-nature table.
 **Acceptance criteria:**
-- [ ] For all 65,536 seeds, PID, IVs and nature equal `Jirachi_Spreads.txt` (0 differences); seed 2354 gives PID B1CB01F5, IVs 31/3/11/25/11/17, Mild.
-- [ ] Nature table matches the game (Adamant +Atk -SpA, Naughty +Atk -SpD, Mild +SpA -Def, and all others).
+- [x] For all 65,536 seeds, PID, IVs and nature equal `Jirachi_Spreads.txt` (0 differences); seed 2354 gives PID B1CB01F5, IVs 31/3/11/25/11/17, Mild.
+- [x] Nature table matches the game (Adamant +Atk -SpA, Naughty +Atk -SpD, Mild +SpA -Def, and all others).
 **Verification:**
-- [ ] `npm test -- identify`; the test reads the spreads file read-only and checks a recorded digest.
+- [x] `npm test -- identify`; the test reads the spreads file read-only and checks a recorded digest.
 **Dependencies:** Task 3
-**Files likely touched:** `src/core/identify.ts`, `src/core/natures.ts`, `tools/golden/spreads-digest.sh`, `test/identify-gen.test.ts`
+**Files likely touched:** `src/core/natures.ts`, `src/core/jirachi.ts`, `test/identify-gen.test.ts` (the digest is recorded in the test, so no shell script; `identify.ts` starts in Task 17)
 **Scope:** S
+**Result:** `natures.ts` (the 25-nature table with the raise/lower rule, `natureEffect`, `describeNature`, `natureIndex`) and `jirachi.ts` (now also returns `shiny`, using the Jirachi's own OT). `identify-gen.test.ts` (7 tests): every one of the 65,536 seeds matches `Jirachi_Spreads.txt` (PID, IVs, nature, 0 differences) and the file's SHA-256 is the recorded one, seed 2354 (hex) gives B1CB01F5 / 31/3/11/25/11/17 / Mild, the shiny flag marks exactly the nine seeds, and all 25 natures are checked against a hand-written table (Adamant +Atk -SpA, Naughty +Atk -SpD, Mild +SpA -Def). 7 mutations, all caught. The file is read only. The berry rule is still the unverified one from SPEC 5.10.
 
 ### [ ] Task 17: Core: stats, candidate search, near-target check
 **Description:** Stat formulas with EVs and nature, observations (one or two), candidate search over all seeds, near-target check with luck percentage, play times per candidate for a character.
