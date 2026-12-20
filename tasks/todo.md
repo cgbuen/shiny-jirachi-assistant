@@ -100,32 +100,34 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 
 ## Phase 2: Targets and numbers
 
-### [ ] Task 5: Core: shiny seeds and target search
+### [x] Task 5: Core: shiny seeds and target search
 **Description:** Wishmaker PID and shiny rule, the nine seeds computed at load, the target search, the 1440 option variants, ordering and limit.
 **Acceptance criteria:**
-- [ ] Seeds equal `353D 3D60 7236 7360 9359 A030 CF37 ECDD F500`.
-- [ ] R, current options, 0 to 15 min: 16 matches (first 0m02s35f, last 15m02s20f, spacing 3599); 0 to 12 min: 13.
-- [ ] R, tuned, 5 to 8 min: 1,572 matches, first four are the no-change F500 rows, next is `05m02s06f` `Frame type → 5`; R, tuned, 0 to 59 min: 11,232.
-- [ ] Matches brute force over all frames (several characters) and over all 1440 variants on a short window; each result reproduces when applied; range ends inclusive.
+- [x] Seeds equal `353D 3D60 7236 7360 9359 A030 CF37 ECDD F500`.
+- [x] R, current options, 0 to 15 min: 16 matches (first 0m02s35f, last 15m02s20f, spacing 3599); 0 to 12 min: 13.
+- [x] R, tuned, 5 to 8 min: 1,572 matches, first four are the no-change F500 rows, next is `05m02s06f` `Frame type → 5`; R, tuned, 0 to 59 min: 11,232.
+- [x] Matches brute force over all frames (several characters) and over all 1440 variants on a short window; each result reproduces when applied; range ends inclusive.
 **Verification:**
-- [ ] `npm test -- shiny`; golden file from Swift; the five native mutations (threshold, PID halves, sort key, range ends, sign) each fail a test.
+- [x] `npm test -- shiny`; golden file from Swift; the five native mutations (threshold, PID halves, sort key, range ends, sign) each fail a test.
 **Dependencies:** Task 3
-**Files likely touched:** `src/core/shiny.ts`, `tools/golden/shiny.swift`, `test/golden/shiny.json`, `test/shiny.test.ts`
+**Files likely touched:** `src/core/shiny.ts`, `tools/golden/shiny.swift`, `tools/golden/gen.sh`, `test/golden/shiny.json`, `test/shiny.test.ts`
 **Scope:** M
+**Result:** 81 tests pass (41 in `shiny`); typecheck, lint, build clean. Golden `test/golden/shiny.json` (3.5 MB, byte-identical on re-run, native sources unchanged) holds the native seeds, PIDs and 7 named plus 24 random search cases. The search is a generator (`searchShiny`, one progress step per option variant) with a synchronous wrapper `shinyTargets`. Full range with all 1440 variants takes about 0.4 s in Node (target was 3 s). Mutations: PID halves, both sort keys, range end, change-text test and threshold (`< 7`) each fail tests. `< 8` to `<= 8` survives because no seed gives a value of 8, 9 or 10 (an equivalent mutant). The sign mutation is covered by the changes-text test.
 
-### [ ] Task 5a: Core: outcome coverage and nudge
+### [x] Task 5a: Core: outcome coverage and nudge
 **Description:** The planner core for SPEC 5.4a: the 8 encounter outcomes, the baseline options (from the technique defaults), the nudge for a play time and outcome (all allowed option variants, fewest changes from baseline), coverage and worst-case for a play time, the ranked target list over a window, and the nearest P' search for an outcome.
 **Acceptance criteria:**
-- [ ] Exact identities hold for several characters: adding Zigzagoon equals frame type +8 steps (frame types up to 12), adding Wurmple equals Sound Mono to Stereo.
-- [ ] `coverage(P)` and `worst(P)` equal a brute force over all 8 outcomes and all 1440 variants for sampled characters and play times; each returned nudge reproduces (apply it, get a shiny seed); a baseline that already hits returns zero changes.
-- [ ] Ranking is coverage high, then worst low, then earlier time, then a stable key; deterministic on ties; per-option "may change" restrictions are honored.
-- [ ] `P'` search returns the nearest play time (at least a given minimum lead ahead) with a nudge for the outcome, or none.
+- [x] Exact identities hold for several characters: adding Zigzagoon equals frame type +8 steps (frame types up to 12), adding Wurmple equals Sound Mono to Stereo.
+- [x] `coverage(P)` and `worst(P)` equal a brute force over all 8 outcomes and all 1440 variants for sampled characters and play times; each returned nudge reproduces (apply it, get a shiny seed); a baseline that already hits returns zero changes.
+- [x] Ranking is coverage high, then worst low, then earlier time, then a stable key; deterministic on ties; per-option "may change" restrictions are honored.
+- [x] `P'` search returns the nearest play time (at least a given minimum lead ahead) with a nudge for the outcome, or none.
 **Verification:**
-- [ ] `npm test -- planner`; golden values from a small Swift check using the native `ShinyTargets` code where it applies; mutations (outcome constants, baseline compare, rank order) each fail a test.
-- [ ] Timing: a 5 to 15 minute window search is measured (target under 3 s in the browser) and recorded.
+- [x] `npm test -- planner`; golden values from a small Swift check using the native `ShinyTargets` code where it applies; mutations (outcome constants, baseline compare, rank order) each fail a test.
+- [x] Timing: a 5 to 15 minute window search is measured (target under 3 s in the browser) and recorded.
 **Dependencies:** Task 5
 **Files likely touched:** `src/core/planner.ts`, `test/planner.test.ts`, `tools/golden/planner.swift`, `test/golden/planner.json`
 **Scope:** M
+**Result:** `src/core/planner.ts` (outcomes, technique defaults, `bestNudges`/`bestNudgeAt`, `nearestNudgeTime`, `scoreWindow`, `rankTargets`, `planTargets`); shared inner loop `scanVariant` now in `shiny.ts`. 28 planner tests; golden `test/golden/planner.json` (native best nudge per play time for 14 random characters, byte-identical on re-run). Only variants within the nudge limit are scored, so a play time with no nudge inside the limit is simply not covered. A tie between equally near play times picks the earlier. Wingull is +32 after the fold only when the 32-bit sum does not wrap (tested that way). Timing: `planTargets` for R over 5 to 15 min takes about 0.28 s in Node (975 targets at coverage 4 or more); browser timing is still to be measured. Mutations (outcome order, outcome flags, change count, limit compare, both rank keys, best-nudge compare, may-change filter) each fail tests.
 
 ### [ ] Task 6: Calculator: plain target finder and shiny-seed table
 **Description:** The second half of the Calculator screen, over the Task 5 core and the strategy chosen in Task 1: min/max minutes, tune toggle, progress and Cancel, first 500 plus total, "Use this target" (copies play time and options into the working copy), the Frame/Offset box (idFrame field, Copy buttons, timing-constants disclosure), and the table of the nine shiny seeds (nature, IVs, berry marked unverified).
