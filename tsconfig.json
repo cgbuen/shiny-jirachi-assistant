@@ -17,5 +17,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "test", "vite.config.ts", "eslint.config.js"]
+  "include": ["src", "test", "spike", "vite.config.ts", "vite.spike.config.ts", "eslint.config.js"]
 }

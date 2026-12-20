@@ -20,39 +20,40 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Files likely touched:** `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/app.tsx`
 **Scope:** M
 
-### [ ] Task 1: Spike: `file://` behavior in the owner's browser
+### [x] Task 1: Spike: `file://` behavior in the owner's browser
 **Description:** A throwaway page, built with the T0 setup, answers three unknowns and records them in `tasks/spike.md`. It is not shipped.
 **Acceptance criteria:**
-- [ ] Recorded: does an inline Blob worker run from `file://` (Chrome and the owner's browser)?
-- [ ] Recorded: does `localStorage` persist across reload, and after copying the file to another folder?
-- [ ] Recorded: refresh rate and the largest gap between a scheduled cue time and the `requestAnimationFrame` timestamp it was fired on, over at least 60 s, with the tab visible and the page on its own monitor.
-- [ ] A decision for T6 (worker or chunked) and for persistence (local file or local-server mode) is written down.
+- [x] Chrome: an inline Blob worker runs from `file://`. [x] The owner's browser.
+- [x] Chrome: persists across reload; shared across folders (one `file://` origin). [x] After a browser restart, and the owner's browser.
+- [x] Chrome automation: 60 s run recorded (30 Hz, not representative). [x] The owner's display: 59.88 Hz, largest cue error 7.8 ms (half-frame bound 8.35 ms).
+- [x] The decision for T6 (generator run in a worker; chunked fallback deferred) and for persistence (namespaced `localStorage`) is written down in `tasks/spike.md`. [x] Confirmed; fallback runner deferred (see `tasks/spike.md`).
 **Verification:**
-- [ ] Results reproduced by running the spike page in a real browser (DevTools or manual); the owner runs it once on the real machine.
+- [x] Results reproduced by running the spike page in a real browser (DevTools and the owner's manual run on the real machine).
 **Dependencies:** Task 0
 **Files likely touched:** `spike/index.html`, `spike/main.ts`, `tasks/spike.md`
 **Scope:** S
 
-### [ ] Task 2: Golden tooling (Swift driver)
+### [x] Task 2: Golden tooling (Swift driver)
 **Description:** A script compiles the native Swift sources unmodified together with a small driver and writes deterministic JSON to `test/golden/`. First output: checksum vectors.
 **Acceptance criteria:**
-- [ ] `npm run gen-golden` regenerates `test/golden/checksum.json`; running it twice gives identical files.
-- [ ] The file contains named vectors (R at 8m02s27f = F500, 8m02s24f = F4FD; `Ｊａｙ` default = 25D9) plus at least 500 pseudo-random characters × times with fixed seeds.
-- [ ] The tool prints a clear error if `swiftc` is missing and does not touch the native source folders.
+- [x] `npm run gen-golden` regenerates `test/golden/checksum.json`; running it twice gives identical files.
+- [x] The file contains named vectors (R at 8m02s27f = F500, 8m02s24f = F4FD; `Ｊａｙ` default = 25D9) plus at least 500 pseudo-random characters × times with fixed seeds.
+- [x] The tool prints a clear error if `swiftc` is missing and does not touch the native source folders.
 **Verification:**
-- [ ] Run twice; `diff` is empty. `git`-style check: native source folders unchanged.
+- [x] Run twice; `diff` is empty. `git`-style check: native source folders unchanged.
 **Dependencies:** Task 0
 **Files likely touched:** `tools/golden/gen.sh`, `tools/golden/checksum.swift`, `package.json`, `test/golden/checksum.json`
+**Result:** `test/golden/checksum.json` (about 560 KB): 3 named vectors, 600 seeded random vectors covering every enum value and name lengths 0 to 7, 5 clamp cases, 4 results tables (including both clamped edges). Two runs are byte-identical; the script hashes the native sources before and after and fails if they change.
 **Scope:** M
 
-### [ ] Task 3: Core: checksum and name table
+### [x] Task 3: Core: checksum and name table
 **Description:** Port the checksum words, fold, results rows and the 76-character name table, with wrapping 32-bit helpers.
 **Acceptance criteria:**
-- [ ] Every golden vector matches exactly; the three named vectors pass.
-- [ ] Charset has 76 entries generated from the Swift table (no hand-typed codes); name word handles lengths 0 to 7.
-- [ ] Results rows: `2*range+1` rows clamped to 0 and 215,999; shift column correct.
+- [x] Every golden vector matches exactly; the three named vectors pass.
+- [x] Charset has 76 entries generated from the Swift table (no hand-typed codes); name word handles lengths 0 to 7.
+- [x] Results rows: `2*range+1` rows clamped to 0 and 215,999; shift column correct.
 **Verification:**
-- [ ] `npm test -- checksum`; boundary tests (TID/SID 0 and 65535, frame type 1 and 20, play time 0 and 215,999).
+- [x] `npm test -- checksum`; boundary tests (TID/SID 0 and 65535, frame type 1 and 20, play time 0 and 215,999).
 **Dependencies:** Task 2
 **Files likely touched:** `src/core/u32.ts`, `src/core/charset.ts`, `src/core/checksum.ts`, `tools/gen-charset.sh`, `test/checksum.test.ts`
 **Scope:** M
@@ -60,6 +61,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ---
 
 ## Phase 1: Calculator
+**Result:** 16 tests in `test/checksum.test.ts` (spec literals, 76-character table, 3 named + 600 random + 10 name edge cases + 5 clamp cases + 4 results tables from the Swift golden file, boundaries). Ten mutations (fold mask, missing-character code, Mudkip seen pair, frame step, minutes, Poochyena bit, grapheme counting, name length, girl bit, results upper bound) were each caught and reverted. Name length counts grapheme clusters like Swift's `Character`.
 
 ### [x] Task 3a (approved by the owner): Wireframes (owner approval gate for UI)
 **Description:** Static HTML mockups in `design/wireframes/` (no app code). Draft 4 is written: Run with all five stepper steps (Plan, Start, TID, Target, Arm), the Target step with coverage and the no-good-path alternatives (all three clocks), the armed view with the Nudge panel and the cue states, the merged Calculator, and rough Identify/Log/Timers/Settings (including the technique defaults). Decided by the owner so far: tabs (no accordion), Character and Targets merged into a Calculator with its own working copy, stepper inside Run, sweep bar always shown, armed view keeps the tabs dimmed, Plan holds only name/gender/starter/clock, encounters and options are not in Plan.

@@ -58,9 +58,9 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 
 ### Phase 0: Foundation and unknowns
 - [x] T0 Scaffold and single-file build
-- [ ] T1 Spike: `file://` behavior in the owner's browser
-- [ ] T2 Golden tooling (Swift driver, `npm run gen-golden`)
-- [ ] T3 Core: checksum and name table
+- [x] T1 Spike: `file://` behavior in the owner's browser
+- [x] T2 Golden tooling (Swift driver, `npm run gen-golden`)
+- [x] T3 Core: checksum and name table
 
 ### Phase 1: Calculator
 - [x] T3a Wireframes (owner approves layout before UI is built)
