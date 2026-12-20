@@ -7,7 +7,8 @@ import { DEFAULT_RUN_CUES, parsePlanConstants, parseRunCues, parseTechnique, typ
 export interface AppSettings {
   plan: PlanConstants; technique: Technique; runCues: RunCueSettings;
   setPlan: (patch: Partial<PlanConstants>) => void;
-  setTechnique: (patch: Partial<Technique>) => void;
+  /** A patch, or a function of the latest technique (so edits made before a redraw all stay). */
+  setTechnique: (patch: Partial<Technique> | ((t: Technique) => Partial<Technique>)) => void;
   setRunCues: (patch: Partial<RunCueSettings>) => void;
   /** Back to the defaults for the constants, technique and Run cues (not the cue appearance). */
   resetAll: () => void;
@@ -24,7 +25,7 @@ export function useSettings(store: KeyValueStore | undefined): AppSettings {
   return {
     plan, technique, runCues,
     setPlan: (p) => setPlanState((s) => ({ ...s, ...p })),
-    setTechnique: (p) => setTechniqueState((s) => ({ ...s, ...p })),
+    setTechnique: (p) => setTechniqueState((s) => ({ ...s, ...(typeof p === 'function' ? p(s) : p) })),
     setRunCues: (p) => setRunCuesState((s) => ({ ...s, ...p })),
     resetAll: () => { setPlanState(DEFAULT_PLAN); setTechniqueState(DEFAULT_TECHNIQUE); setRunCuesState(DEFAULT_RUN_CUES); },
   };

@@ -5,6 +5,8 @@ import { Run } from './ui/run';
 import { useRun } from './ui/use-run';
 import { useCueSettings } from './ui/use-cue-settings';
 import { useSettings } from './ui/use-settings';
+import { Identify } from './ui/identify';
+import { useLastAim } from './ui/use-last-aim';
 import { Settings } from './ui/settings';
 import { runCueSettings } from './state/settings';
 import { prefersReducedMotion } from './cues/render';
@@ -18,7 +20,7 @@ import type { Runner } from './worker/protocol';
 const TABS = [
   { id: 'run', label: 'Run' },
   { id: 'calculator', label: 'Calculator' },
-  { id: 'identify', label: 'Identify', todo: 'The Jirachi identifier arrives in Tasks 16 to 18.' },
+  { id: 'identify', label: 'Identify' },
   { id: 'log', label: 'Log', todo: 'The attempt log arrives in Tasks 19 and 20.' },
   { id: 'timers', label: 'Timers' },
   { id: 'settings', label: 'Settings' },
@@ -32,6 +34,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const cue = useCueSettings(store);
   const settings = useSettings(store);
   const technique = props.technique ?? settings.technique;
+  const lastAim = useLastAim(store, run, technique);
   const reduced = props.reducedMotion ?? prefersReducedMotion();
   // A flash rate above three a second needs the user's yes in Settings. Without it the Run shows the sweep bar only.
   const runCue = runCueSettings(settings.runCues, cue[0], reduced);
@@ -57,7 +60,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
           {t.id === 'calculator' ? <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
             character: runCharacter(run), idFrame: run.id?.frame ?? null, useBlocked: blocked,
             onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
-          }} /> : t.id === 'run' ? <Run state={run} dispatch={dispatch} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique} {...(props.planRunner ? { runner: props.planRunner } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : t.id === 'settings' ? <Settings settings={settings} cue={cue} reducedMotion={reduced} /> : t.id === 'timers' ? <Timers store={store} cue={cue} practice={{ runCues: settings.runCues, plan: settings.plan, onApplyBias: (biasFrames) => settings.setPlan({ biasFrames }) }} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
+          }} /> : t.id === 'run' ? <Run state={run} dispatch={dispatch} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique} {...(props.planRunner ? { runner: props.planRunner } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : t.id === 'identify' ? <Identify store={store} lastAim={lastAim} hasIds={run.id !== null} character={{ ...runCharacter(run), ...technique.baseline }} /> : t.id === 'settings' ? <Settings settings={settings} cue={cue} reducedMotion={reduced} /> : t.id === 'timers' ? <Timers store={store} cue={cue} practice={{ runCues: settings.runCues, plan: settings.plan, onApplyBias: (biasFrames) => settings.setPlan({ biasFrames }) }} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
         </div>
       ))}
     </div>

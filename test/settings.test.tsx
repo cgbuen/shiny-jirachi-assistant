@@ -98,6 +98,24 @@ describe('Settings tab', () => {
     expect(screen.getByTestId('path-banner').textContent).toContain('Window 8–8 min');
   });
 
+  it('edits made back to back, before the page redraws, all stay', () => {
+    const store = memoryStore();
+    mount(store);
+    goto('Settings');
+    const s = panel('settings');
+    // Raw clicks, no redraw in between (a script, autofill or very fast input can do this).
+    (s.getByLabelText('Slow') as HTMLInputElement).click();
+    (s.getByLabelText('On') as HTMLInputElement).click();
+    (s.getByLabelText('Shift') as HTMLInputElement).click();
+    (s.getByLabelText('May change: Sound') as HTMLInputElement).click();
+    (s.getByLabelText('May change: Text speed') as HTMLInputElement).click();
+    return Promise.resolve().then(() => new Promise((r) => setTimeout(r, 50))).then(() => {
+      expect(store.dump().technique).toMatchObject({
+        baseline: { textSpeed: 'Slow', battleScene: 'On', battleStyle: 'Shift' }, mayChange: { sound: false, textSpeed: false, frameType: true },
+      });
+    });
+  });
+
   it('the window keeps from at or below to', () => {
     const store = memoryStore();
     mount(store);

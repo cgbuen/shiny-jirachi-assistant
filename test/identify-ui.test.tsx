@@ -1,0 +1,252 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { App } from '../src/app';
+import { formatPlayTime, hex4, type Character, type Clock } from '../src/core/checksum';
+import { NO_EVS, playTimesFor, statsAt } from '../src/core/identify';
+import { spreadOf } from '../src/core/jirachi';
+import { natureIndex } from '../src/core/natures';
+import { OUTCOMES, bestNudgeAt, DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
+import { playTimeFrames } from '../src/core/checksum';
+import { Identify } from '../src/ui/identify';
+import type { KeyValueStore } from '../src/state/persist';
+import { chunkedPlanRunner } from '../src/worker/plan-runner';
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+const memoryStore = (): KeyValueStore => { let v: string | null = null; return { getItem: () => v, setItem: (_k, s) => { v = s; } }; };
+const R: Character = {
+  name: '\uFF3A\uFF3A\uFF3A\uFF27\uFF27', gender: 'Boy', tid: 17070, sid: 2128, clock: 'XX:00', starter: 'Mudkip',
+  seenZigzagoon: false, seenWurmple: false, seenWingull: false,
+  textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2,
+};
+const obs = (n: number) => within(screen.getByRole('group', { name: `Observation ${n}` }));
+const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
+function fillFive(n = 1) {
+  const o = obs(n);
+  type(o.getByLabelText('Level'), '5');
+  fireEvent.change(o.getByLabelText('Nature'), { target: { value: 'Mild' } });
+  ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(o.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
+}
+const rows = () => [...document.querySelectorAll('[data-testid=candidates] tbody tr')] as HTMLElement[];
+const mount = (extra: Partial<Parameters<typeof Identify>[0]> = {}, store = memoryStore()) =>
+  render(<Identify store={store} character={R} hasIds={true} lastAim={null} {...extra} />);
+
+describe('Identify tab', () => {
+  it('keeps every field when several are edited before the page redraws', () => {
+    mount();
+    const o = obs(1);
+    // Fire all six stat edits back to back, with no redraw between them (as a paste or autofill can).
+    const inputs = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map((s) => o.getByLabelText(s));
+    inputs.forEach((el, i) => { (el as HTMLInputElement).value = String([26, 15, 13, 17, 15, 15][i]); el.dispatchEvent(new Event('input', { bubbles: true })); });
+    fireEvent.change(o.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+  });
+
+  it('starts empty and asks for the stats', () => {
+    mount();
+    expect(screen.getByText(/Enter the stats of the Jirachi/)).toBeTruthy();
+    expect(screen.getByTestId('candidate-count').textContent).toBe('');
+  });
+
+  it('reproduces 54 candidates, 31 with Salac, for level 5 Mild 26/15/13/17/15/15', () => {
+    mount();
+    fillFive();
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    expect(rows()).toHaveLength(54);
+    const seeds = rows().map((r) => r.children[0]!.textContent);
+    expect(seeds).toContain('2354');
+    expect(rows().find((r) => r.children[0]!.textContent === '2354')!.children[2]!.textContent).toBe('Ganlon');
+  });
+
+  it('the berry filter is labelled unverified, trims the list and keeps the counts', () => {
+    mount();
+    fillFive();
+    expect(screen.getByText('rule unverified')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Salac'));
+    expect(rows()).toHaveLength(31);
+    expect(rows().every((r) => r.children[2]!.textContent === 'Salac')).toBe(true);
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    fireEvent.click(screen.getByLabelText('Ganlon'));
+    expect(rows()).toHaveLength(23);
+    fireEvent.click(screen.getByLabelText('Any'));
+    expect(rows()).toHaveLength(54);
+  });
+
+  it('shows the stat line at the preview level for each candidate', () => {
+    mount();
+    fillFive();
+    const r = rows().find((x) => x.children[0]!.textContent === '1720')!;
+    expect(r.children[5]!.textContent).toBe('42/26/23/30/25/26');
+    type(screen.getByLabelText('Show stats at level'), '5');
+    expect(rows().find((x) => x.children[0]!.textContent === '1720')!.children[5]!.textContent).toBe('26/15/13/17/15/15');
+  });
+
+  it('a second observation keeps only the seeds that match both', () => {
+    mount();
+    fillFive();
+    fireEvent.click(screen.getByRole('button', { name: /add a second observation/ }));
+    const o = obs(2);
+    expect((o.getByLabelText('Level') as HTMLInputElement).value).toBe('10'); // the preview level, to separate the seeds
+    type(o.getByLabelText('Level'), '10');
+    '42/26/23/30/25/26'.split('/').forEach((v, i) => type(o.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), v));
+    expect(rows().map((r) => r.children[0]!.textContent)).toEqual(['1720']);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Observation 2' })).getByRole('button', { name: 'remove' }));
+    expect(rows()).toHaveLength(54);
+  });
+
+  it('explains a bad entry and a result with no seed', () => {
+    mount();
+    type(obs(1).getByLabelText('HP'), '26');
+    expect(screen.getByRole('alert').textContent).toMatch(/Observation 1: Every stat/); // the other five are still 0
+    ['Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s) => type(obs(1).getByLabelText(s), '1'));
+    expect(screen.getByTestId('none').textContent).toMatch(/No seed gives these stats/);
+  });
+
+  describe('near-target check', () => {
+    it('defaults to the last armed target, and a typed seed replaces it', () => {
+      mount({ lastAim: { seed: 0xf500, frames: playTimeFrames(8, 2, 27) } });
+      fillFive();
+      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last armed target (08m 02s 27F)');
+      type(screen.getByLabelText('Seed (hex)'), '2354');
+      type(screen.getByLabelText('Seed (hex)'), 'F5');
+      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last armed target'); // 2 digits is not a seed
+      type(screen.getByLabelText('Seed (hex)'), '2354');
+      expect(screen.getByTestId('aim-source').textContent).toBe('Using 2354 (typed).');
+      expect(screen.getByTestId('near-status').textContent).toContain('supported');
+      expect(screen.getByTestId('near-status').textContent).toContain('2354 (0)');
+    });
+
+    it('shows the luck percentage: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
+      mount({ lastAim: { seed: 0xf500, frames: 1 } });
+      fillFive();
+      expect(screen.getByTestId('near-status').textContent).toContain('not supported');
+      expect(screen.getByTestId('luck').textContent).toContain('3.4%');
+      expect(screen.getByTestId('luck').textContent).toContain('54 × 41 / 65,536');
+      fireEvent.click(screen.getByLabelText('Salac'));
+      expect(screen.getByTestId('luck').textContent).toContain('1.9%');
+      type(screen.getByLabelText('Near window (frames)'), '0');
+      expect(screen.getByTestId('luck').textContent).toContain('31 × 1 / 65,536');
+    });
+
+    it('says so when there is no aim', () => {
+      mount();
+      fillFive();
+      expect(screen.getByTestId('aim-source').textContent).toContain('No aimed seed yet');
+      expect(screen.queryByTestId('near-status')).toBeNull();
+    });
+  });
+
+  describe('play times', () => {
+    const f500 = spreadOf(0xf500);
+    const own = () => {
+      fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: f500.nature } });
+      type(obs(1).getByLabelText('Level'), '5');
+      statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).forEach((v, i) => type(obs(1).getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
+    };
+    it('lists the play times of each candidate for the Run character', async () => {
+      mount();
+      own();
+      const expected = playTimesFor(R, [0xf500], false, 50);
+      const first = expected.slice(0, 3).map((t) => formatPlayTime(t.frames)).join(', ') + (expected.length > 3 ? ` +${expected.length - 3}` : '');
+      await waitFor(() => {
+        const r = rows().find((x) => x.children[0]!.textContent === 'F500')!;
+        expect(r.children[6]!.textContent).toBe(first);
+      });
+      expect(expected.length).toBeGreaterThan(0);
+    });
+    it('needs the TID, and says so', () => {
+      mount({ hasIds: false });
+      own();
+      expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.children[6]!.textContent).toBe('needs the TID');
+    });
+  });
+
+  it('keeps its inputs across a reload', () => {
+    const store = memoryStore();
+    const a = mount({}, store);
+    fillFive();
+    fireEvent.click(screen.getByLabelText('Salac'));
+    a.unmount();
+    mount({}, store);
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    expect(rows()).toHaveLength(31);
+    expect((obs(1).getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
+  });
+});
+
+describe('Identify in the app', () => {
+  beforeEach(() => { vi.spyOn(performance, 'now').mockImplementation(() => 1000); });
+  const TECH: Technique = {
+    ...DEFAULT_TECHNIQUE,
+    baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
+    nudgeLimit: 1, windowMinutes: [8, 8], minCoverage: 1,
+  };
+  const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
+
+  async function armR(store: KeyValueStore) {
+    render(<App store={store} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+    const run = panel('run');
+    for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
+    fireEvent.click(run.getByLabelText('Mudkip'));
+    fireEvent.click(run.getByText('Continue to Start →'));
+    fireEvent.click(run.getByRole('button', { name: 'Start' }));
+    type(run.getByLabelText('TID (read from the game)'), '17070');
+    type(run.getByLabelText('SID (optional)'), '2128');
+    fireEvent.click(run.getByText('Use frame 4500'));
+    await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
+    fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
+    fireEvent.click(run.getByText('Use this target'));
+    fireEvent.click(run.getByRole('button', { name: 'Arm' }));
+    return run;
+  }
+  const P = playTimeFrames(8, 2, 27);
+  const C = { ...R, starter: 'Mudkip' as const, clock: 'XX:00' as Clock };
+  const nudgeSeed = (z: boolean, w: boolean, g: boolean, frames = P) =>
+    bestNudgeAt(C, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, TECH, frames)?.seed;
+  const stored = (store: KeyValueStore) => JSON.parse(store.getItem('jirachi-toolkit:v1')!).lastAim as { seed: number; frames: number } | undefined;
+
+  it('the aimed seed becomes the seed of the armed nudge, and it is remembered', async () => {
+    const store = memoryStore();
+    const run = await armR(store);
+    const want = nudgeSeed(false, false, false);
+    expect(want).toBeDefined();
+    // Aborting returns to the Run, so the tabs work again and the aim is still known.
+    fireEvent.click(run.getByRole('button', { name: 'Abort' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
+    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last armed target`);
+    expect(stored(store)).toMatchObject({ seed: want, frames: P });
+  });
+
+  it('the aim follows the encounters ticked and the frames moved in the armed view', async () => {
+    const store = memoryStore();
+    const run = await armR(store);
+    const combos: [string, boolean, boolean, boolean][] = [['Zigzagoon', true, false, false], ['Wurmple', true, true, false], ['Wingull', true, true, true]];
+    for (const [name, z, w, g] of combos) {
+      fireEvent.click(run.getByLabelText(name));
+      const want = nudgeSeed(z, w, g);
+      if (want !== undefined) await waitFor(() => expect(stored(store)).toMatchObject({ seed: want, frames: P }));
+    }
+    // Move one frame (either way) for an outcome that has a nudge there, and the aim follows both.
+    const all = [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [true, true, false], [true, false, true], [false, true, true], [true, true, true]] as const;
+    const pick = all.flatMap(([z, w, g]) => ([1, -1] as const).map((d) => ({ z, w, g, d }))).find((x) => nudgeSeed(x.z, x.w, x.g, P + x.d) !== undefined)!;
+    expect(pick).toBeDefined();
+    for (const [name, want] of [['Zigzagoon', pick.z], ['Wurmple', pick.w], ['Wingull', pick.g]] as const) {
+      if ((run.getByLabelText(name) as HTMLInputElement).checked !== want) fireEvent.click(run.getByLabelText(name));
+    }
+    fireEvent.click(run.getByRole('button', { name: pick.d === 1 ? '+1 frame' : '−1 frame' }));
+    const moved = nudgeSeed(pick.z, pick.w, pick.g, P + pick.d)!;
+    await waitFor(() => expect(stored(store)).toMatchObject({ seed: moved, frames: P + pick.d }));
+  });
+
+  it('play times need the TID: Identify says so before the TID and shows times after', async () => {
+    const store = memoryStore();
+    render(<App store={store} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
+    const id = panel('identify');
+    fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    type(id.getByLabelText('Level'), '5');
+    ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
+    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children[6]!.textContent).toBe('needs the TID');
+  });
+});

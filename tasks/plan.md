@@ -93,7 +93,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 ### Phase 4: Identifier and log
 - [x] T16 Core: Jirachi generation, spreads golden, nature table
 - [x] T17 Core: stats, candidate search, near-target check
-- [ ] T18 Identify tab
+- [x] T18 Identify tab
 - [ ] T19 Core: attempt log and model status
 - [ ] T20 Log tab and hooks from Run and Identify
 

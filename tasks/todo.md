@@ -327,16 +327,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 **Result:** `identify.ts`: `statsAt` (HP, nature, EVs), `validateObservation`, `matches`, `findCandidates` (one or more observations, optional nature and berry filter), `seedDistance` (wraps at 65536), `nearTarget` (window, nearest, luck capped at 1), `playTimesFor` (all 60 minutes, current options or all 1440 variants, per seed cap). 19 tests (410 total). Level 5 Mild gives 54 candidates (31 Salac, 23 Ganlon), 2354 is one and is Ganlon, the five level 10 stat lines match the spec, luck is 3.38% (1.94% for Salac). Play times for the nine shiny seeds equal `shinyTargets` for R. 14 mutations, all caught once I added a test that visits every play time of the hour. One finding: 02F9 shares its stats at levels 5 and 10 with a second seed (6BB5), so a second observation does not always leave one seed.
 
-### [ ] Task 18: Identify tab
+### [x] Task 18: Identify tab
 **Description:** UI for observations (level, six stats, EVs, nature, optional berry), aimed seed and window, candidate list, near-target status, play times per candidate, "Add to log".
 **Acceptance criteria:**
-- [ ] The 54 / 31 result reproduced in the UI; berry filter labelled "unverified"; status shows the luck percentage.
-- [ ] Aimed seed defaults to the last armed target.
+- [x] The 54 / 31 result reproduced in the UI; berry filter labelled "unverified"; status shows the luck percentage.
+- [x] Aimed seed defaults to the last armed target.
 **Verification:**
-- [ ] Component tests; manual check with the real Jirachi stats.
+- [x] Component tests pass. **Still open:** manual check with the real Jirachi stats on the owner's Jirachi.
 **Dependencies:** Tasks 6, 17
 **Files likely touched:** `src/ui/identify.tsx`, `src/state/identify.ts`, `test/identify-ui.test.tsx`
 **Scope:** M
+**Result:** `ui/identify.tsx`, `state/identify.ts`, `ui/use-last-aim.ts`. Up to two observations (level, nature or Not sure, six stats, six EVs), berry filter labelled "rule unverified" (counts always show Salac and Ganlon, the list is filtered), aimed seed (typed hex, else the last armed target, shown with its play time), near window, supported / not supported status with the luck percentage, a candidates table (seed, nature, berry, shiny, IVs, stat line at a chosen preview level, play times for the Run's character, "needs the TID" before the TID is known, optional all-options search), Copy, and a disabled Add to log until Task 20. The last armed target is the nudge's seed for the encounters ticked and frames moved in the armed view, saved under `lastAim`. 16 new identify tests and 1 settings test (427 total). 18 mutations, 17 caught, 1 equivalent (skipping a scan that is never shown). **A real bug found in the browser:** edits made back to back before a redraw overwrote each other in the observation fields (stale closure). Fixed there and in the same pattern in Settings (technique baseline, nudge permissions, window), each with a test. Real browser from `file://`: level 5 Mild stats gave 54 · Salac 31 · Ganlon 23, aiming at 2354 gave supported with a 3.4% luck chance, no console messages.
 
 ### [ ] Task 19: Core: attempt log and model status
 **Description:** Attempt record type, validation, JSON export/import, banner state derivation.

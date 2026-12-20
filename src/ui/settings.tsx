@@ -52,9 +52,11 @@ function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanC
   );
 }
 
-function TechniqueCard(props: { technique: Technique; onChange: (p: Partial<Technique>) => void }) {
+type TechPatch = Partial<Technique> | ((t: Technique) => Partial<Technique>);
+
+function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) => void }) {
   const t = props.technique;
-  const setBase = (patch: Partial<Technique['baseline']>) => props.onChange({ baseline: { ...t.baseline, ...patch } });
+  const setBase = (patch: Partial<Technique['baseline']>) => props.onChange((cur) => ({ baseline: { ...cur.baseline, ...patch } }));
   const [wl, wh] = TECHNIQUE_LIMITS.minutes;
   const [lo, hi] = t.windowMinutes;
   return (
@@ -72,7 +74,7 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: Partial<Tech
       <h3 class="sub">The Nudge may change</h3>
       <div class="row">
         {OPTION_KEYS.map((k) => (
-          <Check key={k} label={`May change: ${OPTION_LABEL[k]}`} checked={t.mayChange[k]} onChange={(v) => props.onChange({ mayChange: { ...t.mayChange, [k]: v } })} />
+          <Check key={k} label={`May change: ${OPTION_LABEL[k]}`} checked={t.mayChange[k]} onChange={(v) => props.onChange((cur) => ({ mayChange: { ...cur.mayChange, [k]: v } }))} />
         ))}
       </div>
       <h3 class="sub">Planning</h3>
@@ -80,9 +82,9 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: Partial<Tech
         <Stepper label="Nudge limit (option changes)" value={t.nudgeLimit} min={TECHNIQUE_LIMITS.nudgeLimit[0]} max={TECHNIQUE_LIMITS.nudgeLimit[1]} onChange={(v) => props.onChange({ nudgeLimit: v })} />
         <Stepper label="Minimum coverage (of 8)" value={t.minCoverage} min={TECHNIQUE_LIMITS.minCoverage[0]} max={TECHNIQUE_LIMITS.minCoverage[1]} onChange={(v) => props.onChange({ minCoverage: v })} />
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}
-          onChange={(v) => props.onChange({ windowMinutes: [v, Math.max(v, hi)] })} />
+          onChange={(v) => props.onChange((cur) => ({ windowMinutes: [v, Math.max(v, cur.windowMinutes[1])] }))} />
         <NumberField label="Window to (min)" id="set-win-hi" narrow value={hi} min={wl} max={wh}
-          onChange={(v) => props.onChange({ windowMinutes: [Math.min(v, lo), v] })} />
+          onChange={(v) => props.onChange((cur) => ({ windowMinutes: [Math.min(v, cur.windowMinutes[0]), v] }))} />
       </div>
     </Card>
   );
