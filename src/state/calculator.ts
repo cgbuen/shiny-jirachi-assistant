@@ -26,8 +26,10 @@ export interface FinderInputs {
 
 export const MAX_RANGE = 9999;
 
+// The starter is overridden here, not in DEFAULT_CHARACTER: that constant matches the native model (Treecko), and the
+// checksum golden tests build their character from it.
 export const DEFAULT_CALCULATOR: CalculatorState = {
-  character: DEFAULT_CHARACTER, minutes: 0, seconds: 0, frames: 0, range: 60,
+  character: { ...DEFAULT_CHARACTER, starter: 'Torchic' }, minutes: 0, seconds: 0, frames: 0, range: 60,
   finder: { fromMinutes: 0, toMinutes: 15, tune: false },
   idFrame: null,
 };

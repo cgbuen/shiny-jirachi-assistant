@@ -110,7 +110,7 @@ describe('findPath', () => {
     for (const o of [r.preferred, ...r.alternatives]) if (o.best) expect(o.best.frames).toBeGreaterThanOrEqual(late.notBefore);
   });
   it('windowFor turns the planning minutes into frames', () => {
-    expect(windowFor(DEFAULT_TECHNIQUE)).toEqual({ lo: 18000, hi: 15 * 3600 + 3599, notBefore: 0 });
+    expect(windowFor(DEFAULT_TECHNIQUE)).toEqual({ lo: 8 * 3600, hi: 15 * 3600 + 3599, notBefore: 0 });
     expect(windowFor(DEFAULT_TECHNIQUE, 99).notBefore).toBe(99);
   });
 });

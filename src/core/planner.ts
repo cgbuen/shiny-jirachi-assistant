@@ -36,7 +36,7 @@ export interface Technique {
 
 export const DEFAULT_TECHNIQUE: Technique = {
   minCoverage: 4,
-  windowMinutes: [5, 15],
+  windowMinutes: [8, 15],
 };
 
 /** The options a new character starts with (the Run's character, the Calculator's "Load from Run"). Not game defaults. */
