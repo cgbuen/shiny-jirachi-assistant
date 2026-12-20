@@ -216,7 +216,8 @@ describe('Identify tab', () => {
       mount({ timesRunner: () => ({ done: Promise.reject(new Error('worker exploded')), cancel: () => {} }) });
       own();
       await waitFor(() => expect(f500Cell()).toBe('failed'));
-      expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.querySelector('[title]')!.getAttribute('title')).toBe('worker exploded');
+      fireEvent.focus(rows().find((x) => x.children[0]!.textContent === 'F500')!.querySelector('.tip')!);
+      expect(document.getElementById('app-tooltip')!.textContent).toBe('worker exploded');
     });
     it('shows progress while the option-change scan runs, and cancels a scan that is no longer wanted', async () => {
       let report: (p: { done: number; total: number }) => void = () => {};

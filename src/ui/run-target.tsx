@@ -7,6 +7,7 @@ import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, RU
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
 import { InfoTip, pickable } from './controls';
+import { Tip } from './tip';
 import { formatStopwatch } from './stopwatch';
 
 const comboKey = (s: Starter, c: Clock) => `${s}|${c}`;
@@ -127,16 +128,15 @@ export function TargetStep(props: {
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table class="fit-cols" data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m c" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds</th><th class="m c">Coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny." /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
+              <thead><tr><th>Play time</th><th class="m c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="m c">Coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny." /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
                   return (
                     <tr key={row.frames} class={[reachable ? '' : 'grey', selected === row.frames ? 'sel' : ''].join(' ').trim()}
-                      {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}
-                      title={reachable ? undefined : `Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}>
+                      {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
                       <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="m c">{row.coverage} / 8</td>
-                      <td class="m">{secs(r.leadMs)}{reachable ? null : <> <span class="tag bad">too close</span></>}</td><td class="grow" aria-hidden="true" />
+                      <td class="m">{secs(r.leadMs)}{reachable ? null : <> <Tip text={`Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}><span class="tag bad">too close</span></Tip></>}</td><td class="grow" aria-hidden="true" />
                     </tr>
                   );
                 })}

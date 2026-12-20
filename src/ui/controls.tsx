@@ -1,6 +1,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import { clampInt } from '../core/u32';
+import { Tip } from './tip';
 
 export interface Option<T extends string> { value: T; label: string }
 
@@ -180,5 +181,5 @@ export function Card(props: { title: string; aside?: ComponentChildren; children
 
 /** A small "i" that explains a column or label on hover or keyboard focus. */
 export function InfoTip(props: { text: string }) {
-  return <span class="info" tabIndex={0} role="note" title={props.text} aria-label={props.text}>i</span>;
+  return <Tip class="info" role="note" label={props.text} text={props.text}>i</Tip>;
 }

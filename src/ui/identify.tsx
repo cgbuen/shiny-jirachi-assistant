@@ -13,6 +13,7 @@ import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
 import type { Identification } from '../core/attemptlog';
 import { copyText } from './clipboard';
+import { Tip } from './tip';
 import { TYPING_PAUSE_MS, useLingering } from './use-lingering';
 import { Card, Check, FieldGroup, NumberField, Segmented, TextField } from './controls';
 
@@ -223,7 +224,7 @@ export function Identify(props: {
                           <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
                           <td class="m">{c.ivs.join('/')}</td>
                           {props.hasIds ? <td class="m">
-                            {timesError !== null ? <span class="mute" title={timesError}>failed</span> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
+                            {timesError !== null ? <Tip text={timesError}><span class="mute">failed</span></Tip> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
                               : ts.length === 0 ? <span class="mute">none</span>
                                 : <>{ts.slice(0, SHOWN_TIMES).map((t) => formatPlayTime(t.frames) + (t.changes.length ? ` (${t.changes.length} changes)` : '')).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
                           </td> : null}

@@ -109,7 +109,8 @@ describe('Target step', () => {
     await waitFor(() => expect(targets().some((tr) => tr.className.includes('grey'))).toBe(true), { timeout: 5000 });
     const grey = targets().find((tr) => tr.className.includes('grey'))!;
     expect(grey.textContent).toContain('too close');
-    expect(grey.getAttribute('title')).toContain('needs 5.0 s (span 2.0 s + 3.0 s)');
+    fireEvent.focus(grey.querySelector('.tip')!);
+    expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 5.0 s (span 2.0 s + 3.0 s)');
     expect([...document.querySelectorAll('[data-testid=targets] thead th')].map((th) => th.textContent)).not.toContain('Status');
     fireEvent.click(grey);
     expect((run().getByText('Use this target') as HTMLButtonElement).disabled).toBe(true);
@@ -131,7 +132,7 @@ describe('Target step', () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
     const tips = [...document.querySelectorAll('[data-testid=targets] thead .info')].map((e) => e.getAttribute('aria-label'));
-    expect(tips).toHaveLength(2); // Coverage and Time until cue
+    expect(tips).toHaveLength(3); // Shiny seeds, Coverage and Time until cue
     expect(tips.filter((t) => t!.includes('bias'))).toHaveLength(1);
   });
 
