@@ -177,3 +177,8 @@ export function Card(props: { title: string; aside?: ComponentChildren; children
     </section>
   );
 }
+
+/** A small "i" that explains a column or label on hover or keyboard focus. */
+export function InfoTip(props: { text: string }) {
+  return <span class="info" tabIndex={0} role="note" title={props.text} aria-label={props.text}>i</span>;
+}

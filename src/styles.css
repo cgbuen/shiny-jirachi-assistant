@@ -185,3 +185,6 @@ details[open] > summary + * { margin-top: var(--s2); }
 .obs { min-inline-size: 0; }
 .obs .field > label { font-weight: 600; color: var(--ink); }
 .obs > h3 .btn { margin-left: var(--s2); }
+
+.info { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 5px; border: 1px solid var(--mute); border-radius: 50%; font-size: 10px; font-style: normal; font-weight: 600; line-height: 1; vertical-align: baseline; cursor: help; opacity: .75; }
+.info:hover, .info:focus-visible { opacity: 1; }

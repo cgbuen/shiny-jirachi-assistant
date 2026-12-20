@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MAX_FRAMES, formatPlayTime, hex4, type Clock, type Starter } from '../core/checksum';
 import type { PlanConstants } from '../core/flowplan';
 import { CLOCKS, STARTERS, rankOptions, summarize, visibleList, windowFor } from '../core/pathfinder';
-import { OUTCOMES, bestNudgeAt, rankTargets, type Technique } from '../core/planner';
+import { rankTargets, type Technique } from '../core/planner';
 import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, targetForPlay, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
-import { pickable } from './controls';
+import { InfoTip, pickable } from './controls';
 import { formatStopwatch } from './stopwatch';
 
 const CLOCK_LABEL: Record<Clock, string> = { 'XX:00': 'XX:00 (no change)', 'XX:01-59': 'XX:01-59 (nudge)', '00:00': '00:00' };
@@ -74,13 +74,7 @@ export function TargetStep(props: {
   const selected = picked ?? firstReachable;
   useEffect(() => { setPicked(null); }, [prefKey]);
 
-  const nudges = useMemo(
-    () => (selected === null ? null : OUTCOMES.map((o) => bestNudgeAt({ ...character, starter: s.plan.starter, clock: s.plan.clock }, o, t, selected))),
-    [selected, character, s.plan.starter, s.plan.clock, t],
-  );
   const reach = selected === null ? null : reachability(selected, id.frame, props.elapsedMs, interval, beeps, k);
-  const coverage = nudges ? nudges.filter((n) => n !== null).length : 0;
-  const worst = nudges ? Math.max(0, ...nudges.map((n) => n?.count ?? 0)) : 0;
   const next = selected === null ? null : nextRepeat(selected);
 
   const alternatives = needAll && STARTERS.every((st) => CLOCKS.every((c) => rows[comboKey(st, c)] !== undefined))
@@ -129,7 +123,7 @@ export function TargetStep(props: {
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Worst</th><th class="m">Timer target</th><th class="m">From now</th><th>Status</th></tr></thead>
+              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Worst</th><th class="m">Timer target<InfoTip text="The stopwatch time of the final cue. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="m">From now<InfoTip text="Timer target minus the stopwatch now, so it also includes your bias settings." /></th><th>Status</th></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
                   const target = targetForPlay(row.frames, id.frame, k);
@@ -149,25 +143,12 @@ export function TargetStep(props: {
         )
       ) : null}
 
-      {selected !== null && nudges ? (
-        <div class="card" data-testid="detail">
-          <h3>Selected {formatPlayTime(selected)}: what you would set for each outcome
-            <span class="mute small"> · covers {coverage} of 8, worst {worst}</span></h3>
-          <p class="mute small">Baseline: {t.baseline.textSpeed} · {t.baseline.battleScene} · {t.baseline.battleStyle} · {t.baseline.sound} · {t.baseline.buttonMode} · frame {t.baseline.frameType}</p>
-          <table>
-            <thead><tr><th>Encounters seen</th><th>Option changes from baseline</th></tr></thead>
-            <tbody>
-              {OUTCOMES.map((o, i) => {
-                const n = nudges[i];
-                return <tr key={o.label} class={n ? '' : 'grey'}><td>{o.label}</td><td>{n === null || n === undefined ? 'no nudge' : n.changes.length === 0 ? 'none' : n.changes.join(', ')}</td></tr>;
-              })}
-            </tbody>
-          </table>
-          <div class="row table-actions">
-            <button type="button" class="btn" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
-            <button type="button" class="btn primary" disabled={!reach?.ok} onClick={() => dispatch({ type: 'pickTarget', frames: selected })}>Use this target</button>
-            {reach && !reach.ok ? <span class="mute small">Too close: {secs(reach.shortByMs)} short of the {secs(reach.neededMs)} needed.</span> : null}
-          </div>
+      {selected !== null ? (
+        <div class="row table-actions" data-testid="target-actions">
+          <span class="mute small" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span>
+          <button type="button" class="btn" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
+          <button type="button" class="btn primary" disabled={!reach?.ok} onClick={() => dispatch({ type: 'pickTarget', frames: selected })}>Use this target</button>
+          {reach && !reach.ok ? <span class="mute small">Too close: {secs(reach.shortByMs)} short of the {secs(reach.neededMs)} needed.</span> : null}
         </div>
       ) : null}
     </div>

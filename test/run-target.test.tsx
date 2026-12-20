@@ -52,7 +52,8 @@ describe('Target step', () => {
     expect(cov).toEqual([...cov].sort((a, b) => b - a)); // coverage never goes up down the list
     expect(screen.getByTestId('path-banner').textContent).toContain('Path for Mudkip · XX:00');
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
-    expect(document.querySelector('[data-testid=detail]')).toBeTruthy(); // the first reachable row is selected
+    expect(document.querySelector('[data-testid=detail]')).toBeNull(); // no separate Selected box
+    expect(screen.getByTestId('selected-target').textContent).toMatch(/^Selected \d+m \d+s \d+F$/); // the first reachable row
   });
 
   it('R at 8m02s27f with idFrame 4500: Frame 4413 and Offset 494042 are shown at Arm', async () => {
@@ -115,19 +116,20 @@ describe('Target step', () => {
   it('"Next target" moves the selection by 3599 frames', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
-    const before = (document.querySelector('[data-testid=detail] h3') as HTMLElement).textContent!;
+    const before = screen.getByTestId('selected-target').textContent!;
     const t0 = /Selected (\d+)m (\d+)s (\d+)F/.exec(before)!;
     const frames = playTimeFrames(+t0[1]!, +t0[2]!, +t0[3]!);
     fireEvent.click(run().getByText('Next target (+3599 frames)'));
-    const after = /Selected (\d+)m (\d+)s (\d+)F/.exec((document.querySelector('[data-testid=detail] h3') as HTMLElement).textContent!)!;
+    const after = /Selected (\d+)m (\d+)s (\d+)F/.exec(screen.getByTestId('selected-target').textContent!)!;
     expect(playTimeFrames(+after[1]!, +after[2]!, +after[3]!)).toBe(frames + 3599);
   });
 
-  it('the detail table has one line per outcome, in the planner order', async () => {
+  it('explains that Timer target and From now include the bias settings', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
-    const labels = [...document.querySelectorAll('[data-testid=detail] tbody tr')].map((tr) => cell(tr, 0));
-    expect(labels).toEqual(['Zigzagoon + Wurmple', 'Zigzagoon', 'Wurmple', 'Zigzagoon + Wingull', 'Zigzagoon + Wurmple + Wingull', 'Wurmple + Wingull', 'Wingull', 'none']);
+    const tips = [...document.querySelectorAll('[data-testid=targets] thead .info')].map((e) => e.getAttribute('aria-label'));
+    expect(tips).toHaveLength(2);
+    for (const tip of tips) expect(tip).toContain('bias');
   });
 });
 
