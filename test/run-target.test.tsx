@@ -53,7 +53,7 @@ describe('Target step', () => {
     expect(cov.every((n) => n >= 1 && n <= 8)).toBe(true);
     expect(targets().length).toBeLessThanOrEqual(10);
     expect(cov).toEqual([...cov].sort((a, b) => b - a)); // coverage never goes up down the list
-    expect(screen.getByTestId('path-banner').textContent).toContain('Path for Mudkip · XX:00');
+    expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Mudkip · XX:00');
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
     expect(document.querySelector('[data-testid=detail]')).toBeNull(); // no separate Selected box
     expect(screen.getByTestId('selected-target').textContent).toMatch(/^Selected \d+m \d+s \d+F$/); // the first reachable row
@@ -184,13 +184,12 @@ describe('no good path', () => {
     const torchic = alts.find((tr) => cell(tr, 3) === 'Torchic' && cell(tr, 4) === 'XX:00')!;
     fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
     expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
-    await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Path for Torchic · XX:00'), { timeout: 30_000 });
+    await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Torchic · XX:00'), { timeout: 30_000 });
     // the rival follows the starter
-    fireEvent.click(within(stepEl('plan')).getByText('edit'));
-    expect(run().getByTestId('rival').textContent).toContain('Rival takes Mudkip');
+    expect(stepEl('target').textContent).toContain('rival takes Mudkip');
   });
 
-  it('ranks the options by coverage, then worst case, with the current choice among them', async () => {
+  it('ranks the options by coverage, then clock ease, with the current choice among them', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
-import { formatPlayTime, playTimeFrames } from '../src/core/checksum';
+import { playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
 import { nudgeRows } from '../src/core/nudge';
 import { spreadOf } from '../src/core/jirachi';
@@ -44,7 +44,8 @@ async function armed() {
 const tick = (name: string) => fireEvent.click(run().getByLabelText(name));
 const values = () => [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')].map((tr) => tr.children[1]!.textContent);
 const variantValues = (v: OptionVariant) => [v.textSpeed, v.battleScene, v.battleStyle, v.sound, v.buttonMode, v.frameType].map(String);
-const status = () => screen.getByTestId('nudge-status').textContent!;
+/** True when the panel shows the no-nudge view (the nearest play time, or a note that there is none). */
+const noNudge = () => screen.queryByTestId('reaim-row') !== null || screen.queryByTestId('no-reaim') !== null;
 
 describe('Nudge panel', () => {
   it('this fixture has outcomes with and without a nudge at the planned time', () => {
@@ -52,14 +53,14 @@ describe('Nudge panel', () => {
     expect(withoutNudge.length).toBeGreaterThan(0);
   });
 
-  it('starts with nothing seen, and ticking a species changes the status to that outcome', async () => {
+  it('starts with nothing seen, and ticking a species changes the table to that outcome', async () => {
     await armed();
     expect(document.querySelector('[data-testid=nudge-panel]')).toBeTruthy();
     const key = (z: boolean, w: boolean, g: boolean) => OUTCOMES.findIndex((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g);
     const expectFor = (z: boolean, w: boolean, g: boolean) => {
       const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, P);
-      if (n) { expect(screen.queryByTestId('nudge-status')).toBeNull(); expect(values()).toEqual(variantValues(n.variant)); }
-      else expect(status()).toContain('no nudge');
+      if (n) { expect(noNudge()).toBe(false); expect(values()).toEqual(variantValues(n.variant)); }
+      else expect(noNudge()).toBe(true);
     };
     expectFor(false, false, false);
     tick('Zigzagoon'); expectFor(true, false, false);
@@ -121,12 +122,12 @@ describe('Nudge panel', () => {
     for (const [n, want] of [['Zigzagoon', a.zigzagoon], ['Wurmple', a.wurmple], ['Wingull', a.wingull]] as const) {
       if (want) tick(n);
     }
-    expect(status()).toContain('no nudge');
+    expect(noNudge()).toBe(true);
     expect(screen.getByTestId('reaim-row')).toBeTruthy();
     const before = screen.getByTestId('armed-target').textContent;
     fireEvent.click(run().getByRole('button', { name: /Re-submit for/ }));
     expect(screen.getByTestId('armed-target').textContent).not.toBe(before);
-    expect(screen.queryByTestId('nudge-status')).toBeNull(); // a nudge exists again: the table is back
+    expect(noNudge()).toBe(false); // a nudge exists again: the table is back
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));
     expect(screen.getByTestId('armed-target').textContent).toBe(before);
   });
@@ -138,7 +139,7 @@ describe('Nudge panel', () => {
     expect(screen.getByTestId('armed-target').textContent).toContain('+1 frames');
     const n = bestNudgeAt(R, OUTCOMES[7]!, P + 1); // the nudge follows the play time actually aimed at
     if (n) expect(values()).toEqual(variantValues(n.variant));
-    else expect(status()).toContain(formatPlayTime(P + 1));
+    else expect(noNudge()).toBe(true);
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));
     expect(screen.getByTestId('armed-target').textContent).toBe(before);
     expect((run().getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);

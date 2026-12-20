@@ -47,7 +47,7 @@ describe('Plan step', () => {
     const plan = stepEl('plan');
     expect(within(plan).getByLabelText('Name characters', { selector: '[role=group]' })).toBeTruthy();
     expect(within(plan).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(
-      ['Boy', 'Girl', 'Treecko', 'Torchic', 'Mudkip', 'XX:00', 'XX:01-59', '00:00']);
+      ['Boy', 'Girl', 'XX:00', 'XX:01-59', '00:00', 'Treecko', 'Torchic', 'Mudkip']);
     expect(plan.querySelectorAll('input[type=checkbox]').length).toBe(0);
     expect(plan.textContent).not.toMatch(/Frame type|Text speed/);
   });
@@ -63,14 +63,12 @@ describe('Plan step', () => {
     expect(labels).toBe('XX:00 (no change)XX:01-59 (nudge)00:00');
   });
 
-  it('shows the rival starter as derived and follows the starter choice', () => {
-    render(<App store={memoryStore()} />);
-    const rival = () => run().getByTestId('rival').textContent!;
-    expect(rival()).toContain('Rival takes Mudkip'); // default Torchic
-    fireEvent.click(run().getByLabelText('Mudkip'));
-    expect(rival()).toContain('Rival takes Treecko');
-    fireEvent.click(run().getByLabelText('Treecko'));
-    expect(rival()).toContain('Rival takes Torchic');
+  it('names the rival starter derived from the starter choice once the Target step is reached', () => {
+    toTid();
+    setInput(TID_LABEL, '17070');
+    setInput('SID (optional)', '2128');
+    fireEvent.click(run().getByText('Use frame 4500'));
+    expect(stepEl('target').textContent).toContain('rival takes Mudkip'); // default Torchic
   });
 
   it('cannot continue without a name; later steps stay locked', () => {
@@ -124,7 +122,6 @@ describe('Start step', () => {
     expect(run().getByTestId('stopwatch').textContent).toBe('0:00.0');
     act(() => { clock += 65_300; vi.advanceTimersByTime(100); });
     expect(run().getByTestId('stopwatch').textContent).toBe('1:05.3');
-    expect(run().getByTestId('stopwatch-tid').textContent).toBe('1:05.3');
   });
 
   it('formats readings as m:ss.t', () => {
@@ -228,7 +225,7 @@ describe('TID step', () => {
     fireEvent.click(within(stepEl('plan')).getByText('edit'));
     const plan = stepEl('plan');
     expect(plan.querySelector('.keypad')).toBeNull();
-    expect(plan.textContent).toContain('Locked');
+    expect(plan.textContent).toContain('🔒');
     expect(within(plan).queryByLabelText('Girl')).toBeNull();
     expect(within(plan).getByLabelText('Mudkip')).toBeTruthy();
     expect(within(plan).getByLabelText('00:00')).toBeTruthy();

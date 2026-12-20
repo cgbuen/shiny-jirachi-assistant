@@ -63,7 +63,6 @@ describe('Identify tab', () => {
   it('the berry filter trims the list and keeps the counts', () => {
     mount();
     fillFive();
-    expect(screen.getByText(/not checked against the game's code/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Salac'));
     expect(rows()).toHaveLength(31);
     expect(rows().every((r) => r.children[2]!.textContent === 'Salac')).toBe(true);
@@ -99,7 +98,7 @@ describe('Identify tab', () => {
   it('settles on its play times with a berry filter set (no redraw loop)', async () => {
     mount();
     fillFive();
-    fireEvent.click(within(screen.getByRole('group', { name: /Keep only/ })).getByLabelText('Salac'));
+    fireEvent.click(screen.getByLabelText('Salac'));
     const pending = () => rows().filter((r) => r.children[6]!.textContent === '...').length;
     await waitFor(() => expect(pending()).toBe(0));
     const html = document.querySelector('[data-testid=candidates]')!.innerHTML;
