@@ -69,7 +69,7 @@ export function NudgePanel(props: {
               ))}
             </tbody>
           </table>
-          <p class="mute small">The values change when you tick another species. If you meet a new one later, check this list again. The Identify tab uses the encounters you tick here to work out play times, so tick everything you met.</p>
+          <p class="mute small">The values change when you tick another species. If you meet a new one later, check this list again. The Identify tab works out play times from the encounters you tick here and the game options listed above, so tick everything you met and set the options as shown.</p>
         </>
       ) : (
         <>
