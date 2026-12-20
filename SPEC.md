@@ -13,7 +13,7 @@ One static web page that replaces the current mix of three native apps, a Google
 
 The technique, as established in the conversation that produced this spec:
 - The Jirachi's seed is the 16-bit checksum of save block 0. Nine seeds give a shiny Jirachi (its own OT is TID 20043 / SID 0, so the *player's* IDs do not affect shininess).
-- The checksum is a sum of save words (name, TID/SID, options, starter, seen Pokémon, clock, play time). Play time moves it one step per frame, so the save must happen on an exact frame.
+- The checksum is a sum of save words (name, TID/SID, options, starter, encounters, clock, play time). Play time moves it one step per frame, so the save must happen on an exact frame.
 - On a dead battery the boot seed is fixed (0x5A0), so the TID/SID the game generates is a function of the frame count since power-on. The TID (visible on the trainer card) therefore reveals which frame produced it.
 
 ### User and setup
@@ -27,10 +27,10 @@ Game facts, from the owner. Order of events in the game, with what can still be 
 2. The TID and SID are generated from the frame count since power-on (dead battery).
 3. The **room clock** is set just after the IDs and cannot be changed later. With a dead battery the clock starts at 10:00 and does not move. The three choices, in this order and with these labels in the app: **XX:00 (no change)** (just proceed; the practical choice), **XX:01-59 (nudge)** (a small d-pad nudge), **00:00** (hard to hit exactly, but allowed).
 4. The **starter** is chosen next and cannot be changed. Mudkip is preferred (easier rival battle); Torchic is the default (mash A). The rival always takes the starter that beats yours (Mudkip: Treecko, Torchic: Mudkip, Treecko: Torchic).
-5. The first battle is against a Poochyena. Your starter, the rival's starter and Poochyena are therefore always seen, and a Pokédex entry cannot be un-seen.
+5. The first battle is against a Poochyena. Your starter, the rival's starter and Poochyena are therefore always seen, and a Pokedex entry cannot be un-seen.
 6. Walking through the required grass can trigger wild encounters that cannot be chosen: Route 101 grass is 45% Zigzagoon, 45% Wurmple, 10% Poochyena; Route 103 grass is 60% Zigzagoon, 30% Poochyena, 10% Wingull. The actual encounter rate per step is unknown. The only choice the player has is how long to keep encountering. Only Zigzagoon, Wurmple and Wingull change the checksum.
 7. The rival is defeated; optional grass patches follow.
-8. Receiving the Pokédex is the last event before the Jirachi can be received. That is the save point the timers aim at.
+8. Receiving the Pokedex is the last event before the Jirachi can be received. That is the save point the timers aim at.
 9. **Game options** (text speed, battle scene, style, sound, button mode, frame type) can be changed at any time after the TID and SID exist. They are used at the end to nudge the checksum onto a shiny seed.
 
 Workflow in the app:
@@ -132,7 +132,7 @@ Tabs: **Run** (guided, the only tab used during a live run), **Calculator** (wha
 The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**. A finished step collapses to a one-line summary (click to reopen); later steps are locked until the earlier one is done. The collapsed Plan row stays at the top of the Run tab, so the character is always visible. Name and gender show a lock once the TID is entered; starter and clock stay editable until the timer is armed. After Arm the screen is the armed view with the **Nudge** panel (section 5.4a). Wireframes: `design/wireframes/`.
 
 ### 5.2 Shared state
-One character record (name, gender, TID, SID, clock, starter, seen Pokémon, six options, play time) used by Run (the live character). The **Calculator keeps its own working copy** of a character, so editing it can never change an armed plan; it has "Load from Run" and "Use in Run" buttons (the latter refused while armed). The Plan step edits only name, gender, starter and clock (clock choices: XX:00 (no change), XX:01-59 (nudge), 00:00); the encounters (seen Pokémon) are entered in the Nudge panel and the options are set by the Nudge (a Run starts with the game's usual options, Fast, Off, Set, Stereo, L=A and frame type 10, and the planner does not depend on them). Also kept: `technique` defaults (section 5.4a); `idFrame` (from the lookup); `plan` constants (section 5.9); the selected target; the running timer. Saved to `localStorage` on change; "Reset" restores defaults.
+One character record (name, gender, TID, SID, clock, starter, encounters, six options, play time) used by Run (the live character). The **Calculator keeps its own working copy** of a character, so editing it can never change an armed plan; it has "Load from Run" and "Use in Run" buttons (the latter refused while armed). The Plan step edits only name, gender, starter and clock (clock choices: XX:00 (no change), XX:01-59 (nudge), 00:00); the encounters (encounters) are entered in the Nudge panel and the options are set by the Nudge (a Run starts with the game's usual options, Fast, Off, Set, Stereo, L=A and frame type 10, and the planner does not depend on them). Also kept: `technique` defaults (section 5.4a); `idFrame` (from the lookup); `plan` constants (section 5.9); the selected target; the running timer. Saved to `localStorage` on change; "Reset" restores defaults.
 
 ### 5.3 Calculator (RSChecksum)
 All adds wrap modulo 2^32; in JS use `>>> 0` after every add or shift.

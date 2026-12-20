@@ -77,7 +77,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 
 ### [x] Task 4: Calculator tab (working copy, checksum, results table)
-**Description:** Vertical slice of the first half of the Calculator screen: its own working copy of a character (name keypad, gender, TID/SID, starter, clock, seen Pokémon, options, play time), the big live checksum, the results table with find and copy, state persisted. Buttons "Load from Run" and "Use in Run" (refused while armed) are DEFERRED to Task 12 (no Run state yet); "Reset" is done. The name keypad and field components are built to be reused by the Run Plan step.
+**Description:** Vertical slice of the first half of the Calculator screen: its own working copy of a character (name keypad, gender, TID/SID, starter, clock, encounters, options, play time), the big live checksum, the results table with find and copy, state persisted. Buttons "Load from Run" and "Use in Run" (refused while armed) are DEFERRED to Task 12 (no Run state yet); "Reset" is done. The name keypad and field components are built to be reused by the Run Plan step.
 **Acceptance criteria:**
 - [x] Entering R shows F500 at 8m02s27f and F4FD at 8m02s24f.
 - [x] Number fields clamp to their ranges; seen starters are derived and read-only; reload restores the working copy; clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00.

@@ -62,7 +62,7 @@ function character(v: unknown): Character | string {
   if (!isInt(v.tid, 0, 65535) || !isInt(v.sid, 0, 65535)) return 'TID or SID is not valid';
   if (!oneOf(v.clock, ['00:00', 'XX:00', 'XX:01-59'])) return 'clock is not valid';
   if (!oneOf(v.starter, ['Treecko', 'Torchic', 'Mudkip'])) return 'starter is not valid';
-  if (typeof v.seenZigzagoon !== 'boolean' || typeof v.seenWurmple !== 'boolean' || typeof v.seenWingull !== 'boolean') return 'seen Pokémon are not valid';
+  if (typeof v.seenZigzagoon !== 'boolean' || typeof v.seenWurmple !== 'boolean' || typeof v.seenWingull !== 'boolean') return 'encounters are not valid';
   if (!oneOf(v.textSpeed, ['Slow', 'Mid', 'Fast'])) return 'text speed is not valid';
   if (!oneOf(v.battleScene, ['On', 'Off'])) return 'battle scene is not valid';
   if (!oneOf(v.battleStyle, ['Shift', 'Set'])) return 'battle style is not valid';

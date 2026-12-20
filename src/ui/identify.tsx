@@ -85,7 +85,7 @@ export function Identify(props: {
     for (const [i, o] of entered.entries()) {
       const p = validateObservation(o as Observation);
       if (p) return `Observation ${i + 1}: ${p}`;
-      // The nature is on the Pokémon's summary screen, so it is always known and always required.
+      // The nature is on the Pokemon's summary screen, so it is always known and always required.
       if (o.nature === undefined) return `Observation ${i + 1}: Choose the nature (shown on the summary screen).`;
     }
     return null;
@@ -234,7 +234,7 @@ export function Identify(props: {
                 </table>
               </div>
               {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
-              {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and Pokémon of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the Pokémon you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p> : null}
+              {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}
