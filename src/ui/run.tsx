@@ -9,7 +9,7 @@ import { workerPlanRunner } from '../worker/plan-runner';
 import { ArmedView } from './armed-view';
 import { ArmStep } from './run-arm';
 import { TargetStep } from './run-target';
-import { planReady, type RunAction, type RunState, type RunStep } from '../state/run';
+import { RUN_CUES, planReady, type RunAction, type RunCues, type RunState, type RunStep } from '../state/run';
 import { LookupPanel } from './lookup-panel';
 import { PlanForm } from './plan-step';
 import { formatStopwatch, useNow } from './stopwatch';
@@ -35,12 +35,13 @@ function Step(props: { n: number; title: string; mode: Mode; summary?: Component
 
 /** The guided Run screen, first half: Plan, Start and TID (Target and Arm arrive in Task 13). */
 export function Run(props: {
-  state: RunState; dispatch: (a: RunAction) => void; runner?: PlanRunner; technique?: Technique; plan?: PlanConstants;
+  state: RunState; dispatch: (a: RunAction) => void; runner?: PlanRunner; technique?: Technique; plan?: PlanConstants; cues?: RunCues;
   cue?: CueSettings; reducedMotion?: boolean;
 }) {
   const { state: s, dispatch } = props;
   const technique = props.technique ?? DEFAULT_TECHNIQUE;
   const plan = props.plan ?? DEFAULT_PLAN;
+  const cues = props.cues ?? RUN_CUES;
   const idx = (st: RunStep) => ORDER.indexOf(st);
   const at = idx(s.step);
   const mode = (st: RunStep): Mode => (idx(st) < at ? 'done' : st === s.step ? 'active' : 'locked');
@@ -51,7 +52,7 @@ export function Run(props: {
   const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
 
   if (s.armed) {
-    return <ArmedView state={s} dispatch={dispatch} plan={plan} technique={technique} cue={props.cue ?? DEFAULT_CUES} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
+    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} technique={technique} cue={props.cue ?? DEFAULT_CUES} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
   }
 
   return (
@@ -84,11 +85,11 @@ export function Run(props: {
       <Step n={4} title="Target" mode={mode('target')}
         summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}` : s.step === 'target' ? `elapsed ${formatStopwatch(elapsed)} · rival takes ${RIVAL_STARTER[p.starter]}` : 'locked'}
         edit={s.step === 'arm' ? { label: 'change', onClick: () => dispatch({ type: 'changeTarget' }) } : undefined}>
-        <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} elapsedMs={elapsed} />
+        <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
 
       <Step n={5} title="Arm" mode={mode('arm')} summary={s.step === 'arm' ? `elapsed ${formatStopwatch(elapsed)}` : undefined}>
-        <ArmStep state={s} dispatch={dispatch} plan={plan} elapsedMs={elapsed} />
+        <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
     </div>
   );

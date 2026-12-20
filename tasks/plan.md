@@ -85,7 +85,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 - [x] T12 Run screen part 1: Plan, Start, TID
 - [x] T13 Run screen part 2: Target (coverage, alternatives) and Arm
 - [x] T13a Armed view and Nudge panel, done prompt (nudge-panel.tsx, armed-view.tsx, nudge.ts, armed reducer actions)
-- [ ] T14 Settings (constants, cue, technique defaults)
+- [x] T14 Settings (constants, cue, technique defaults)
 - [ ] T15 Practice mode and bias
 
 **Checkpoint 3:** the full workflow runs end to end in a real browser for R (start, enter TID 17070, pick F500 target, arm, countdown, cue, done); fake-clock tests cover every timer rule; manual measurement of visual cue error recorded. *Review with owner; device checklist needs the owner's setup.*

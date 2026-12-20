@@ -49,13 +49,14 @@ export interface RunState {
 /** Plus and minus can move the target by this many frames at most (5 s). */
 export const MAX_ADJUST = 300;
 
-/** The cue group of a Run: beeps and interval (made editable in Settings, Task 14). */
-export const RUN_CUES = { interval: 500, beeps: 5 } as const;
+/** The cue group of a Run: interval between beeps and the number of beeps (editable in Settings). */
+export interface RunCues { interval: number; beeps: number }
+export const RUN_CUES: RunCues = { interval: 500, beeps: 5 };
 
 /** The engine settings for a play-time target. */
-export const cfgFor = (target: number, k: PlanConstants): VariableConfig => variableConfig(offsetMs(target, k), k.fps);
+export const cfgFor = (target: number, k: PlanConstants, cues: RunCues = RUN_CUES): VariableConfig => variableConfig(offsetMs(target, k), k.fps, cues);
 
-export const variableConfig = (offsetMs: number, fps: number, cues: { interval: number; beeps: number } = RUN_CUES): VariableConfig =>
+export const variableConfig = (offsetMs: number, fps: number, cues: RunCues = RUN_CUES): VariableConfig =>
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
@@ -75,9 +76,9 @@ export type RunAction =
   | { type: 'arm'; now: number; frame: number; cfg: VariableConfig }
   | { type: 'seen'; patch: Partial<Seen> }
   | { type: 'markDone'; key: string; done: boolean }
-  | { type: 'armedAdjust'; delta: 1 | -1; now: number; k: PlanConstants }
-  | { type: 'reaim'; frames: number; now: number; k: PlanConstants }
-  | { type: 'undo'; now: number; k: PlanConstants }
+  | { type: 'armedAdjust'; delta: 1 | -1; now: number; k: PlanConstants; cues?: RunCues }
+  | { type: 'reaim'; frames: number; now: number; k: PlanConstants; cues?: RunCues }
+  | { type: 'undo'; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'abort' }
   | { type: 'reset' };
 
@@ -139,20 +140,20 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       return s.armed ? { ...s, doneItems: a.done ? [...new Set([...s.doneItems, a.key])] : s.doneItems.filter((x) => x !== a.key) } : s;
     case 'armedAdjust': {
       if (!s.armed || s.engine === null || s.target === null) return s;
-      const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k), a.now);
+      const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k, a.cues), a.now);
       if (!r.ok) return { ...s, armError: r.reason };
       return { ...s, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
     }
     case 'reaim': {
       if (!s.armed || s.engine === null || s.engine.frame === null || s.target === null || s.startedAt === null) return s;
-      const r = submit(startEngine(s.startedAt), s.engine.frame, cfgFor(a.frames, a.k), a.now, RUN_MARGIN_MS);
+      const r = submit(startEngine(s.startedAt), s.engine.frame, cfgFor(a.frames, a.k, a.cues), a.now, RUN_MARGIN_MS);
       if (!r.ok) return { ...s, armError: r.reason };
       return { ...s, target: a.frames, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
     }
     case 'undo': {
       const prev = s.history[s.history.length - 1];
       if (!s.armed || s.engine === null || prev === undefined) return s;
-      const cfg = cfgFor(prev.target, a.k);
+      const cfg = cfgFor(prev.target, a.k, a.cues);
       const restored: VariableState = { ...s.engine, adjusted: prev.adjusted };
       const left = remaining(restored, cfg, a.now);
       // Do not step back into a target whose cue span has already begun.

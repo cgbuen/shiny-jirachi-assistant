@@ -267,6 +267,17 @@ describe('armed nudge actions', () => {
     expect(b.armError).not.toBeNull();
   });
 
+  it('the cue group in Settings sets how close an adjustment may come', () => {
+    // 20 beeps 5 s apart is a 95 s span: an adjustment 90 s before the target is refused, with the default group it is allowed.
+    const now = 1000 + T_MS - 90_000;
+    expect(run(armed(), { type: 'armedAdjust', delta: 1, now, k: K }).engine!.adjusted).toBe(1);
+    const slow = run(armed(), { type: 'armedAdjust', delta: 1, now, k: K, cues: { interval: 5000, beeps: 20 } });
+    expect(slow.engine!.adjusted).toBe(0);
+    expect(slow.armError).not.toBeNull();
+    const re = run(armed(), { type: 'reaim', frames: P + 30, now, k: K, cues: { interval: 5000, beeps: 20 } });
+    expect(re.target).toBe(P);
+  });
+
   it('abort clears the nudge state', () => {
     const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'markDone', key: 'x=1', done: true }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'abort' });
     expect(s).toMatchObject({ doneItems: [], history: [] });

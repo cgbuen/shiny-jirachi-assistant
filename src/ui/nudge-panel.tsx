@@ -4,7 +4,7 @@ import { describeKey, nudgeItems, outcomeFor } from '../core/nudge';
 import { bestNudgeAt, nearestNudgeTime, type Technique } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable, targetForPlay } from '../core/scheduler';
-import { RUN_CUES, runCharacter, type RunAction, type RunState } from '../state/run';
+import { runCharacter, type RunAction, type RunCues, type RunState } from '../state/run';
 import { Check } from './controls';
 import { formatStopwatch } from './stopwatch';
 
@@ -17,7 +17,7 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(0)} s`;
  * nearby play time when this one has no nudge for what you met. One line while the cue span is running.
  */
 export function NudgePanel(props: {
-  state: RunState; dispatch: (a: RunAction) => void; technique: Technique; plan: PlanConstants; collapsed: boolean; canChange: boolean;
+  state: RunState; dispatch: (a: RunAction) => void; technique: Technique; plan: PlanConstants; cues: RunCues; collapsed: boolean; canChange: boolean;
 }) {
   const { state: s, dispatch, technique: t, plan: k } = props;
   const engine = s.engine!;
@@ -30,7 +30,7 @@ export function NudgePanel(props: {
   // Nearest play time with a nudge, only when this one has none. Recomputed when a re-aim is refused (the clock moved).
   const near = useMemo(() => {
     if (nudge !== null || s.startedAt === null) return null;
-    const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, RUN_CUES.interval, RUN_CUES.beeps, k);
+    const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, props.cues.interval, props.cues.beeps, k);
     return notBefore === null ? null : nearestNudgeTime(character, outcome, t, P, notBefore, t.nudgeLimit, REAIM_RADIUS);
   }, [nudge, character, outcome, t, P, s.armError]);
   const allDone = items.every((i) => s.doneItems.includes(i.key));
@@ -92,7 +92,7 @@ export function NudgePanel(props: {
                 </tbody>
               </table>
               <div class="row" style={{ marginTop: 10, alignItems: 'center' }}>
-                <button type="button" class="btn primary" disabled={!props.canChange} onClick={() => dispatch({ type: 'reaim', frames: near.frames, now: performance.now(), k })}>
+                <button type="button" class="btn primary" disabled={!props.canChange} onClick={() => dispatch({ type: 'reaim', frames: near.frames, now: performance.now(), k, cues: props.cues })}>
                   Re-submit for {formatPlayTime(near.frames)}
                 </button>
                 <span class="mute small">Only offered if it is at least the cue span plus 3 s ahead. Undo goes back.</span>

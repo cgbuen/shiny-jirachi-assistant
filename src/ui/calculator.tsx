@@ -14,6 +14,7 @@ import { TargetFinder } from './target-finder';
 import { applyVariant, isShinySeed, type ShinyTarget } from '../core/shiny';
 import { chunkedRunner } from '../worker/chunked-runner';
 import type { Runner } from '../worker/protocol';
+import type { PlanConstants } from '../core/flowplan';
 
 const SECTION = 'calculator';
 const opts = <T extends string>(...pairs: [T, string?][]) => pairs.map(([value, label]) => ({ value, label: label ?? value }));
@@ -35,7 +36,7 @@ export interface RunLink {
   onUse: (c: Character) => void;
 }
 
-export function Calculator(props: { store?: KeyValueStore | undefined; runner?: Runner; run?: RunLink }) {
+export function Calculator(props: { store?: KeyValueStore | undefined; runner?: Runner; run?: RunLink; plan?: PlanConstants }) {
   const store = props.store ?? browserStore();
   const [initial] = useState(() => {
     const loaded = readAll(store);
@@ -130,7 +131,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
             {isShinySeed(seed) ? <span class="tag ok">shiny seed</span> : null}
           </div>
         </Card>
-        <FrameOffsetBox playFrames={frames} idFrame={state.idFrame} onIdFrame={(idFrame) => setState((s) => ({ ...s, idFrame }))} />
+        <FrameOffsetBox playFrames={frames} idFrame={state.idFrame} onIdFrame={(idFrame) => setState((s) => ({ ...s, idFrame }))} {...(props.plan ? { plan: props.plan } : {})} />
         <Card title="Results around this play time" aside={undefined}>
           <NumberField label={`Range (rows on each side, max ${MAX_RANGE})`} value={state.range} min={0} max={MAX_RANGE} narrow onChange={(range) => setState((s) => ({ ...s, range }))} />
           <ResultsTable character={c} center={frames} range={state.range} />

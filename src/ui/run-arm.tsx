@@ -1,16 +1,16 @@
 import { formatPlayTime } from '../core/checksum';
 import { frameFor, offsetMs, type PlanConstants } from '../core/flowplan';
 import { RUN_MARGIN_MS, cueSpan, targetForPlay } from '../core/scheduler';
-import { MAX_ADJUST, RUN_CUES, variableConfig, type RunAction, type RunState } from '../state/run';
+import { MAX_ADJUST, variableConfig, type RunCues, type RunAction, type RunState } from '../state/run';
 import { formatStopwatch } from './stopwatch';
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** The Arm step: the numbers for the timer, the pre-arm frame adjustment, and the Arm button. */
-export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; elapsedMs: number }) {
+export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; elapsedMs: number }) {
   const { state: s, dispatch, plan: k } = props;
   if (s.target === null || s.id === null) return null;
-  const { interval, beeps } = RUN_CUES;
+  const { interval, beeps } = props.cues;
   const frame = frameFor(s.id.frame, k);
   const offset = offsetMs(s.target, k);
   const adjusted = (s.adjust * 1000) / k.fps;
@@ -18,7 +18,7 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
   const lead = targetMs - props.elapsedMs;
   const needed = cueSpan(interval, beeps) + RUN_MARGIN_MS;
   const ok = lead >= needed;
-  const cfg = variableConfig(offset, k.fps);
+  const cfg = variableConfig(offset, k.fps, props.cues);
   return (
     <div>
       <div class="row arm-numbers">

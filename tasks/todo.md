@@ -269,16 +269,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `nudge-panel.tsx`, `armed-view.tsx` (plus/minus frame, Undo, live collapse and lock flags, done card with a Task 19 placeholder), `core/nudge.ts`, armed reducer actions `seen`, `markDone`, `armedAdjust`, `reaim`, `undo`. The nudge follows the aimed play time (target plus adjustment). Undo pops a history of adjustments and re-aims. 16 new tests (349 total), 12 mutations, 11 caught and 1 equivalent (a perf guard). Real browser from `file://`: armed R, nudge status shown, +1 frame moved the target to 05m 40s 38F, no console messages. Not run in a browser: the cue-span collapse, the done card and the re-aim button (covered by fake-clock tests only), since a full run takes minutes.
 
-### [ ] Task 14: Settings
+### [x] Task 14: Settings
 **Description:** Editable constants (defaults -87, -20, 9726, FPS 59.7275, bias), cue settings, the technique defaults (baseline options Fast/Off/Set/Stereo/L=A/frame 10, per-option nudge permission, nudge limit, minimum coverage, planning window).
 **Acceptance criteria:**
-- [ ] Constants persist and change Frame/Offset live; FPS is a plain positive number.
-- [ ] Technique defaults persist and are used by the planner (changing the baseline changes the nudge output).
+- [x] Constants persist and change Frame/Offset live; FPS is a plain positive number.
+- [x] Technique defaults persist and are used by the planner (changing the baseline changes the nudge output).
 **Verification:**
-- [ ] Tests for persistence; manual check.
+- [x] Tests for persistence; manual check.
 **Dependencies:** Task 13a
 **Files likely touched:** `src/ui/settings.tsx`, `src/state/settings.ts`, `test/settings.test.tsx`
 **Scope:** M
+**Result:** `settings.tsx` (timing constants, technique defaults, cues, reset with confirmation), `state/settings.ts` (field-by-field parsers with limits, `runCueSettings`), `use-settings.ts`. Saved under `constants`, `technique` and `runCues`. The constants feed the Calculator's Frame/Offset box, Target, Arm and the armed view. The technique feeds the planner and the Nudge. The Run cue group (interval, beeps) is now editable and threads through Target, Arm, the armed view, the Nudge panel and the reducer. An interval under 334 ms needs an explicit yes (`fastOk`), and without it the Run shows the sweep bar only. Cue flash length, display delay and never-flash are also editable here (the same values as the Cue test). Planning window is capped at 59 minutes, because play time ends at 1 hour. 23 new tests (372 total). 20 mutations, 17 caught, 1 equivalent (the Arm button's guard already blocks what the reducer re-checks) and 2 got tests. Real browser from `file://`: changed extra delay, the Calculator Offset moved 494042 to 494142, a bad FPS showed the error, the value survived a reload, and no console messages. I put the default back afterwards.
 
 ### [ ] Task 15: Practice mode and bias
 **Description:** 5 s practice timer; records presses against cue targets; reports mean, SD and bias in ms and frames; "Apply bias" feeds `biasFrames`.

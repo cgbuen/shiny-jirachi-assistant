@@ -143,3 +143,4 @@ tbody tr[aria-selected] { cursor: pointer; }
 .card.nudge.bad { border-color: var(--warn); }
 .pill.warn { color: var(--warn); border-color: var(--warn); }
 .nudge-line { display: inline-block; margin-top: 12px; }
+.sub { font-size: 13px; margin: 12px 0 6px; color: var(--mute); font-weight: 600; }

@@ -4,7 +4,7 @@ import type { PlanConstants } from '../core/flowplan';
 import { CLOCKS, STARTERS, rankOptions, summarize, visibleList, windowFor } from '../core/pathfinder';
 import { OUTCOMES, bestNudgeAt, rankTargets, type Technique } from '../core/planner';
 import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, targetForPlay, RUN_MARGIN_MS } from '../core/scheduler';
-import { RUN_CUES, runCharacter, type RunAction, type RunState } from '../state/run';
+import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
 import { formatStopwatch } from './stopwatch';
 
@@ -14,13 +14,13 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** The Target step: a coverage-ranked list for the current starter and clock, or alternatives when there is no good path. */
 export function TargetStep(props: {
-  state: RunState; dispatch: (a: RunAction) => void; runner: PlanRunner; technique: Technique; plan: PlanConstants; elapsedMs: number;
+  state: RunState; dispatch: (a: RunAction) => void; runner: PlanRunner; technique: Technique; plan: PlanConstants; cues: RunCues; elapsedMs: number;
 }) {
   const { state: s, dispatch, technique: t, plan: k } = props;
   const id = s.id!;
   // Starter and clock are set per combination below, so they are not part of this base (or its identity).
   const character = useMemo(() => ({ ...runCharacter(s), starter: 'Torchic' as Starter, clock: 'XX:00' as Clock }), [s.plan.name, s.plan.gender, s.id?.tid, s.id?.sid]);
-  const { interval, beeps } = RUN_CUES;
+  const { interval, beeps } = props.cues;
   const span = cueSpan(interval, beeps);
   const win = useMemo(() => windowFor(t), [t]);
   const identity = JSON.stringify([character, t, win.lo, win.hi]);

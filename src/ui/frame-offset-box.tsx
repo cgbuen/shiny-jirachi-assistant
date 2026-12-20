@@ -48,7 +48,7 @@ export function FrameOffsetBox(props: {
         <p class="mono mute small">
           FPS {plan.fps} · ID frame adjustment {plan.idFrameAdjustment} · final frame adjustment {plan.finalFrameAdjustment} · extra delay {plan.extraDelayMs} ms · bias {plan.biasFrames} frames
         </p>
-        <p class="mute small">Only FPS is a fact about the console. The rest describe the routine they came from (same encounters, same start sync). They become editable in Settings.</p>
+        <p class="mute small">Only FPS is a fact about the console. The rest describe the routine they came from (same encounters, same start sync). Change them in Settings.</p>
       </details>
     </Card>
   );
