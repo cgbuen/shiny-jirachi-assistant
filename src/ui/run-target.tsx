@@ -9,7 +9,6 @@ import type { ComboRows, PlanRunner } from '../worker/plan-job';
 import { InfoTip, pickable } from './controls';
 import { formatStopwatch } from './stopwatch';
 
-const CLOCK_LABEL: Record<Clock, string> = { 'XX:00': 'XX:00 (no change)', 'XX:01-59': 'XX:01-59 (nudge)', '00:00': '00:00' };
 const comboKey = (s: Starter, c: Clock) => `${s}|${c}`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
@@ -101,18 +100,19 @@ export function TargetStep(props: {
       {needAll && alternatives === null && !error ? <p class="mute">Scoring the other starter and clock combinations…</p> : null}
       {alternatives ? (
         <div class="table-wrap alt-wrap" tabIndex={0} aria-label="Starter and clock options">
-          <table data-testid="alternatives">
-            <thead><tr><th>Starter</th><th>Clock</th><th class="m">Best coverage</th><th class="m">Best play time</th><th class="m">Shiny seeds reached</th><th>Note</th><th /></tr></thead>
+          <table class="fit-cols" data-testid="alternatives">
+            <thead><tr><th class="m">Best play time</th><th class="m c">Shiny seeds reached</th><th class="m c">Best coverage</th><th>Starter</th><th>Clock</th><th class="grow">Note</th><th /></tr></thead>
             <tbody>
-              {alternatives.map((o) => {
-                const current = o.starter === s.plan.starter && o.clock === s.plan.clock;
+              {alternatives.map((o) => ({ o, current: o.starter === s.plan.starter && o.clock === s.plan.clock }))
+                .filter(({ o, current }) => o.coverage > 0 || current) // a combination with no nudge at all is no option
+                .map(({ o, current }) => {
                 return (
                 <tr key={comboKey(o.starter, o.clock)} class={current ? 'sel' : ''} aria-current={current ? 'true' : undefined}>
-                  <td>{o.starter}</td><td>{CLOCK_LABEL[o.clock]}</td>
-                  <td class="m">{o.coverage} / 8</td>
                   <td class="m">{o.best ? formatPlayTime(o.best.frames) : '-'}</td>
-                  <td class="m">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
-                  <td>{[o.hardClock ? 'hard to set exactly' : '', o.meetsMinimum ? '' : 'below minimum coverage', o.starter === 'Torchic' ? 'mash A' : ''].filter(Boolean).join(', ')}</td>
+                  <td class="m c">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
+                  <td class="m c">{o.coverage} / 8</td>
+                  <td>{o.starter}</td><td>{o.clock}</td>
+                  <td class="grow">{o.meetsMinimum ? '' : 'below minimum coverage'}</td>
                   <td>{current ? <span class="btn link spacer" aria-hidden="true">Use</span> : <button type="button" class="btn link" onClick={() => dispatch({ type: 'plan', patch: { starter: o.starter, clock: o.clock } })}>Use</button>}</td>
                 </tr>
                 );
@@ -126,8 +126,8 @@ export function TargetStep(props: {
       {prefRows ? (
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
-            <table data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
+            <table class="fit-cols" data-testid="targets">
+              <thead><tr><th>Play time</th><th class="m c" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m c">Coverage</th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
@@ -135,8 +135,8 @@ export function TargetStep(props: {
                     <tr key={row.frames} class={[reachable ? '' : 'grey', selected === row.frames ? 'sel' : ''].join(' ').trim()}
                       {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}
                       title={reachable ? undefined : `Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}>
-                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m">{row.seeds.map(hex4).join(', ')}</td><td class="m">{row.coverage} / 8</td>
-                      <td class="m">{secs(r.leadMs)}{reachable ? null : <> <span class="tag bad">too close</span></>}</td>
+                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="m c">{row.coverage} / 8</td>
+                      <td class="m">{secs(r.leadMs)}{reachable ? null : <> <span class="tag bad">too close</span></>}</td><td class="grow" aria-hidden="true" />
                     </tr>
                   );
                 })}

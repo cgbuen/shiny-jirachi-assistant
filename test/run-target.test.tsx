@@ -168,15 +168,18 @@ describe('no good path', () => {
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     expect(screen.getByTestId('path-banner').textContent).toContain('no good path');
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
-    expect(alts).toHaveLength(9); // every starter and clock, never name or gender
+    expect(alts.length).toBeLessThanOrEqual(9); // starters and clocks only, never name or gender
+    // a combination that reaches no shiny seed at all is not offered (the current choice always is)
+    for (const tr of alts) if (tr.getAttribute('aria-current') !== 'true') expect(cell(tr, 2)).not.toBe('0 / 8');
     const current = alts.filter((tr) => tr.getAttribute('aria-current') === 'true');
     expect(current).toHaveLength(1); // the current choice is shown, highlighted, with no Use button
-    expect(`${cell(current[0]!, 0)}|${cell(current[0]!, 1)}`).toBe('Mudkip|XX:00 (no change)');
+    expect(`${cell(current[0]!, 3)}|${cell(current[0]!, 4)}`).toBe('Mudkip|XX:00');
     expect(current[0]!.classList.contains('sel')).toBe(true);
     expect(within(current[0] as HTMLElement).queryByRole('button')).toBeNull();
     expect(current[0]!.querySelector('button')).toBeNull(); // nothing to press on the current row
-    expect(alts.some((tr) => tr.textContent!.includes('hard to set exactly'))).toBe(true);
-    const torchic = alts.find((tr) => cell(tr, 0) === 'Torchic' && cell(tr, 1) === 'XX:00 (no change)')!;
+    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.textContent).slice(0, 6)).toEqual(['Best play time', 'Shiny seeds reached', 'Best coverage', 'Starter', 'Clock', 'Note']);
+    for (const phrase of ['(no change)', '(nudge)', 'mash A', 'hard to set exactly']) expect(document.querySelector('[data-testid=alternatives]')!.textContent).not.toContain(phrase);
+    const torchic = alts.find((tr) => cell(tr, 3) === 'Torchic' && cell(tr, 4) === 'XX:00')!;
     fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
     expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
     await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Path for Torchic · XX:00'), { timeout: 30_000 });
@@ -193,7 +196,7 @@ describe('no good path', () => {
     expect(cov).toEqual([...cov].sort((a, b) => b - a)); // best coverage first
     const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
     for (const tr of alts) {
-      const seeds = cell(tr, 4);
+      const seeds = cell(tr, 1);
       if (seeds === '-') continue;
       for (const sd of seeds.split(', ')) expect(shiny).toContain(sd);
     }
