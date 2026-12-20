@@ -190,7 +190,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 
 **Path finder.** After the TID is known (so the SID too), score the preferred (starter, clock) over the planning window and the reachability margin (section 5.6). If the best reachable target has coverage at least the minimum, show it as the path. Otherwise show a banner, with a table of the alternatives: the other starters and clocks (XX:00, XX:01-59; all three clocks), each with its best coverage, `worst`, earliest reachable target and a note (Torchic is the default starter, no choosing needed; Mudkip is preferred). Alternatives are sorted by coverage (high), `worst` (low), ease of the clock (XX:00, then XX:01-59, then 00:00), then earliest reachable target. Name and gender are fixed and are never offered. Picking an alternative updates the Plan; the rival's starter follows automatically.
 
-**Nudge panel (armed view).** Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks the option changes as a to-do list, each with a tick "set in game". If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3 s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list; the panel warns that a species ticked later can invalidate options already set. The panel collapses to a one-line status when the final cue span starts.
+**Nudge panel (armed view).** Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks the option changes as a to-do list, each with a tick "set in game". If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list; the panel warns that a species ticked later can invalidate options already set. The panel collapses to a one-line status when the final cue span starts.
 
 **Performance.** About 8 times the single-outcome tuned search over the planning window; target under 3 s for 5 to 15 minutes in the browser; the UI stays responsive and shows progress.
 
@@ -347,7 +347,7 @@ Planner (section 5.4a)
 - [ ] Nudge ordering: fewest changes from the baseline first, and a baseline that already hits a shiny seed returns zero changes.
 - [ ] The ranking is coverage (high), then `worst` (low), then earlier play time, then a stable key; ties are deterministic.
 - [ ] The path finder lists alternatives only when the preferred starter and clock have no reachable target at the minimum coverage; the rival's starter follows the starter; all three clocks are considered and 00:00 is flagged as hard to set; name and gender are never offered.
-- [ ] `P'` search: the returned P' is the nearest play time with a nudge for the ticked outcome that is at least cue span + 3 s ahead; none when none exists.
+- [ ] `P'` search: the returned P' is the nearest play time with a nudge for the ticked outcome that is at least cue span + 3s ahead; none when none exists.
 - [ ] A 5 to 15 minute planning window search finishes in under 3 s in the browser with the UI responsive.
 
 Gen III
@@ -415,7 +415,7 @@ Non-functional
 - **D. Berry rule:** included as an optional filter labelled "unverified" (section 5.10).
 - **E. Identifier inputs:** up to two observations, with EVs; no stat-judge range input in version 1.
 - **F. Log backup:** JSON export and import is the backup.
-- **G. Run screen margin:** a target counts as reachable only if it is at least the cue span plus 3 s ahead of the current elapsed time.
+- **G. Run screen margin:** a target counts as reachable only if it is at least the cue span plus 3s ahead of the current elapsed time.
 
 ## 11. Milestones (preview only; detailed in phase 2)
 

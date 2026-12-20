@@ -68,16 +68,15 @@ export function Run(props: {
       </Step>
 
       <Step n={2} title="Start" mode={mode('start')} summary={running ? <>running <span class="mono" data-testid="stopwatch">{formatStopwatch(elapsed)}</span></> : 'ready'}>
-        <p class="mute">Press Start at the moment you power on the console. The stopwatch runs until the end. Nothing starts by itself.</p>
+        <p class="mute">Press Start at the moment you power on the console/soft reset. The timer will run until the end.</p>
         <button type="button" class="btn primary big" disabled={!planReady(p)} onClick={() => dispatch({ type: 'start', now: performance.now() })}>Start</button>
         <span class="stopwatch mono mute"> 0:00.0</span>
-        <p class="mute small">Practice the press first: Timers, then Practice. Cue latency and bias: Settings.</p>
+        <p class="mute small">See Timers &gt; Practice and Settings &gt; Timing Constants and Cues.</p>
       </Step>
 
       <Step n={3} title="TID" mode={mode('tid')}
         summary={s.id ? `TID ${s.id.tid} · SID ${s.id.sid} · frame ${s.id.frame}` : 'enter the TID'}
         edit={(s.step === 'target' || s.step === 'arm') && !s.armed ? { label: 'change', onClick: () => dispatch({ type: 'changeId' }) } : undefined}>
-        <p class="mute">Stopwatch <span class="mono" data-testid="stopwatch-tid">{formatStopwatch(elapsed)}</span>. Picking a frame sets the frame and SID, and locks name and gender in the Plan.</p>
         <LookupPanel onPick={(row) => dispatch({ type: 'pickId', row })} />
       </Step>
 
@@ -102,7 +101,6 @@ function RunBar(props: { state: RunState; dispatch: (a: RunAction) => void }) {
   const reset = () => { setAsking(false); dispatch({ type: 'reset' }); };
   return (
     <div class="row run-bar">
-      <p class="mute small">A reload starts a new attempt: the plan is kept, the stopwatch and TID are not.</p>
       {fresh ? null : asking ? (
         <span class="row start-over">
           <span class="mute small">Discard the stopwatch and TID?</span>

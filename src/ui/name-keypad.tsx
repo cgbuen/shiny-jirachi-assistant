@@ -33,7 +33,6 @@ export function NameKeypad(props: { name: string; onChange: (name: string) => vo
           </button>
         ))}
       </div>
-      <p class="mute small">{chars.length} of {MAX_NAME_LENGTH} characters. The keypad is the only way to enter the name (the game's 76-character table).</p>
     </div>
   );
 }

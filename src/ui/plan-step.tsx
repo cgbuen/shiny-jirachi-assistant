@@ -18,7 +18,7 @@ export function PlanForm(props: { state: RunState; dispatch: (a: RunAction) => v
   const picksLocked = choicesLocked(state);
   return (
     <>
-      <p class="mute">Decide these before you power on. Nothing else is needed yet: encounters and options come later.</p>
+      <p class="mute">Decide these before you power on/soft reset.</p>
       <div class="two">
         <div>
           <div class="field">
@@ -30,7 +30,7 @@ export function PlanForm(props: { state: RunState; dispatch: (a: RunAction) => v
             : <Segmented<Gender> label="Gender · locked in the game once the TID exists" name="run-gender" value={p.gender} options={GENDERS} onChange={(gender) => dispatch({ type: 'plan', patch: { gender } })} />}
           </div>
           <div class="field">
-            <span class="lbl">Name <span class="mute">(7 characters max, keypad only) {idLocked ? '' : '· locked in the game once the TID exists'}</span></span>
+            <span class="lbl">Name <span class="mute">{idLocked ? '' : '· locked in the game once the TID exists'}</span></span>
             {idLocked
               ? <p><span aria-hidden="true">🔒</span> <output class="namebox" aria-label={`Name: ${p.name}`}>{p.name}</output></p>
               : <NameKeypad name={p.name} onChange={(name) => dispatch({ type: 'plan', patch: { name } })} />}

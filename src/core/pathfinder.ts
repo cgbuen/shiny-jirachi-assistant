@@ -58,7 +58,7 @@ export interface PathWindow {
   /** Inclusive play-time range to search, in frames. */
   lo: number;
   hi: number;
-  /** A target is reachable only at or after this play time (cue span plus 3 s ahead of now; the caller works it out). */
+  /** A target is reachable only at or after this play time (cue span plus 3s ahead of now; the caller works it out). */
   notBefore: number;
 }
 

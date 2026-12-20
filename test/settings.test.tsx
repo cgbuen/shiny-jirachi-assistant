@@ -219,7 +219,7 @@ describe('Settings reach the Run', () => {
 
     const T = targetForPlay(playTimeFrames(8, 2, 27), 4500, { ...DEFAULT_PLAN, idFrameAdjustment: -86 });
     const arm = () => run.getByRole('button', { name: 'Arm' }) as HTMLButtonElement;
-    clock = 1000 + T - 11_000; // 11 s ahead: enough for the default 5 beeps, not for a 10 s span plus 3 s
+    clock = 1000 + T - 11_000; // 11s ahead: enough for the default 5 beeps, not for a 10 s span plus 3 s
     await waitFor(() => expect(arm().disabled).toBe(true), { timeout: 5000 });
     expect(run.getByText(/Too close to arm/).textContent).toMatch(/2\.0 s short of the 13/);
     clock = 1000 + T - 15_000;
