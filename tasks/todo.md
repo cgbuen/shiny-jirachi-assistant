@@ -281,16 +281,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `settings.tsx` (timing constants, technique defaults, cues, reset with confirmation), `state/settings.ts` (field-by-field parsers with limits, `runCueSettings`), `use-settings.ts`. Saved under `constants`, `technique` and `runCues`. The constants feed the Calculator's Frame/Offset box, Target, Arm and the armed view. The technique feeds the planner and the Nudge. The Run cue group (interval, beeps) is now editable and threads through Target, Arm, the armed view, the Nudge panel and the reducer. An interval under 334 ms needs an explicit yes (`fastOk`), and without it the Run shows the sweep bar only. Cue flash length, display delay and never-flash are also editable here (the same values as the Cue test). Planning window is capped at 59 minutes, because play time ends at 1 hour. 23 new tests (372 total). 20 mutations, 17 caught, 1 equivalent (the Arm button's guard already blocks what the reducer re-checks) and 2 got tests. Real browser from `file://`: changed extra delay, the Calculator Offset moved 494042 to 494142, a bad FPS showed the error, the value survived a reload, and no console messages. I put the default back afterwards.
 
-### [ ] Task 15: Practice mode and bias
+### [x] Task 15: Practice mode and bias
 **Description:** 5 s practice timer; records presses against cue targets; reports mean, SD and bias in ms and frames; "Apply bias" feeds `biasFrames`.
 **Acceptance criteria:**
-- [ ] Stats functions correct on known inputs; bias in frames equals `ms / (1000/59.7275)`.
-- [ ] Apply bias changes the offset by the expected number of ms.
+- [x] Stats functions correct on known inputs; bias in frames equals `ms / (1000/59.7275)`.
+- [x] Apply bias changes the offset by the expected number of ms.
 **Verification:**
-- [ ] `npm test -- practice`; owner runs a 10-press practice on the real setup and the result is recorded.
+- [x] `npm test -- practice` passes. **Still open:** owner runs a 10-press practice on the real setup and the result is recorded.
 **Dependencies:** Tasks 10, 14
 **Files likely touched:** `src/core/practice.ts`, `src/ui/practice.tsx`, `test/practice.test.ts`
 **Scope:** S
+**Result:** `core/practice.ts` (error = press minus target, late is positive, sample SD, bias = minus the mean, frames = ms * fps / 1000, rounded to 0.01), `ui/practice.tsx` (rounds of a 5 s timer with the Run's cue group, first press per round counts, Space is taken while running, a round with no press is counted and not recorded, Stop keeps what was recorded, Apply bias and Reset bias), Timers tab Practice view. Apply replaces `biasFrames` (the practice cue is not shifted by the bias, so the measurement is the raw press lag). 12 new tests (384 total). 15 mutations, 13 caught, 1 equivalent (the repeat check, `got` already blocks a second press) and 1 got a test. Real browser from `file://`: a press 40 ms late was measured as +41.3 ms. The later presses in that run were off because my script drifted, not the page. **The owner's 10-press practice on the capture setup has not been done.**
 
 ### Checkpoint 3: Timer and Run
 - [ ] End-to-end Run flow works for R in a real browser (plan, start, TID 17070, target, arm, nudge, countdown, cue, done)

@@ -186,11 +186,11 @@ describe('running the timer', () => {
 });
 
 describe('in the app', () => {
-  it('the Timers tab shows the manual timer and the Practice placeholder', () => {
+  it('the Timers tab shows the manual timer and switches to Practice', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Timers' }));
     expect(screen.getByText('Manual timer (Fixed Offset)', { selector: 'h2' })).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Practice'));
-    expect(screen.getByText(/Practice arrives/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
   });
 });

@@ -144,3 +144,4 @@ tbody tr[aria-selected] { cursor: pointer; }
 .pill.warn { color: var(--warn); border-color: var(--warn); }
 .nudge-line { display: inline-block; margin-top: 12px; }
 .sub { font-size: 13px; margin: 12px 0 6px; color: var(--mute); font-weight: 600; }
+.btn.pad { width: 100%; padding: 18px; font-size: 16px; margin-top: 8px; }
