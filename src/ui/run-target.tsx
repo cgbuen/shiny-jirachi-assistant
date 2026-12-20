@@ -95,10 +95,12 @@ export function TargetStep(props: {
 
       {pref ? (
         <div class={`card path ${pref.meetsMinimum ? 'good' : 'bad'}`} data-testid="path-banner">
-          <b>Path for {s.plan.starter} · {s.plan.clock}</b>{' '}
+          <b>Path for {s.plan.starter} · {s.plan.clock}</b>
           {pref.meetsMinimum
-            ? <><span class="tag ok">good path</span> <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes, worst case {pref.worst} option {pref.worst === 1 ? 'change' : 'changes'}. Window {t.windowMinutes[0]}–{t.windowMinutes[1]} min.</span></>
-            : <><span class="tag warn">no good path</span> <span class="mute small">no reachable target reaches the minimum coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]} min. Name and gender are fixed, so only starter and clock are offered:</span></>}
+            ? <><span class="tag ok">good path</span>
+            <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes, worst case {pref.worst} option {pref.worst === 1 ? 'change' : 'changes'}. Window {t.windowMinutes[0]}–{t.windowMinutes[1]} min.</span></>
+            : <><span class="tag warn">no good path</span>
+            <span class="mute small">no reachable target reaches the minimum coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]} min. Name and gender are fixed, so only starter and clock are offered:</span></>}
         </div>
       ) : null}
 
