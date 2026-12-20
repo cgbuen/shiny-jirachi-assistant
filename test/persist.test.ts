@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { STORAGE_KEY, readAll, writeSection, type KeyValueStore } from '../src/state/persist';
+import { DEFAULT_CALCULATOR, MAX_RANGE, parseCalculator } from '../src/state/calculator';
+
+class MemoryStore implements KeyValueStore {
+  map = new Map<string, string>();
+  getItem(k: string) { return this.map.get(k) ?? null; }
+  setItem(k: string, v: string) { this.map.set(k, v); }
+}
+
+describe('persist', () => {
+  it('reads nothing as empty data without a problem', () => {
+    expect(readAll(new MemoryStore())).toEqual({ data: {} });
+    expect(readAll(undefined)).toEqual({ data: {} });
+  });
+  it('writes one section and keeps the others', () => {
+    const s = new MemoryStore();
+    expect(writeSection(s, 'a', { x: 1 })).toBe(true);
+    expect(writeSection(s, 'b', 2)).toBe(true);
+    expect(readAll(s).data).toEqual({ a: { x: 1 }, b: 2 });
+    expect(Object.keys(JSON.parse(s.getItem(STORAGE_KEY)!))).toEqual(['a', 'b']);
+  });
+  it('reports unreadable data and does not overwrite it', () => {
+    const s = new MemoryStore();
+    s.setItem(STORAGE_KEY, '{not json');
+    expect(readAll(s).problem).toMatch(/unreadable/);
+    expect(writeSection(s, 'a', 1)).toBe(false);
+    expect(s.getItem(STORAGE_KEY)).toBe('{not json');
+  });
+  it('survives a store that throws', () => {
+    const bad: KeyValueStore = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+    expect(readAll(bad).problem).toMatch(/unavailable/);
+    expect(writeSection(bad, 'a', 1)).toBe(false);
+  });
+});
+
+describe('parseCalculator', () => {
+  it('returns the default for anything that is not an object', () => {
+    for (const bad of [null, undefined, 5, 'x', [], true]) expect(parseCalculator(bad)).toEqual(DEFAULT_CALCULATOR);
+  });
+  it('keeps valid values and round-trips through JSON', () => {
+    const state = {
+      ...DEFAULT_CALCULATOR, minutes: 8, seconds: 2, frames: 27, range: 120,
+      character: { ...DEFAULT_CALCULATOR.character, name: '\uFF3A\uFF27', tid: 17070, sid: 2128, starter: 'Mudkip' as const, frameType: 2 },
+    };
+    expect(parseCalculator(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+  it('falls back field by field and clamps numbers', () => {
+    const p = parseCalculator({
+      character: { name: 'ＡＢＣＤＥＦＧＨＩ', gender: 'Robot', tid: 99999, sid: -4, clock: 5, frameType: 0, seenWingull: 'yes' },
+      minutes: 99, seconds: 'x', frames: -2, range: 123456,
+    });
+    expect(Array.from(p.character.name)).toHaveLength(7);
+    expect(p.character.gender).toBe('Boy');
+    expect(p.character.tid).toBe(65535);
+    expect(p.character.sid).toBe(0);
+    expect(p.character.clock).toBe('XX:00');
+    expect(p.character.frameType).toBe(1);
+    expect(p.character.seenWingull).toBe(false);
+    expect([p.minutes, p.seconds, p.frames, p.range]).toEqual([59, 0, 0, MAX_RANGE]);
+  });
+});

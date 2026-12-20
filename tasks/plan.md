@@ -64,7 +64,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 
 ### Phase 1: Calculator
 - [x] T3a Wireframes (owner approves layout before UI is built)
-- [ ] T4 Calculator tab: working copy, keypad, fields, big checksum, results table, find, copy
+- [x] T4 Calculator tab: working copy, keypad, fields, big checksum, results table, find, copy
 
 **Checkpoint 1:** `npm test`, `typecheck`, `lint`, `build` pass; reference character R gives F500 at 8m02s27f in the real page; zero network requests; persisted across reload. *Review with owner before continuing.*
 

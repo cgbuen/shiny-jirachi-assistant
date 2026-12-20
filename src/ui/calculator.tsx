@@ -1,0 +1,100 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import {
+  MAX_FRAMES, checksumAt, hex4, playTimeFrames, type ButtonMode, type Character, type Clock, type Gender, type Sound,
+  type Starter, type TextSpeed, type BattleScene, type BattleStyle,
+} from '../core/checksum';
+import { DEFAULT_CALCULATOR, MAX_RANGE, parseCalculator, type CalculatorState } from '../state/calculator';
+import { browserStore, readAll, writeSection, type KeyValueStore } from '../state/persist';
+import { Card, Check, NumberField, Segmented, Stepper } from './controls';
+import { NameKeypad } from './name-keypad';
+import { ResultsTable } from './results-table';
+
+const SECTION = 'calculator';
+const opts = <T extends string>(...pairs: [T, string?][]) => pairs.map(([value, label]) => ({ value, label: label ?? value }));
+
+const shortTime = (j: number) =>
+  `${Math.floor(j / 3600)}m${String(Math.floor(j / 60) % 60).padStart(2, '0')}s${String(j % 60).padStart(2, '0')}f`;
+
+/** The two starters the game marks as seen, shown as read-only text. */
+const SEEN_NOTE: Record<Starter, string> = {
+  Treecko: 'Treecko and Torchic', Torchic: 'Torchic and Mudkip', Mudkip: 'Treecko and Mudkip',
+};
+
+export function Calculator(props: { store?: KeyValueStore | undefined }) {
+  const store = props.store ?? browserStore();
+  const [initial] = useState(() => {
+    const loaded = readAll(store);
+    return { state: parseCalculator(loaded.data[SECTION]), problem: loaded.problem };
+  });
+  const [state, setState] = useState<CalculatorState>(initial.state);
+  const c = state.character;
+  const set = (patch: Partial<Character>) => setState((s) => ({ ...s, character: { ...s.character, ...patch } }));
+
+  useEffect(() => { writeSection(store, SECTION, state); }, [state, store]);
+
+  const frames = playTimeFrames(state.minutes, state.seconds, state.frames);
+  const checksum = useMemo(() => hex4(checksumAt(c, frames)), [c, frames]);
+
+  return (
+    <div class="two">
+      <div>
+        {initial.problem ? <p class="notice" role="alert">{initial.problem} Defaults are shown.</p> : null}
+        <Card title="Name" aside="7 characters max">
+          <NameKeypad name={c.name} onChange={(name) => set({ name })} />
+        </Card>
+        <Card title="Identity">
+          <div class="row">
+            <Segmented<Gender> label="Gender" name="gender" value={c.gender} options={opts(['Boy'], ['Girl'])} onChange={(gender) => set({ gender })} />
+            <NumberField label="TID" value={c.tid} min={0} max={65535} onChange={(tid) => set({ tid })} />
+            <NumberField label="SID" value={c.sid} min={0} max={65535} onChange={(sid) => set({ sid })} />
+          </div>
+          <div class="row">
+            <Segmented<Starter> label="Starter" name="starter" value={c.starter} options={opts(['Treecko'], ['Torchic'], ['Mudkip'])} onChange={(starter) => set({ starter })} />
+            <Segmented<Clock> label="Room clock" name="clock" value={c.clock} options={opts<Clock>(['XX:00', 'XX:00 (no change)'], ['XX:01-59', 'XX:01-59 (nudge)'], ['00:00'])} onChange={(clock) => set({ clock })} />
+          </div>
+          <fieldset class="field">
+            <legend>Seen Pokémon</legend>
+            <Check label="Zigzagoon" checked={c.seenZigzagoon} onChange={(seenZigzagoon) => set({ seenZigzagoon })} />
+            <Check label="Wurmple" checked={c.seenWurmple} onChange={(seenWurmple) => set({ seenWurmple })} />
+            <Check label="Wingull" checked={c.seenWingull} onChange={(seenWingull) => set({ seenWingull })} />
+            <p class="mute small">Always seen, not editable: {SEEN_NOTE[c.starter]} (from the starter) and Poochyena.</p>
+          </fieldset>
+        </Card>
+        <Card title="Options">
+          <div class="row">
+            <Segmented<TextSpeed> label="Text speed" name="textSpeed" value={c.textSpeed} options={opts(['Slow'], ['Mid'], ['Fast'])} onChange={(textSpeed) => set({ textSpeed })} />
+            <Segmented<BattleScene> label="Battle scene" name="battleScene" value={c.battleScene} options={opts(['On'], ['Off'])} onChange={(battleScene) => set({ battleScene })} />
+            <Segmented<BattleStyle> label="Battle style" name="battleStyle" value={c.battleStyle} options={opts(['Shift'], ['Set'])} onChange={(battleStyle) => set({ battleStyle })} />
+          </div>
+          <div class="row">
+            <Segmented<Sound> label="Sound" name="sound" value={c.sound} options={opts(['Mono'], ['Stereo'])} onChange={(sound) => set({ sound })} />
+            <Segmented<ButtonMode> label="Button mode" name="buttonMode" value={c.buttonMode} options={opts(['Normal'], ['LR'], ['L=A'])} onChange={(buttonMode) => set({ buttonMode })} />
+            <Stepper label="Frame type" value={c.frameType} min={1} max={20} onChange={(frameType) => set({ frameType })} />
+          </div>
+        </Card>
+        <Card title="Play time">
+          <div class="row">
+            <NumberField label="Minutes" value={state.minutes} min={0} max={59} narrow onChange={(minutes) => setState((s) => ({ ...s, minutes }))} />
+            <NumberField label="Seconds" value={state.seconds} min={0} max={59} narrow onChange={(seconds) => setState((s) => ({ ...s, seconds }))} />
+            <NumberField label="Frames" value={state.frames} min={0} max={59} narrow onChange={(f) => setState((s) => ({ ...s, frames: f }))} />
+            <p class="mute small">= {frames.toLocaleString('en-US')} frames (max {MAX_FRAMES.toLocaleString('en-US')})</p>
+          </div>
+        </Card>
+        <button type="button" class="btn" onClick={() => setState(DEFAULT_CALCULATOR)}>Reset to defaults</button>
+      </div>
+
+      <div>
+        <Card title="Checksum">
+          <div class="checksum" aria-label={`Checksum ${checksum} at ${shortTime(frames)}`}>
+            <small>at {shortTime(frames)}</small>
+            <output>{checksum}</output>
+          </div>
+        </Card>
+        <Card title="Results around this play time" aside={undefined}>
+          <NumberField label={`Range (rows on each side, max ${MAX_RANGE})`} value={state.range} min={0} max={MAX_RANGE} narrow onChange={(range) => setState((s) => ({ ...s, range }))} />
+          <ResultsTable character={c} center={frames} range={state.range} />
+        </Card>
+      </div>
+    </div>
+  );
+}

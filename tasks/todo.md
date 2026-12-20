@@ -76,18 +76,20 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Files likely touched:** `design/wireframes/*.html`, `design/wireframes/wire.css`, `SPEC.md`
 **Scope:** M
 
-### [ ] Task 4: Calculator tab (working copy, checksum, results table)
-**Description:** Vertical slice of the first half of the Calculator screen: its own working copy of a character (name keypad, gender, TID/SID, starter, clock, seen Pokémon, options, play time), the big live checksum, the results table with find and copy, state persisted. Buttons "Load from Run", "Use in Run" (refused while armed) and "Reset". The name keypad and field components are built to be reused by the Run Plan step.
+### [x] Task 4: Calculator tab (working copy, checksum, results table)
+**Description:** Vertical slice of the first half of the Calculator screen: its own working copy of a character (name keypad, gender, TID/SID, starter, clock, seen Pokémon, options, play time), the big live checksum, the results table with find and copy, state persisted. Buttons "Load from Run" and "Use in Run" (refused while armed) are DEFERRED to Task 12 (no Run state yet); "Reset" is done. The name keypad and field components are built to be reused by the Run Plan step.
 **Acceptance criteria:**
-- [ ] Entering R shows F500 at 8m02s27f and F4FD at 8m02s24f.
-- [ ] Number fields clamp to their ranges; seen starters are derived and read-only; reload restores the working copy; clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00.
-- [ ] Results table: range (default 60, max 9999), shift-0 row highlighted, find forward and back with wrap, copy selected rows as tab-separated text.
-- [ ] Editing the working copy never changes the Run character.
+- [x] Entering R shows F500 at 8m02s27f and F4FD at 8m02s24f.
+- [x] Number fields clamp to their ranges; seen starters are derived and read-only; reload restores the working copy; clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00.
+- [x] Results table: range (default 60, max 9999), shift-0 row highlighted, find forward and back with wrap, copy selected rows as tab-separated text.
+- [x] Editing the working copy never changes the Run character.
 **Verification:**
-- [ ] Component tests for the keypad, fields and table; `npm run build` and a manual check in a browser for R.
+- [x] Component tests for the keypad, fields and table; `npm run build` and a manual check in a browser for R.
 **Dependencies:** Tasks 3, 3a
-**Files likely touched:** `src/ui/calculator.tsx`, `src/ui/name-keypad.tsx`, `src/ui/results-table.tsx`, `src/state/workingcopy.ts`, `test/calculator.test.tsx`
+**Files likely touched:** `src/ui/calculator.tsx`, `src/ui/name-keypad.tsx`, `src/ui/results-table.tsx`, `src/state/calculator.ts`, `src/state/persist.ts`, `src/core/find.ts`, `src/app.tsx`, `src/styles.css`, `test/ui.test.tsx`
 **Scope:** M
+
+**Result:** 39 tests pass; typecheck, lint, build clean. In `dist/index.html` (Chrome): R gives F500 at 8m02s27f and F4FD at 8m02s24f, 1 network request (the document), no console messages, state restored after reload, 19,999 rows (range 9999) render in about 0.75 s. The "shiny seed" tag arrives with Task 6. Last acceptance item (Run character untouched) holds trivially until Task 12 since the Calculator owns separate state in its own storage section.
 
 ### Checkpoint 1: Calculator
 - [ ] All tests, typecheck, lint, build pass

@@ -1,0 +1,58 @@
+// Settings and log live in localStorage under one versioned key. On file:// every local page shares
+// one storage origin (tasks/spike.md), so the key is namespaced. Reads never throw: unreadable data
+// falls back to defaults and reports a problem the UI can show.
+export const STORAGE_KEY = 'jirachi-toolkit:v1';
+
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export interface Loaded {
+  data: Record<string, unknown>;
+  /** Set when stored data existed but could not be used. */
+  problem?: string;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+export function readAll(store: KeyValueStore | undefined): Loaded {
+  if (!store) return { data: {} };
+  let raw: string | null;
+  try {
+    raw = store.getItem(STORAGE_KEY);
+  } catch {
+    return { data: {}, problem: 'Saved data could not be read (storage is unavailable).' };
+  }
+  if (raw === null) return { data: {} };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isRecord(parsed)) return { data: parsed };
+  } catch {
+    // fall through
+  }
+  return { data: {}, problem: 'Saved data was unreadable and was ignored.' };
+}
+
+/** Replace one section, keeping the others. Returns false when it could not be saved. */
+export function writeSection(store: KeyValueStore | undefined, section: string, value: unknown): boolean {
+  if (!store) return false;
+  try {
+    const { data, problem } = readAll(store);
+    // Never overwrite data we could not parse: it may be a newer or hand-edited file.
+    if (problem?.includes('unreadable')) return false;
+    store.setItem(STORAGE_KEY, JSON.stringify({ ...data, [section]: value }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The browser's localStorage, or undefined when it is blocked. */
+export function browserStore(): KeyValueStore | undefined {
+  try {
+    return typeof localStorage === 'undefined' ? undefined : localStorage;
+  } catch {
+    return undefined;
+  }
+}
