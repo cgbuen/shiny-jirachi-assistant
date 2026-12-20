@@ -189,7 +189,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 
 ## Phase 3: Timer and Run screen
 
-### [ ] Task 9: Core: scheduler
+### [x] Task 9: Core: scheduler
 **Description:** Pure functions over an injected clock: cue times for the Fixed timer and the Variable Offset engine, Submit enable rules, ± frame, Undo, remaining time, reachability with margin (cue span plus 3 s).
 **Acceptance criteria:**
 - [ ] Fixed: j-th cue at `offset - j*interval`; the last cue exactly at the offset.
@@ -200,6 +200,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Dependencies:** Task 8
 **Files likely touched:** `src/core/scheduler.ts`, `test/scheduler.test.ts`
 **Scope:** S
+**Result:** `src/core/scheduler.ts` (cue times, Fixed cues, Variable Offset state machine with Submit/plus-minus/Undo rules, reachability, `earliestReachable` for the target search, next repeat) and 27 tests with a fake clock. Undo cancels the submission and its presses, as the native timer does. Plus/minus follows the native rule (more than span plus 50 ms ahead). 9 mutations caught.
 
 ### [ ] Task 10: Visual cue renderer
 **Description:** `requestAnimationFrame` engine that fires each cue on the display frame nearest its time, renders a flash and an optional sweep bar, with latency offset and photosensitivity rules.

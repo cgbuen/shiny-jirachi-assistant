@@ -79,7 +79,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 **Checkpoint 2:** all core modules golden-tested; Calculator target finder shows 16 / 1,572 / 11,232 for the reference cases; tuned full-range search under 3 s with a responsive UI.
 
 ### Phase 3: Timer and Run screen
-- [ ] T9 Core: scheduler (cue times, submit rules, reachability)
+- [x] T9 Core: scheduler (cue times, submit rules, reachability)
 - [ ] T10 Visual cue renderer
 - [ ] T11 Timers tab: manual Fixed Offset timer (single row, no file I/O)
 - [ ] T12 Run screen part 1: Plan, Start, TID
