@@ -128,7 +128,6 @@ export function Identify(props: {
         <Card title="Held berry">
           <Segmented<'any' | Berry> label="Keep only" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
             options={[{ value: 'any', label: 'Any' }, { value: 'Salac', label: 'Salac' }, { value: 'Ganlon', label: 'Ganlon' }]} />
-          <span class="tag warn">rule unverified</span>
           <p class="mute small">The berry rule comes from a forum post and fits the owner's Jirachi, but it is not checked against the game's code. Use it as a filter, not as proof.</p>
         </Card>
         <Card title="Aimed seed">

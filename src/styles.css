@@ -16,7 +16,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(
 h2 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
 .aside, .mute { color: var(--mute); font-weight: 400; }
 .aside { font-size: 12px; }
-.small { font-size: 12px; margin: 6px 0 0; }
+.small { font-size: 12px; line-height: 1.6; margin: 10px 0 0; }
 .mono, .m, .checksum output, .input, .namebox { font-family: var(--mono); }
 
 .app { max-width: 1280px; margin: 0 auto; padding: 14px 18px 40px; }
@@ -48,7 +48,7 @@ h2 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-be
 .seg label:last-child span { border-right: 0; }
 .seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-.check { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; cursor: pointer; }
+.check { display: inline-flex; gap: 8px; align-items: center; margin: 0 18px 0 0; padding: 6px 0; cursor: pointer; }
 
 .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 14px; border-radius: 7px; font: inherit; font-weight: 500; cursor: pointer; margin-bottom: 10px; }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -155,5 +155,8 @@ select.input { appearance: none; -webkit-appearance: none; width: auto; min-widt
 .obs .field > label { font-weight: 600; color: var(--ink); }
 .obs { margin-bottom: 14px; min-inline-size: 0; }
 .row > .check { align-self: flex-end; padding: 7px 0; margin: 0 16px 10px 0; }
+.check + .btn, .check ~ .btn, p + .check, .field + .check { margin-top: 10px; }
+.check + .check { margin-top: 0; }
+.card p + p, .card p + .small { margin-top: 10px; }
 p.hint { margin: 0 0 12px; }
 .field > .seg { align-self: flex-start; }

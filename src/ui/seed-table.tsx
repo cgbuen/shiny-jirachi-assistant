@@ -11,7 +11,7 @@ export function SeedTable() {
       <div class="table-wrap short">
         <table>
           <thead>
-            <tr><th class="m">Seed</th><th>Nature</th><th class="m">IVs HP/Atk/Def/SpA/SpD/Spe</th><th>Berry <span class="tag warn">unverified</span></th></tr>
+            <tr><th class="m">Seed</th><th>Nature</th><th class="m">IVs HP/Atk/Def/SpA/SpD/Spe</th><th>Berry</th></tr>
           </thead>
           <tbody>
             {SHINY_SEEDS.map((seed) => {

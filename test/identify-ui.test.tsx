@@ -59,10 +59,10 @@ describe('Identify tab', () => {
     expect(rows().find((r) => r.children[0]!.textContent === '2354')!.children[2]!.textContent).toBe('Ganlon');
   });
 
-  it('the berry filter is labelled unverified, trims the list and keeps the counts', () => {
+  it('the berry filter trims the list and keeps the counts', () => {
     mount();
     fillFive();
-    expect(screen.getByText('rule unverified')).toBeTruthy();
+    expect(screen.getByText(/not checked against the game's code/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Salac'));
     expect(rows()).toHaveLength(31);
     expect(rows().every((r) => r.children[2]!.textContent === 'Salac')).toBe(true);
