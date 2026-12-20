@@ -27,6 +27,19 @@ describe('persist', () => {
     expect(writeSection(s, 'a', 1)).toBe(false);
     expect(s.getItem(STORAGE_KEY)).toBe('{not json');
   });
+  it('names the reason, so the guard does not depend on the message text', () => {
+    const s = new MemoryStore();
+    expect(readAll(s).kind).toBeUndefined();
+    s.setItem(STORAGE_KEY, '[1,2]'); // valid JSON but not a record
+    expect(readAll(s).kind).toBe('unreadable');
+    expect(writeSection(s, 'a', 1)).toBe(false);
+    expect(s.getItem(STORAGE_KEY)).toBe('[1,2]');
+    let written: string | null = null;
+    const flaky: KeyValueStore = { getItem() { throw new Error('blocked'); }, setItem(_k, v) { written = v; } };
+    expect(readAll(flaky).kind).toBe('unavailable');
+    expect(writeSection(flaky, 'a', 1)).toBe(false); // cannot tell what is stored, so do not replace it
+    expect(written).toBeNull();
+  });
   it('survives a store that throws', () => {
     const bad: KeyValueStore = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
     expect(readAll(bad).problem).toMatch(/unavailable/);

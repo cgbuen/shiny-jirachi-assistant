@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Calculator } from './ui/calculator';
 import { Timers } from './ui/timers';
@@ -50,6 +51,24 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     : choicesLocked(run) ? 'The Run is armed.' : null;
   // Once the stopwatch is running the console is running too, so the Run is the only tab until Start over or Arm and Abort.
   const locked = run.startedAt !== null;
+  const optional = props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion };
+  const panels: Record<TabId, () => ComponentChildren> = {
+    run: () => <Run state={run} dispatch={dispatch} onLog={log.add} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
+      {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />,
+    calculator: () => <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
+      character: runCharacter(run), idFrame: run.id?.frame ?? null, useBlocked: blocked,
+      onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
+    }} />,
+    identify: () => <Identify store={store} lastAim={lastAim} hasIds={run.id !== null} character={{ ...runCharacter(run), ...technique.baseline }}
+      onAddLog={(found, aim) => {
+        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, technique, context()));
+        log.replaceAll(r.attempts);
+        return { attached: r.attached };
+      }} />,
+    log: () => <Log log={log} />,
+    timers: () => <Timers store={store} cue={cue} practice={{ runCues: settings.runCues, plan: settings.plan, onApplyBias: (biasFrames) => settings.setPlan({ biasFrames }) }} {...optional} />,
+    settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
+  };
   return (
     <div class="app">
       <header class="titlebar">
@@ -68,14 +87,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       </div>
       {TABS.map((t) => (
         <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== tab} class="body">
-          {t.id === 'calculator' ? <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
-            character: runCharacter(run), idFrame: run.id?.frame ?? null, useBlocked: blocked,
-            onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
-          }} /> : t.id === 'run' ? <Run state={run} dispatch={dispatch} onLog={log.add} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique} {...(props.planRunner ? { runner: props.planRunner } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : t.id === 'log' ? <Log log={log} /> : t.id === 'identify' ? <Identify store={store} lastAim={lastAim} onAddLog={(found, aim) => {
-            const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, technique, context()));
-            log.replaceAll(r.attempts);
-            return { attached: r.attached };
-          }} hasIds={run.id !== null} character={{ ...runCharacter(run), ...technique.baseline }} /> : t.id === 'settings' ? <Settings settings={settings} cue={cue} reducedMotion={reduced} /> : t.id === 'timers' ? <Timers store={store} cue={cue} practice={{ runCues: settings.runCues, plan: settings.plan, onApplyBias: (biasFrames) => settings.setPlan({ biasFrames }) }} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : null}
+          {panels[t.id]()}
         </div>
       ))}
     </div>

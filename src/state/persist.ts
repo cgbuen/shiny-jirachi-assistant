@@ -12,6 +12,8 @@ export interface Loaded {
   data: Record<string, unknown>;
   /** Set when stored data existed but could not be used. */
   problem?: string;
+  /** Why: `unreadable` means the data exists but is not valid JSON (it must never be overwritten). */
+  kind?: 'unreadable' | 'unavailable';
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -22,7 +24,7 @@ export function readAll(store: KeyValueStore | undefined): Loaded {
   try {
     raw = store.getItem(STORAGE_KEY);
   } catch {
-    return { data: {}, problem: 'Saved data could not be read (storage is unavailable).' };
+    return { data: {}, problem: 'Saved data could not be read (storage is unavailable).', kind: 'unavailable' };
   }
   if (raw === null) return { data: {} };
   try {
@@ -31,16 +33,16 @@ export function readAll(store: KeyValueStore | undefined): Loaded {
   } catch {
     // fall through
   }
-  return { data: {}, problem: 'Saved data was unreadable and was ignored.' };
+  return { data: {}, problem: 'Saved data was unreadable and was ignored.', kind: 'unreadable' };
 }
 
 /** Replace one section, keeping the others. Returns false when it could not be saved. */
 export function writeSection(store: KeyValueStore | undefined, section: string, value: unknown): boolean {
   if (!store) return false;
   try {
-    const { data, problem } = readAll(store);
-    // Never overwrite data we could not parse: it may be a newer or hand-edited file.
-    if (problem?.includes('unreadable')) return false;
+    const { data, kind } = readAll(store);
+    // Never overwrite data we could not read or parse: it may be a newer or hand-edited file.
+    if (kind !== undefined) return false;
     store.setItem(STORAGE_KEY, JSON.stringify({ ...data, [section]: value }));
     return true;
   } catch {

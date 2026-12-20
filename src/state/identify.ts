@@ -1,6 +1,6 @@
 import type { Berry } from '../core/jirachi';
 import { NATURES, natureIndex } from '../core/natures';
-import { DEFAULT_WINDOW, type Observation, type Six } from '../core/identify';
+import { DEFAULT_WINDOW, NO_EVS, type Observation, type Six } from '../core/identify';
 import { clampInt } from '../core/u32';
 
 // The Identify tab's inputs (SPEC 5.10) and the aimed seed remembered from the last armed Run.
@@ -8,8 +8,8 @@ import { clampInt } from '../core/u32';
 export interface ObsForm {
   level: number;
   /** HP, Atk, Def, SpA, SpD, Spe. 0 = not entered yet. */
-  stats: number[];
-  evs: number[];
+  stats: Six;
+  evs: Six;
   /** A nature name, or '' when unknown. */
   nature: string;
 }
@@ -26,7 +26,7 @@ export interface IdentifyState {
   tune: boolean;
 }
 
-export const emptyObservation = (): ObsForm => ({ level: 5, stats: [0, 0, 0, 0, 0, 0], evs: [0, 0, 0, 0, 0, 0], nature: '' });
+export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
   observations: [emptyObservation()], berry: 'any', aim: '', window: DEFAULT_WINDOW, previewLevel: 10, tune: false,
@@ -35,9 +35,15 @@ export const DEFAULT_IDENTIFY: IdentifyState = {
 export const MAX_OBSERVATIONS = 2;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const six = (v: unknown, lo: number, hi: number): number[] =>
-  Array.isArray(v) && v.length === 6 && v.every((x) => typeof x === 'number' && Number.isFinite(x))
-    ? (v as number[]).map((x) => clampInt(x, lo, hi)) : [0, 0, 0, 0, 0, 0];
+/** A copy of `t` with entry `i` replaced. */
+export const setSix = (t: Six, i: number, v: number): Six =>
+  [i === 0 ? v : t[0], i === 1 ? v : t[1], i === 2 ? v : t[2], i === 3 ? v : t[3], i === 4 ? v : t[4], i === 5 ? v : t[5]];
+
+const six = (v: unknown, lo: number, hi: number): Six => {
+  if (!Array.isArray(v) || v.length !== 6 || !v.every((x) => typeof x === 'number' && Number.isFinite(x))) return NO_EVS;
+  const n = (i: number) => clampInt(v[i] as number, lo, hi);
+  return [n(0), n(1), n(2), n(3), n(4), n(5)];
+};
 
 function parseObs(raw: unknown): ObsForm {
   const r = isRecord(raw) ? raw : {};
@@ -77,7 +83,7 @@ export function parseLastAim(raw: unknown): LastAim | null {
 /** What the form means: observations that were entered (some stat > 0), turned into core observations. */
 export function enteredObservations(s: IdentifyState): Observation[] {
   return s.observations.filter((o) => o.stats.some((v) => v > 0)).map((o) => ({
-    level: o.level, stats: o.stats as unknown as Six, evs: o.evs as unknown as Six, nature: o.nature === '' ? undefined : o.nature,
+    level: o.level, stats: o.stats, evs: o.evs, nature: o.nature === '' ? undefined : o.nature,
   }));
 }
 

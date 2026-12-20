@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import {
-  findCandidates, nearTarget, playTimesFor, statsAt, validateObservation, type Observation, type PlayTime, type Six,
+  findCandidates, nearTarget, playTimesFor, statsAt, validateObservation, NO_EVS, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES, natureIndex } from '../core/natures';
 import {
-  MAX_OBSERVATIONS, emptyObservation, enteredObservations, parseIdentify, typedAim, type IdentifyState, type LastAim, type ObsForm,
+  MAX_OBSERVATIONS, emptyObservation, enteredObservations, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
 import type { Identification } from '../core/attemptlog';
@@ -24,7 +24,7 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
   const o = props.value;
   const id = `obs${props.n}`;
   // Built from the latest values, so two edits in a row (before a redraw) both stay.
-  const setAt = (key: 'stats' | 'evs', i: number, v: number) => props.onChange((cur) => ({ [key]: cur[key].map((x, j) => (j === i ? v : x)) }));
+  const setAt = (key: 'stats' | 'evs', i: number, v: number) => props.onChange((cur) => ({ [key]: setSix(cur[key], i, v) }));
   return (
     <fieldset class="card obs" aria-label={`Observation ${props.n}`}>
       <h3 style={{ marginTop: 0 }}>Observation {props.n}{props.onRemove ? <button type="button" class="btn link" onClick={props.onRemove}>remove</button> : null}</h3>
@@ -100,7 +100,7 @@ export function Identify(props: {
     return m;
   }, [times]);
 
-  const preview = (c: (typeof listed)[number]) => statsAt(c.ivs, [0, 0, 0, 0, 0, 0] as unknown as Six, natureIndex(c.nature), s.previewLevel).join('/');
+  const preview = (c: (typeof listed)[number]) => statsAt(c.ivs, NO_EVS, natureIndex(c.nature), s.previewLevel).join('/');
   const copy = async () => {
     const lines = listed.map((c) => `${hex4(c.seed)} ${c.nature} ${c.berry} ${c.ivs.join('/')}`);
     setNote((await copyText(lines.join('\n'))) ? `Copied ${lines.length} candidates.` : 'Copy failed: select the table and copy by hand.');

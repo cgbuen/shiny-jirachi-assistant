@@ -399,3 +399,26 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### Checkpoint: Complete
 - [ ] All acceptance criteria met or explicitly recorded as unmet or unverified
 - [ ] Ready for owner review
+
+---
+
+## Action items (from the Task 21 code review and the spacing passes)
+
+Work through these in passes before or alongside Task 22. Mark each `[x]` with a one line result when done.
+
+### Review items (Consider)
+- [x] **A1: Typed storage problem instead of a string match.** `src/state/persist.ts:43` refuses to write when `problem?.includes('unreadable')`. Make `readAll` return a typed reason (for example `kind: 'unreadable' | 'unavailable'`) and branch on that, so rewording the message cannot disable the overwrite guard. Keep the existing tests and add one that fails if the guard stops working. **Result:** `readAll` returns `kind: 'unreadable' | 'unavailable'` and `writeSection` refuses whenever a kind is set. This is stricter than before: it also refuses when storage could not be read at all, because it cannot tell what would be replaced. Two new test cases (3 mutations caught).
+- [x] **A2: Remove the `Six` casts.** Type the Identify form fields as `Six` (`ObsForm.stats` and `evs`), drop the `as unknown as Six` casts in `src/state/identify.ts:80` and `src/ui/identify.tsx:103`, and use `NO_EVS` from `core/identify.ts` instead of the inline zero array. **Result:** `ObsForm.stats` and `evs` are `Six`, parsing builds the tuple without casts, a new `setSix` helper replaces the `map`, and the zero array is `NO_EVS`. All three casts are gone. New `test/identify-state.test.ts` (4 mutations caught, plus the UI edit test).
+- [x] **A3: Replace the nested tab ternary in `src/app.tsx`.** Pick the panel with a small map from tab id to panel (or one `renderPanel(id)` function) instead of the long ternary chain at line 72. No behaviour change, the tests are the guard. **Result:** `app.tsx` now has a `panels` record keyed by tab id and renders `panels[t.id]()`. No behaviour change. 485 tests, typecheck, lint and build pass, and all six tabs open in a browser with no console messages.
+
+### Review items (Optional)
+- [ ] **A4: Move the Identify play-time scan off the main thread.** The "with option changes" scan freezes the page for a few seconds. Reuse the worker with chunked fallback that the target search uses.
+- [ ] **A5: Debounce the storage write.** Identify and Settings rewrite the whole stored JSON (including the log) on every edit. Write after a short pause and on unload instead.
+
+### Styling
+- [ ] **A6: Re-assess and redo the CSS vertical rhythm.** Spacing was patched one screen at a time during the Identify, Settings, Run, Arm and Nudge passes, and rules now overlap (appended blocks at the end of `src/styles.css`, `.small`, `.card > p`, `.check`, `.btn` margins, inline `style={{ marginTop }}` in components, per-component margin overrides). Plan:
+  - List every vertical gap in use, then choose one scale (for example 4, 8, 12, 16, 24 px) and name it with CSS variables.
+  - Replace per-element margins with one rule set: a stack (`gap`) inside cards, forms and rows, and a single margin rule between a note and what follows.
+  - Remove the inline `marginTop` and `marginBottom` styles in the `.tsx` files and the stacked override blocks, folding them into the base rules.
+  - Check every tab in light and dark: Run (all five steps and the armed view), Calculator, Identify, Log, Timers, Settings.
+  - No logic changes. Tests stay green and a screenshot pass confirms the result.
