@@ -93,7 +93,7 @@ export function TargetStep(props: {
             ? <><span class="tag ok">good paths</span>
             <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes. Window {t.windowMinutes[0]}–{t.windowMinutes[1]} min.</span></>
             : <><span class="tag warn">no good path</span>
-            <span class="mute small">no reachable target reaches the minimum coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]} min. Name and gender are fixed, so only starter and clock are offered:</span></>}
+            <span class="mute small">no reachable target reaches the minimum encounter coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]} min. Name and gender are fixed, so only starter and clock are offered:</span></>}
         </div>
       ) : null}
 
@@ -101,7 +101,7 @@ export function TargetStep(props: {
       {alternatives ? (
         <div class="table-wrap alt-wrap" tabIndex={0} aria-label="Starter and clock options">
           <table class="fit-cols" data-testid="alternatives">
-            <thead><tr><th class="m">Best play time</th><th class="m c">Shiny seeds reached</th><th class="m c">Best coverage</th><th>Starter</th><th>Clock</th><th class="grow">Note</th><th /></tr></thead>
+            <thead><tr><th class="m">Best play time</th><th class="m c">Shiny seeds</th><th class="m c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th><th /></tr></thead>
             <tbody>
               {alternatives.map((o) => ({ o, current: o.starter === s.plan.starter && o.clock === s.plan.clock }))
                 .filter(({ o, current }) => o.coverage > 0 || current) // a combination with no nudge at all is no option
@@ -112,7 +112,7 @@ export function TargetStep(props: {
                   <td class="m c">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
                   <td class="m c">{o.coverage} / 8</td>
                   <td>{o.starter}</td><td>{o.clock}</td>
-                  <td class="grow">{o.meetsMinimum ? '' : 'below minimum coverage'}</td>
+                  <td class="grow">{o.meetsMinimum ? '' : 'below minimum encounter coverage'}</td>
                   <td>{current ? <span class="btn link spacer" aria-hidden="true">Use</span> : <button type="button" class="btn link" onClick={() => dispatch({ type: 'plan', patch: { starter: o.starter, clock: o.clock } })}>Use</button>}</td>
                 </tr>
                 );
@@ -127,7 +127,7 @@ export function TargetStep(props: {
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table class="fit-cols" data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m c" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m c">Coverage</th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
+              <thead><tr><th>Play time</th><th class="m c" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds</th><th class="m c">Coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny." /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);

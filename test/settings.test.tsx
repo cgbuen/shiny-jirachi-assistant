@@ -27,7 +27,7 @@ describe('Settings tab', () => {
     const s = panel('settings');
     expect((s.getByLabelText('FPS') as HTMLInputElement).value).toBe(String(DEFAULT_PLAN.fps));
     expect((s.getByLabelText('Extra delay (ms)') as HTMLInputElement).value).toBe('9726');
-    expect(s.getByLabelText('Minimum coverage (of 8)').textContent).toBe(String(DEFAULT_TECHNIQUE.minCoverage));
+    expect(s.getByLabelText('Minimum encounter coverage (of 8)').textContent).toBe(String(DEFAULT_TECHNIQUE.minCoverage));
     expect(s.queryByText('Baseline options')).toBeNull();
     expect(s.queryByText(/arrive in Task/)).toBeNull();
   });
@@ -75,7 +75,7 @@ describe('Settings tab', () => {
     goto('Settings');
     const s = panel('settings');
     // Minimum coverage 1 and the window 8 to 8: the planner is given exactly these.
-    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
+    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
     expect(store.dump().technique).toMatchObject({ minCoverage: 1, windowMinutes: [8, 8] });
@@ -103,7 +103,7 @@ describe('Settings tab', () => {
     goto('Settings');
     const s = panel('settings');
     // Raw clicks, no redraw in between (a script, autofill or very fast input can do this).
-    (s.getByLabelText('Decrease Minimum coverage (of 8)') as HTMLButtonElement).click();
+    (s.getByLabelText('Decrease Minimum encounter coverage (of 8)') as HTMLButtonElement).click();
     const from = s.getByLabelText('Window from (min)') as HTMLInputElement;
     from.value = '3';
     from.dispatchEvent(new Event('input', { bubbles: true }));
@@ -149,7 +149,7 @@ describe('Settings tab', () => {
     type(s, 'Extra delay (ms)', '1000');
     type(s, 'Run beeps', '3');
     type(s, 'Cue flash length (ms)', '300');
-    fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
+    fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     fireEvent.click(s.getByRole('button', { name: /Reset to defaults/ }));
     expect((store.dump().constants as { extraDelayMs: number }).extraDelayMs).toBe(1000); // not yet
     fireEvent.click(s.getByRole('button', { name: 'Yes, reset them' }));
@@ -183,7 +183,7 @@ describe('Settings reach the Run', () => {
     goto('Settings');
     const s = panel('settings');
     // 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2 s apart (a 10 s span).
-    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
+    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
     type(s, 'ID frame adjustment', '-86');

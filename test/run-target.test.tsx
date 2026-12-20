@@ -76,7 +76,7 @@ describe('Target step', () => {
   it('lists the shiny seeds each target reaches next to the play time', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
-    expect(document.querySelector('[data-testid=targets] thead')!.textContent).toContain('Shiny seeds reached');
+    expect(document.querySelector('[data-testid=targets] thead')!.textContent).toContain('Shiny seeds');
     for (const tr of targets()) expect(cell(tr, 1)).toMatch(/^[0-9A-F]{4}(, [0-9A-F]{4})*$/);
     const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
     for (const tr of targets()) for (const sd of cell(tr, 1).split(', ')) expect(shiny).toContain(sd);
@@ -131,8 +131,16 @@ describe('Target step', () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
     const tips = [...document.querySelectorAll('[data-testid=targets] thead .info')].map((e) => e.getAttribute('aria-label'));
-    expect(tips).toHaveLength(1);
-    for (const tip of tips) expect(tip).toContain('bias');
+    expect(tips).toHaveLength(2); // Coverage and Time until cue
+    expect(tips.filter((t) => t!.includes('bias'))).toHaveLength(1);
+  });
+
+  it('explains Coverage in both tables', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
+    await waitTargets();
+    const tip = (id: string, head: string) => [...document.querySelectorAll(`[data-testid=${id}] thead th`)]
+      .find((th) => th.textContent!.startsWith(head))?.querySelector('.info')?.getAttribute('aria-label') ?? '';
+    expect(tip('targets', 'Coverage')).toContain('8 encounter outcomes');
   });
 });
 
@@ -179,7 +187,7 @@ describe('no good path', () => {
     expect(current[0]!.classList.contains('sel')).toBe(true);
     expect(within(current[0] as HTMLElement).queryByRole('button')).toBeNull();
     expect(current[0]!.querySelector('button')).toBeNull(); // nothing to press on the current row
-    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.textContent).slice(0, 6)).toEqual(['Best play time', 'Shiny seeds reached', 'Best coverage', 'Starter', 'Clock', 'Note']);
+    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 6)).toEqual(['Best play time', 'Shiny seeds', 'Best coverage', 'Starter', 'Clock', 'Note']);
     for (const phrase of ['(no change)', '(nudge)', 'mash A', 'hard to set exactly']) expect(document.querySelector('[data-testid=alternatives]')!.textContent).not.toContain(phrase);
     const torchic = alts.find((tr) => cell(tr, 3) === 'Torchic' && cell(tr, 4) === 'XX:00')!;
     fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
