@@ -107,6 +107,18 @@ describe('target finder UI', () => {
     expect(screen.getByLabelText(/^Checksum F500/)).toBeTruthy();
   }, 30_000);
 
+  it('a match can be picked with the keyboard', async () => {
+    const { container } = render(<Calculator store={seeded({ fromMinutes: 5, toMinutes: 8, tune: true })} runner={chunkedRunner} />);
+    await search(container);
+    const row = screen.getByLabelText('Matches').querySelectorAll('tbody tr')[4]! as HTMLElement;
+    expect(row.tabIndex).toBe(0);
+    fireEvent.keyDown(row, { key: 'a' });
+    expect(screen.queryByText(/Use this target/)).toBeNull();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.click(screen.getByText(/Use this target/));
+    expect((screen.getByLabelText('Seconds') as HTMLInputElement).value).toBe('2');
+  }, 30_000);
+
   it('cancels a running search and returns to idle', async () => {
     const { container } = render(<Calculator store={seeded({ fromMinutes: 0, toMinutes: 59, tune: true })} runner={chunkedRunner} />);
     fireEvent.click(screen.getByText('Find targets'));

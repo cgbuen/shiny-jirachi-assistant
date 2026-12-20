@@ -168,7 +168,7 @@ export function Identify(props: {
                 <NumberField label="Show stats at level" id="id-preview" narrow value={s.previewLevel} min={1} max={100} onChange={(previewLevel) => set({ previewLevel })} />
                 <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} />
               </div>
-              <div class="table-wrap">
+              <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
                 <table data-testid="candidates">
                   <thead>
                     <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th class="m">IVs</th><th class="m">At level {s.previewLevel}</th><th>Play time for this character</th></tr>

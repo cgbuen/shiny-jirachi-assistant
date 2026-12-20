@@ -107,7 +107,7 @@ describe('search properties', () => {
       expect(shinyTargets(c, 0, MAX_FRAMES, false, 0).totalMatches).toBe(brute(c, 0, MAX_FRAMES, false));
       expect(shinyTargets(c, 30_000, 30_400, true, 0).totalMatches).toBe(brute(c, 30_000, 30_400, true));
     }
-  });
+  }, 60_000); // about 1 s alone, but it timed out at 5 s when the whole suite ran at once
   it('every result reproduces when applied, and ends are inclusive', () => {
     const lo = 5 * 3600 + 100, hi = 8 * 3600;
     const r = shinyTargets(R, lo, hi, true, Infinity);

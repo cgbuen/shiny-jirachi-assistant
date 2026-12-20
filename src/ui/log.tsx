@@ -96,7 +96,7 @@ export function Log(props: { log: AttemptLog }) {
         </div>
         {message ? <p class={message.ok ? 'mute' : 'notice'} role="status" data-testid="log-message">{message.text}</p> : null}
         {sorted.length === 0 ? <p class="mute" data-testid="empty">No attempts yet. Finish a Run, or use "Add to log" on the Identify tab.</p> : (
-          <div class="table-wrap">
+          <div class="table-wrap" tabIndex={0} role="region" aria-label="Attempts">
             <table data-testid="log-table">
               <thead><tr><th>When</th><th>Character</th><th>Target</th><th class="m">Frame / Offset</th><th>Result</th><th>Identified</th><th /></tr></thead>
               <tbody>

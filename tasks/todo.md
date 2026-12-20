@@ -371,7 +371,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 
 ## Phase 5: Hardening and sign-off
 
-### [ ] Task 21: Hardening
+### [x] Task 21: Hardening
 **Description:** Run the mutation list from the spec on the core, keyboard and accessibility pass, bundle-size and zero-network checks, and write the device checklist document.
 **Acceptance criteria:**
 - [ ] Each listed mutation fails at least one test (equivalent mutants noted); results recorded in `tasks/mutation.md`.
@@ -383,6 +383,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Dependencies:** Tasks 15, 20
 **Files likely touched:** `tasks/mutation.md`, `tasks/device-checklist.md`, small fixes across `src/ui/*`
 **Scope:** M
+**Result:** `tasks/mutation.md` (38 core mutations: 2 equivalent, 4 survived the first run and got tests, the rest were caught), `tasks/device-checklist.md` (the owner's measurements, none done yet). Keyboard: every control is reachable and named (checked in all six tabs in a browser); two gaps fixed, the Run target list and the Calculator match list could only be picked with a mouse (rows now take Enter and Space), and the scrolling tables in Identify, Log and the seed list were not focusable. Both are covered by tests. Light and dark themes checked in a browser, and one colour fixed (the light green was 4.25:1 on white, now 5.5:1; the rest are at least 4.9:1). `dist/index.html` is 156 KB (limit 500 KB), the page makes one request (itself) from `file://`, and the only `fetch` in the bundle is the unused module-preload helper. One flaky test found and fixed: the brute-force check in `shiny.test.ts` timed out at 5 s under a full parallel run (now 60 s). 480 tests. **Not done:** the capture-card cue measurement and the owner's practice presses (they are on the device checklist), and arrow-key movement within the tab bar (the tabs are all reachable with Tab).
 
 ### [ ] Task 22: Final verification and README
 **Description:** Walk every success criterion in the spec, mark each met, unmet or unverified; write a short README with build, open and usage instructions and the known limits.

@@ -5,7 +5,7 @@ import { minutesToFrames, type ShinyTarget } from '../core/shiny';
 import type { FinderInputs } from '../state/calculator';
 import { LIST_LIMIT, type Runner, type SearchResult } from '../worker/protocol';
 import { copyText } from './clipboard';
-import { Card, Check, NumberField } from './controls';
+import { Card, Check, NumberField, pickable } from './controls';
 
 type Phase =
   | { kind: 'idle' }
@@ -94,7 +94,7 @@ export function TargetFinder(props: {
                 <thead><tr><th>Play time</th><th>Option changes</th><th class="m">Seed</th></tr></thead>
                 <tbody>
                   {result.targets.map((t, i) => (
-                    <tr key={rowKey(t, i)} class={selected === i ? 'sel' : ''} aria-selected={selected === i} onClick={() => { setSelected(i); setNote(''); }}>
+                    <tr key={rowKey(t, i)} class={selected === i ? 'sel' : ''} aria-selected={selected === i} {...pickable(() => { setSelected(i); setNote(''); })}>
                       <td class="m">{formatPlayTime(t.frames)}</td><td>{changeText(t)}</td><td class="m">{hex4(t.seed)}</td>
                     </tr>
                   ))}

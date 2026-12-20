@@ -68,6 +68,23 @@ describe('Target step', () => {
     expect(offsetMs(playTimeFrames(8, 2, 27), DEFAULT_PLAN)).toBe(494_042);
   });
 
+  it('a target can be picked with the keyboard: rows are focusable and Enter or Space selects', async () => {
+    await toTarget(R_ONLY);
+    await waitTargets();
+    const rows = targets();
+    expect(rows.every((tr) => tr.tabIndex === 0)).toBe(true);
+    const row = rows.find((tr) => cell(tr, 0) === '08m 02s 27F')!;
+    fireEvent.keyDown(row, { key: 'Tab' });
+    expect(row.getAttribute('aria-selected')).not.toBe('true');
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(targets().find((tr) => cell(tr, 0) === '08m 02s 27F')!.getAttribute('aria-selected')).toBe('true');
+    const other = targets().find((tr) => cell(tr, 0) !== '08m 02s 27F')!;
+    fireEvent.keyDown(other, { key: ' ' });
+    expect(targets().find((tr) => cell(tr, 0) === cell(other, 0))!.getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(run().getByText('Use this target'));
+    expect(mode('arm')).toBe('active');
+  });
+
   it('greys targets closer than the cue span plus 3 s, with the reason, and will not pick them', async () => {
     await toTarget(tech({ windowMinutes: [5, 6], minCoverage: 1 }));
     await waitTargets();

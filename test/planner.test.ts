@@ -209,3 +209,34 @@ describe('timing', () => {
     console.log(`planTargets 5-15 min: ${Math.round(ms)} ms, ${ranked.length} targets at coverage >= ${T.minCoverage}`);
   });
 });
+
+describe('the last play frame', () => {
+  it('includes MAX_FRAMES itself when the range reaches past it', () => {
+    // TID 231 has a one-change nudge at exactly 59:59:59 for "none seen" (found by scanning TIDs).
+    const c = { ...R, tid: 231 };
+    const hits = finish(bestNudges(c, none, T, MAX_FRAMES - 10, MAX_FRAMES + 1000));
+    expect(bestNudgeAt(c, none, T, MAX_FRAMES)).not.toBeNull();
+    expect(hits.has(MAX_FRAMES)).toBe(true);
+    expect(Math.max(...hits.keys())).toBe(MAX_FRAMES);
+  });
+});
+
+describe('range ends', () => {
+  it('includes play time 0 itself when the range starts below it', () => {
+    // TID 2506 / SID 7518 has a shiny save at 00m 00s 00F with one change (Frame type to 16), found by scanning.
+    const c = { ...R, tid: 2506, sid: 7518 };
+    expect(bestNudgeAt(c, none, T, 0)).not.toBeNull();
+    const hits = finish(bestNudges(c, none, T, -5, 10));
+    expect(hits.has(0)).toBe(true);
+    expect(Math.min(...hits.keys())).toBe(0);
+  });
+
+  it('nearestNudgeTime reaches exactly maxDistance frames, and no further', () => {
+    for (const p of [7 * 3600, 6 * 3600 + 1234, 9 * 3600 + 77]) {
+      const found = nearestNudgeTime(R, none, T, p, 0)!;
+      const d = Math.abs(found.frames - p);
+      expect(nearestNudgeTime(R, none, T, p, 0, T.nudgeLimit, d)?.frames).toBe(found.frames);
+      if (d > 0) expect(nearestNudgeTime(R, none, T, p, 0, T.nudgeLimit, d - 1)).toBeNull();
+    }
+  });
+});

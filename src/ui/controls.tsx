@@ -65,6 +65,13 @@ export function Stepper(props: { label: string; value: number; min: number; max:
   );
 }
 
+/** Props that make a table row act as a button for the keyboard: focusable, Enter or Space picks it. */
+export const pickable = (pick: () => void) => ({
+  tabIndex: 0,
+  onClick: pick,
+  onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } },
+});
+
 export function Check(props: { label: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; note?: string }) {
   return (
     <label class="check">

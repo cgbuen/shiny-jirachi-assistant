@@ -6,6 +6,7 @@ import { OUTCOMES, bestNudgeAt, rankTargets, type Technique } from '../core/plan
 import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, targetForPlay, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
+import { pickable } from './controls';
 import { formatStopwatch } from './stopwatch';
 
 const CLOCK_LABEL: Record<Clock, string> = { 'XX:00': 'XX:00 (no change)', 'XX:01-59': 'XX:01-59 (nudge)', '00:00': '00:00' };
@@ -133,7 +134,7 @@ export function TargetStep(props: {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
                   return (
                     <tr key={row.frames} class={[reachable ? '' : 'grey', selected === row.frames ? 'sel' : ''].join(' ').trim()}
-                      onClick={() => setPicked(row.frames)} aria-selected={selected === row.frames}>
+                      {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
                       <td class="m">{formatPlayTime(row.frames)}</td><td class="m">{row.coverage} / 8</td><td class="m">{row.worst}</td>
                       <td class="m">{formatStopwatch(target)}</td><td class="m">{secs(r.leadMs)}</td>
                       <td>{reachable ? <span class="tag ok">reachable</span> : <><span class="tag bad">too close</span> needs {secs(r.neededMs)} (span {secs(span)} + {secs(RUN_MARGIN_MS)})</>}</td>

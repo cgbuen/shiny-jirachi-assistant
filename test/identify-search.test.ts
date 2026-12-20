@@ -40,6 +40,8 @@ describe('stat formulas', () => {
     expect(validateObservation(LV5)).toBeNull();
     expect(validateObservation({ ...LV5, level: 0 })).toMatch(/Level/);
     expect(validateObservation({ ...LV5, level: 5.5 })).toMatch(/Level/);
+    expect(validateObservation({ ...LV5, level: 100 })).toBeNull();
+    expect(validateObservation({ ...LV5, level: 101 })).toMatch(/Level/);
     expect(validateObservation({ ...LV5, stats: [26, 15, 13, 17, 15, 0] })).toMatch(/stat/);
     expect(validateObservation({ ...LV5, evs: [255, 255, 1, 0, 0, 0] })).toMatch(/510/);
     expect(validateObservation({ ...LV5, evs: [256, 0, 0, 0, 0, 0] })).toMatch(/EV/);

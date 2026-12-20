@@ -1,6 +1,6 @@
 :root {
   --bg: #f6f6f4; --panel: #fff; --ink: #1c1c1e; --mute: #6b6b70; --line: #d4d4d8;
-  --accent: #2f6fed; --accent-ink: #fff; --ok: #2e8b57; --warn: #b45309; --hi: #eaf1ff; --grey: #ececee;
+  --accent: #2f6fed; --accent-ink: #fff; --ok: #24774a; --warn: #b45309; --hi: #eaf1ff; --grey: #ececee;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;

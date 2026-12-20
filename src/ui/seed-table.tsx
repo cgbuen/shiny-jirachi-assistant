@@ -8,7 +8,7 @@ export function SeedTable() {
   return (
     <Card title="The nine shiny seeds">
       <p class="mute small">Every search and plan in the app aims at these. The Jirachi's seed is the save's block-0 checksum.</p>
-      <div class="table-wrap short">
+      <div class="table-wrap short" tabIndex={0} role="region" aria-label="Shiny seeds">
         <table>
           <thead>
             <tr><th class="m">Seed</th><th>Nature</th><th class="m">IVs HP/Atk/Def/SpA/SpD/Spe</th><th>Berry</th></tr>
