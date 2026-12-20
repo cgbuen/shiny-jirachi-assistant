@@ -48,6 +48,8 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const blocked = identityLocked(run)
     ? 'Name and gender are locked in the Run: the TID exists.'
     : choicesLocked(run) ? 'The Run is armed.' : null;
+  // Once the stopwatch is running the console is running too, so the Run is the only tab until Start over or Arm and Abort.
+  const locked = run.startedAt !== null;
   return (
     <div class="app">
       <header class="titlebar">
@@ -58,8 +60,8 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       </header>
       <div class="tabs" role="tablist" aria-label="Sections">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} class={[t.id === tab ? 'tab on' : 'tab', run.armed && t.id !== 'run' ? 'dim' : ''].join(' ').trim()}
-            disabled={run.armed && t.id !== 'run'} aria-selected={t.id === tab} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} class={[t.id === tab ? 'tab on' : 'tab', locked && t.id !== 'run' ? 'dim' : ''].join(' ').trim()}
+            disabled={locked && t.id !== 'run'} aria-selected={t.id === tab} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
         ))}

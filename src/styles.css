@@ -86,7 +86,7 @@ tr.sel td { background: var(--accent); color: var(--accent-ink); }
 .checksum .tag { margin-left: 14px; font-size: 14px; }
 .table-wrap.short { max-height: 340px; }
 .finder-status progress { width: 100%; height: 8px; }
-.card p + .btn { margin-top: 10px; }
+.card p + .btn { margin-top: 0; }
 
 .big-numbers { gap: 36px; margin: 6px 0 10px; }
 .big-numbers .btn { padding: 3px 12px; font-size: 12px; margin: 0; }
@@ -157,7 +157,7 @@ select.input { appearance: none; -webkit-appearance: none; width: auto; min-widt
 .row > .check { align-self: flex-end; padding: 7px 0; margin: 0 16px 10px 0; }
 .check + .btn, .check ~ .btn, p + .check, .field + .check { margin-top: 10px; }
 .check + .check { margin-top: 0; }
-.card p + p, .card p + .small { margin-top: 10px; }
+.card p + .small { margin-top: 10px; }
 p.hint { margin: 0 0 12px; }
 .field > .seg { align-self: flex-start; }
 
@@ -179,3 +179,27 @@ fieldset.field { border: 0; padding: 0; min-inline-size: 0; }
 .actions { margin-top: 12px; }
 .field > .stepper { align-self: flex-start; }
 .field > legend { display: block; line-height: 1.45; margin: 0 0 3px; float: none; }
+
+/* Vertical rhythm inside cards */
+.card > p:not(.small) { margin: 0 0 12px; }
+.card > p:has(+ .check) { margin-bottom: 2px; }
+.card > .check { display: flex; width: fit-content; margin: 0 0 14px; }
+/* Arm step */
+.row.adjust { margin-bottom: 16px; }
+.row.arm-actions { align-items: center; gap: 14px; margin-bottom: 14px; }
+.btn.big { font-size: 16px; padding: 8px 24px; margin: 0; }
+.row.arm-actions .btn { margin: 0; }
+.steps .btn.link { margin-top: 4px; }
+
+/* Nudge and target detail */
+.card > h3 { margin: 0 0 8px; }
+.seen-row { gap: 4px 12px; margin: 0; }
+.seen-note { margin: 2px 0 14px; }
+.status-tag { margin-bottom: 12px; }
+.card > h3 + p.small { margin: 0 0 10px; }
+.table-actions { margin-top: 16px; align-items: center; }
+.table-actions .btn { margin: 0; }
+.run-bar { margin-bottom: 8px; }
+.run-bar p { margin: 0; }
+.start-over { align-items: center; gap: 10px; }
+.start-over .btn, .run-bar > .btn { margin: 0; }

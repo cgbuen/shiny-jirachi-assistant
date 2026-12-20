@@ -206,14 +206,26 @@ describe('Arm and the armed view', () => {
     expect(stepEl('arm').textContent).toContain('Too close to arm: 1.0 s short of the 5.0 s needed');
   });
 
-  it('Abort returns to the Target step with the stopwatch and TID kept, tabs enabled again', async () => {
+  it('Abort returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {
     await toArm();
     fireEvent.click(run().getByRole('button', { name: 'Arm' }));
     fireEvent.click(screen.getByText('Abort'));
     expect(document.querySelector('[data-testid=armed]')).toBeNull();
     expect(mode('target')).toBe('active');
     expect(stepEl('tid').textContent).toContain('TID 17070 · SID 2128 · frame 4500');
+    expect((screen.getByRole('tab', { name: 'Timers' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
     expect((screen.getByRole('tab', { name: 'Timers' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('locks the other tabs as soon as the stopwatch starts, not only when armed', async () => {
+    await toArm();
+    expect(document.querySelector('[data-testid=armed]')).toBeNull();
+    for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) {
+      expect((screen.getByRole('tab', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((screen.getByRole('tab', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('changing the starter after picking a target clears it, until armed', async () => {

@@ -48,17 +48,17 @@ export function NudgePanel(props: {
   const elapsed = s.startedAt === null ? 0 : performance.now() - s.startedAt;
   return (
     <div class={`card nudge ${nudge === null ? 'bad' : ''}`} data-testid="nudge-panel">
-      <h3 style={{ marginTop: 0 }}>Nudge <span class="mute small">enter the wild encounters you actually met, after the rival battle</span></h3>
-      <div class="row" style={{ marginBottom: 8 }}>
+      <h3>Nudge <span class="mute small">enter the wild encounters you actually met, after the rival battle</span></h3>
+      <div class="row seen-row">
         <Check label="Zigzagoon" checked={s.seen.zigzagoon} onChange={(v) => dispatch({ type: 'seen', patch: { zigzagoon: v } })} />
         <Check label="Wurmple" checked={s.seen.wurmple} onChange={(v) => dispatch({ type: 'seen', patch: { wurmple: v } })} />
         <Check label="Wingull" checked={s.seen.wingull} onChange={(v) => dispatch({ type: 'seen', patch: { wingull: v } })} />
-        <span class="mute small">Poochyena and the rival's starter are always seen, so they are not listed.</span>
       </div>
+      <p class="mute small seen-note">Poochyena and the rival's starter are always seen, so they are not listed.</p>
 
       {nudge ? (
         <>
-          <span class="tag ok" data-testid="nudge-status">nudge exists at {formatPlayTime(P)} · {nudge.count} {nudge.count === 1 ? 'change' : 'changes'}</span>
+          <span class="tag ok status-tag" data-testid="nudge-status">nudge exists at {formatPlayTime(P)} · {nudge.count} {nudge.count === 1 ? 'change' : 'changes'}</span>
           {items.length === 0 ? <p>No option changes needed: the baseline already lands on a shiny seed.</p> : (
             <table>
               <thead><tr><th>Set in the game's options</th><th class="m">From</th><th class="m">To</th><th>Done</th></tr></thead>
@@ -76,7 +76,7 @@ export function NudgePanel(props: {
         </>
       ) : (
         <>
-          <span class="tag warn" data-testid="nudge-status">no nudge at {formatPlayTime(P)} for these encounters</span>
+          <span class="tag warn status-tag" data-testid="nudge-status">no nudge at {formatPlayTime(P)} for these encounters</span>
           {near ? (
             <>
               <table>

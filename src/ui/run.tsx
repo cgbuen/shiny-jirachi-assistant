@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { formatPlayTime } from '../core/checksum';
 import type { Attempt } from '../core/attemptlog';
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
@@ -58,10 +59,7 @@ export function Run(props: {
 
   return (
     <div class="steps">
-      <div class="row run-bar">
-        <p class="mute small" style={{ margin: 0 }}>A reload starts a new attempt: the plan is kept, the stopwatch and TID are not.</p>
-        <button type="button" class="btn" onClick={() => dispatch({ type: 'reset' })}>Start over</button>
-      </div>
+      <RunBar state={s} dispatch={dispatch} />
 
       {/* Plan stays visible at every stage: a summary row once confirmed, openable for starter and clock. */}
       <Step n={1} title="Plan" mode={s.step === 'plan' || s.editingPlan ? 'active' : 'done'} summary={planSummary}
@@ -92,6 +90,28 @@ export function Run(props: {
       <Step n={5} title="Arm" mode={mode('arm')} summary={s.step === 'arm' ? `elapsed ${formatStopwatch(elapsed)}` : undefined}>
         <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
+    </div>
+  );
+}
+
+/** The note about reloads and the way out of an attempt. Starting over discards a running stopwatch, so it asks first. */
+function RunBar(props: { state: RunState; dispatch: (a: RunAction) => void }) {
+  const { state: s, dispatch } = props;
+  const [asking, setAsking] = useState(false);
+  const fresh = s.startedAt === null && s.id === null && s.step === 'plan';
+  const reset = () => { setAsking(false); dispatch({ type: 'reset' }); };
+  return (
+    <div class="row run-bar">
+      <p class="mute small">A reload starts a new attempt: the plan is kept, the stopwatch and TID are not.</p>
+      {fresh ? null : asking ? (
+        <span class="row start-over">
+          <span class="mute small">Discard the stopwatch and TID?</span>
+          <button type="button" class="btn danger" onClick={reset}>Yes, start over</button>
+          <button type="button" class="btn" onClick={() => setAsking(false)}>Keep going</button>
+        </span>
+      ) : (
+        <button type="button" class="btn danger" onClick={() => (s.startedAt === null ? reset() : setAsking(true))}><span aria-hidden="true">↺</span> Start over</button>
+      )}
     </div>
   );
 }

@@ -34,7 +34,7 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
         <button type="button" class="btn" aria-label="Plus one frame" disabled={s.adjust >= MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: 1 })}>+</button>
         <button type="button" class="btn" disabled={s.adjust === 0} onClick={() => dispatch({ type: 'resetAdjust' })}>Reset</button>
       </div>
-      <div class="row" style={{ marginTop: 10, alignItems: 'center' }}>
+      <div class="row arm-actions">
         <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Arm</button>
         <span class="mute small">Cues: {beeps} flashes, {interval} ms apart, the last one at the target. Nothing arms by itself. Arm early: the Nudge happens while the timer runs.</span>
       </div>

@@ -52,6 +52,11 @@ describe('Plan step', () => {
     expect(plan.textContent).not.toMatch(/Frame type|Text speed/);
   });
 
+  it('shows no Start over button on a fresh attempt', () => {
+    render(<App store={memoryStore()} />);
+    expect(run().queryByText('Start over')).toBeNull();
+  });
+
   it('labels the clocks XX:00 (no change), XX:01-59 (nudge), 00:00 in that order', () => {
     render(<App store={memoryStore()} />);
     const labels = [...stepEl('plan').querySelectorAll('.seg')].find((e) => e.textContent?.includes('XX:00'))!.textContent;
@@ -229,6 +234,12 @@ describe('TID step', () => {
     setInput(TID_LABEL, '17070');
     fireEvent.click(run().getByText(/Use frame/));
     fireEvent.click(run().getByText('Start over'));
+    expect(mode('tid')).not.toBe('locked'); // asks first: nothing is discarded yet
+    expect(run().getByText('Discard the stopwatch and TID?')).toBeTruthy();
+    fireEvent.click(run().getByText('Keep going'));
+    expect(run().queryByText('Discard the stopwatch and TID?')).toBeNull();
+    fireEvent.click(run().getByText('Start over'));
+    fireEvent.click(run().getByText('Yes, start over'));
     expect(mode('plan')).toBe('active');
     expect(stepEl('plan').querySelector('.keypad')).toBeTruthy();
     expect(['start', 'tid', 'target'].map(mode)).toEqual(['locked', 'locked', 'locked']);

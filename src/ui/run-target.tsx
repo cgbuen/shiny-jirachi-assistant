@@ -148,7 +148,7 @@ export function TargetStep(props: {
 
       {selected !== null && nudges ? (
         <div class="card" style={{ marginTop: 12 }} data-testid="detail">
-          <h3 style={{ marginTop: 0 }}>Selected {formatPlayTime(selected)}: what you would set for each outcome
+          <h3>Selected {formatPlayTime(selected)}: what you would set for each outcome
             <span class="mute small"> · covers {coverage} of 8, worst {worst}</span></h3>
           <p class="mute small">Baseline: {t.baseline.textSpeed} · {t.baseline.battleScene} · {t.baseline.battleStyle} · {t.baseline.sound} · {t.baseline.buttonMode} · frame {t.baseline.frameType}</p>
           <table>
@@ -160,7 +160,7 @@ export function TargetStep(props: {
               })}
             </tbody>
           </table>
-          <div class="row" style={{ marginTop: 10, alignItems: 'center' }}>
+          <div class="row table-actions">
             <button type="button" class="btn" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
             <button type="button" class="btn primary" disabled={!reach?.ok} onClick={() => dispatch({ type: 'pickTarget', frames: selected })}>Use this target</button>
             {reach && !reach.ok ? <span class="mute small">Too close: {secs(reach.shortByMs)} short of the {secs(reach.neededMs)} needed.</span> : null}
