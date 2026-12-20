@@ -339,16 +339,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `ui/identify.tsx`, `state/identify.ts`, `ui/use-last-aim.ts`. Up to two observations (level, nature or Not sure, six stats, six EVs), berry filter labelled "rule unverified" (counts always show Salac and Ganlon, the list is filtered), aimed seed (typed hex, else the last armed target, shown with its play time), near window, supported / not supported status with the luck percentage, a candidates table (seed, nature, berry, shiny, IVs, stat line at a chosen preview level, play times for the Run's character, "needs the TID" before the TID is known, optional all-options search), Copy, and a disabled Add to log until Task 20. The last armed target is the nudge's seed for the encounters ticked and frames moved in the armed view, saved under `lastAim`. 16 new identify tests and 1 settings test (427 total). 18 mutations, 17 caught, 1 equivalent (skipping a scan that is never shown). **A real bug found in the browser:** edits made back to back before a redraw overwrote each other in the observation fields (stale closure). Fixed there and in the same pattern in Settings (technique baseline, nudge permissions, window), each with a test. Real browser from `file://`: level 5 Mild stats gave 54 · Salac 31 · Ganlon 23, aiming at 2354 gave supported with a 3.4% luck chance, no console messages.
 
-### [ ] Task 19: Core: attempt log and model status
+### [x] Task 19: Core: attempt log and model status
 **Description:** Attempt record type, validation, JSON export/import, banner state derivation.
 **Acceptance criteria:**
-- [ ] Round trip (serialize, parse) is lossless; invalid files are rejected with a message and never overwrite existing data.
-- [ ] Banner: Unconfirmed (none), Supported (at least one near-target match), Confirmed (a shiny result aimed at a shiny seed).
+- [x] Round trip (serialize, parse) is lossless; invalid files are rejected with a message and never overwrite existing data.
+- [x] Banner: Unconfirmed (none), Supported (at least one near-target match), Confirmed (a shiny result aimed at a shiny seed).
 **Verification:**
-- [ ] `npm test -- attemptlog`
+- [x] `npm test -- attemptlog`
 **Dependencies:** Task 3
 **Files likely touched:** `src/core/attemptlog.ts`, `test/attemptlog.test.ts`
 **Scope:** S
+**Result:** `attemptlog.ts` (core only, no storage): the `Attempt` record (character, constants and cue snapshots, idFrame, aim, outcome with shiny yes/no/not yet, optional identification), `validateAttempt` (strict, returns a clean copy), `serializeLog` and `parseLog` (versioned file, one bad entry or a repeated id rejects the whole file with the entry number), `mergeLog` (existing entries win, importing twice changes nothing), `readStoredLog` (bad entries are set aside in `unusable`, never dropped), `modelStatus` and `MODEL_TEXT`, `newAttemptId`. Confirmed needs a shiny outcome on an attempt whose aim is one of the nine shiny seeds and beats Supported. Supported needs an identification with a candidate inside the window. 18 tests (445 total). 17 mutations, all caught after 2 boundary tests (frame type 0, id length 64 and 65).
 
 ### [ ] Task 20: Log tab and hooks
 **Description:** Log list with edit and delete, export and import, banner; "Done" on the Run screen and "Add to log" on Identify create prefilled entries.
