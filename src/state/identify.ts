@@ -1,6 +1,7 @@
 import type { Berry } from '../core/jirachi';
 import { NATURES, natureIndex } from '../core/natures';
 import { DEFAULT_WINDOW, NO_EVS, type Observation, type Six } from '../core/identify';
+import type { IdRow } from '../core/gen3';
 import { clampInt } from '../core/u32';
 
 // The Identify tab's inputs (SPEC 5.10) and the aimed seed remembered from the last armed Run.
@@ -78,6 +79,14 @@ export function parseLastAim(raw: unknown): LastAim | null {
   if (typeof seed !== 'number' || typeof frames !== 'number' || !Number.isInteger(seed) || !Number.isInteger(frames)) return null;
   if (seed < 0 || seed > 0xffff || frames < 0) return null;
   return { seed, frames };
+}
+
+/** The ids of the last Run that read a TID, kept after the Run ends so Identify and the Calculator can still use them. */
+export function parseLastIds(raw: unknown): IdRow | null {
+  if (!isRecord(raw)) return null;
+  const { frame, tid, sid } = raw;
+  const int = (v: unknown, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= hi;
+  return int(frame, 16_776_959) && int(tid, 65535) && int(sid, 65535) ? { frame, tid, sid } : null;
 }
 
 /** What the form means: observations that were entered (some stat > 0), turned into core observations. */

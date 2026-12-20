@@ -12,6 +12,7 @@ import { useAttemptLog } from './ui/use-log';
 import { modelStatus, MODEL_TEXT } from './core/attemptlog';
 import { attachIdentification, standaloneAttempt } from './state/log';
 import { useLastAim } from './ui/use-last-aim';
+import { useLastIds } from './ui/use-last-ids';
 import { Settings } from './ui/settings';
 import { runCueSettings } from './state/settings';
 import { prefersReducedMotion } from './cues/render';
@@ -40,6 +41,9 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const settings = useSettings(store);
   const technique = props.technique ?? settings.technique;
   const lastAim = useLastAim(store, run, technique);
+  // The live Run's ids when it has them, otherwise those of the last Run (kept after Start over and after a finished Run).
+  const lastIds = useLastIds(store, run);
+  const ids = run.id ?? lastIds;
   const log = useAttemptLog(store);
   const status = modelStatus(log.attempts);
   const context = () => ({ plan: settings.plan, cue: cue[0], runCues: settings.runCues, now: Date.now() });
@@ -56,10 +60,10 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     run: () => <Run state={run} dispatch={dispatch} onLog={log.add} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
       {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />,
     calculator: () => <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
-      character: runCharacter(run), idFrame: run.id?.frame ?? null, useBlocked: blocked,
+      character: { ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0 }, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} hasIds={run.id !== null} character={{ ...runCharacter(run), ...technique.baseline }}
+    identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={{ ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0, ...technique.baseline }}
       onAddLog={(found, aim) => {
         const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, technique, context()));
         log.replaceAll(r.attempts);
