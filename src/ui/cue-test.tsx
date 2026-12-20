@@ -2,13 +2,11 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { cueSpan, cuesFor } from '../core/scheduler';
 import { CueRunner, prefersReducedMotion, type CueRun } from '../cues/render';
 import {
-  FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, parseCueSettings, type CueSettings,
+  FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings,
 } from '../cues/gating';
 import type { Fired } from '../cues/raf-engine';
-import { browserStore, readAll, writeSection, type KeyValueStore } from '../state/persist';
 import { Card, Check, NumberField } from './controls';
 
-const SECTION = 'cues';
 const LEAD_MS = 6000;
 
 const fmt = (n: number) => n.toFixed(1);
@@ -17,10 +15,9 @@ const fmt = (n: number) => n.toFixed(1);
  * A short test run of the visual cue: flash and sweep bar for one group of beeps, then the observed timing
  * error of each cue (frame time minus target time). The same settings drive the Run screen.
  */
-export function CueTest(props: { store?: KeyValueStore | undefined; reducedMotion?: boolean }) {
-  const store = props.store ?? browserStore();
+export function CueTest(props: { settings: CueSettings; onSettings: (patch: Partial<CueSettings>) => void; reducedMotion?: boolean }) {
+  const { settings } = props;
   const reduced = props.reducedMotion ?? prefersReducedMotion();
-  const [settings, setSettings] = useState<CueSettings>(() => parseCueSettings(readAll(store).data[SECTION]));
   const [interval, setInterval_] = useState(500);
   const [beeps, setBeeps] = useState(5);
   const [confirmed, setConfirmed] = useState(false);
@@ -29,14 +26,12 @@ export function CueTest(props: { store?: KeyValueStore | undefined; reducedMotio
   const [periodMs, setPeriodMs] = useState<number | null>(null);
   const [base, setBase] = useState(0);
 
-  useEffect(() => { writeSection(store, SECTION, settings); }, [settings, store]);
-
   const span = cueSpan(interval, beeps);
   const finalAt = Math.max(LEAD_MS, span + 2000);
   const needConfirm = needsConfirmation(interval, beeps, settings, reduced);
   const canStart = !run && (!needConfirm || confirmed);
   const flashing = flashEnabled(settings, reduced);
-  const update = (p: Partial<CueSettings>) => setSettings((s) => ({ ...s, ...p }));
+  const update = props.onSettings;
 
   // The run ends a second after its final cue.
   useEffect(() => {
@@ -64,8 +59,8 @@ export function CueTest(props: { store?: KeyValueStore | undefined; reducedMotio
     <Card title="Cue test">
       <p class="mute">Runs one group of cues {finalAt / 1000} s after you press Start, so you can see the panel flash and the sweep bar and read the timing the page achieved on this display. Keep this window in front.</p>
       <div class="row">
-        <NumberField label="Interval (ms)" value={interval} min={1} max={60_000} onChange={setInterval_} id="cue-interval" />
-        <NumberField label="Beeps" value={beeps} min={1} max={20} onChange={setBeeps} id="cue-beeps" />
+        <NumberField label="Test interval (ms)" value={interval} min={1} max={60_000} onChange={setInterval_} id="cue-interval" />
+        <NumberField label="Test beeps" value={beeps} min={1} max={20} onChange={setBeeps} id="cue-beeps" />
         <NumberField label="Flash length (ms)" value={settings.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => update({ flashMs: v })} id="cue-flash" />
         <NumberField label="Display delay (ms)" value={settings.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => update({ latencyMs: v })} id="cue-delay" />
       </div>

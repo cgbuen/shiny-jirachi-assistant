@@ -216,7 +216,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Revised after review:** the flash is drawn on a panel, never the full page; the only modes are Panel flash (default) and Sweep bar only. The 7.2 ms figure in `tasks/spike.md` was measured with the earlier full-page flash. The scheduling is unchanged.
 **Result:** `src/cues/` (gating, raf-engine, sweep, render) plus a Cue test card on the Timers tab (interval, beeps, flash length, display delay, No flashing) that records the observed error per cue. 41 tests, 10 mutations caught. Real browser from `file://` (59.9 Hz display): 5 cues, error 1.5 to 2.0 ms (half a frame is 8.3 ms), cue and final flash both seen, no console messages. Display delay is defined as how late the flash reaches the eye, so a positive value draws it earlier. Capture card not measured yet (Task 21).
 
-### [ ] Task 11: Timers tab: manual Fixed Offset timer
+### [x] Task 11: Timers tab: manual Fixed Offset timer
 **Description:** Single timer row with validation messages, countdown display, start/stop and cue via T10. No file save or load. The Practice sub-view arrives in Task 15.
 **Acceptance criteria:**
 - [ ] `567928/73886/249918`, interval 500, beeps 5 is accepted; the last cue of each offset coincides with it.
@@ -227,6 +227,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Dependencies:** Tasks 8, 9, 10
 **Files likely touched:** `src/ui/timers-fixed.tsx`, `src/state/timer.ts`, `test/timers-fixed.test.tsx`
 **Scope:** M
+**Result:** `src/ui/timers.tsx` (sub-view: Manual timer, Practice placeholder), `timers-fixed.tsx`, `use-cue-settings.ts` (cue settings shared by the timer and the Cue test card, whose fields are now labelled Test interval and Test beeps), `src/state/timer.ts`. Countdown in the cue panel, fields locked while running, ends 600 ms plus flash length after the last offset, warns if the tab was hidden during a run, confirmation re-asked after any field change. 17 new tests, 9 mutations caught (one survivor fixed with a test). Real browser: 1999 gives the T8 error text and disables Start, a 5 s run flashed cue then final and counted down from 5.000, no console messages.
 
 ### [ ] Task 12: Run screen, part 1: Plan, Start, TID
 **Description:** The stepper shell and its first three steps. Plan (name keypad, gender, starter, clock only, with the lock rules), Start (stopwatch), and TID (Gen III lookup panel that sets `idFrame` and the SID and locks name and gender). A finished step collapses to a summary; later steps stay locked; the Plan row stays visible.

@@ -26,6 +26,8 @@ export interface CueRun {
 export function CueRunner(props: {
   run: CueRun | null; settings: CueSettings; reducedMotion?: boolean; onFire?: (f: Fired) => void;
   children?: ComponentChildren;
+  /** Called every frame with the time since Start, in ms. */
+  onTick?: (timerMs: number) => void;
   /** Called with the median frame period (ms) when the run ends. */
   onEnd?: (periodMs: number) => void;
 }) {
@@ -47,6 +49,7 @@ export function CueRunner(props: {
       flashMs: props.settings.flashMs,
       onFire: (f) => cb.current.onFire?.(f),
       onFrame: (t, kind) => {
+        cb.current.onTick?.(t - run.startedAt);
         const sw = sweepAt(run.cues, t - run.startedAt, run.span);
         if (fill.current) fill.current.style.transform = `scaleX(${sw?.progress ?? 0})`;
         const key = sw ? sw.ticks.join(',') : '';

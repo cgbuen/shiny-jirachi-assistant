@@ -6,6 +6,7 @@ import { DEFAULT_CUES } from '../src/cues/gating';
 import { CueRunner } from '../src/cues/render';
 import type { KeyValueStore } from '../src/state/persist';
 import { CueTest } from '../src/ui/cue-test';
+import { useCueSettings } from '../src/ui/use-cue-settings';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -15,27 +16,32 @@ function memoryStore(initial?: unknown): KeyValueStore & { raw: () => string | n
 }
 const type = (label: RegExp | string, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } });
 
+function CueTestHarness(props: { store: KeyValueStore; reducedMotion: boolean }) {
+  const [settings, update] = useCueSettings(props.store);
+  return <CueTest settings={settings} onSettings={update} reducedMotion={props.reducedMotion} />;
+}
+
 describe('Cue test card', () => {
   it('starts without a warning at 500 ms', () => {
-    render(<CueTest store={memoryStore()} reducedMotion={false} />);
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
     expect(screen.queryByRole('alert')).toBeNull();
     expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('warns below 334 ms and keeps Start disabled until confirmed', () => {
-    render(<CueTest store={memoryStore()} reducedMotion={false} />);
-    type('Interval (ms)', '333');
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    type('Test interval (ms)', '333');
     expect(screen.getByRole('alert').textContent).toContain('334');
     expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText('I understand, flash anyway'));
     expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
-    type('Interval (ms)', '334');
+    type('Test interval (ms)', '334');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('needs no confirmation when "No flashing" is ticked', () => {
-    render(<CueTest store={memoryStore()} reducedMotion={false} />);
-    type('Interval (ms)', '100');
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    type('Test interval (ms)', '100');
     expect(screen.getByRole('alert')).toBeTruthy();
     fireEvent.click(screen.getByLabelText(/No flashing/));
     expect(screen.queryByRole('alert')).toBeNull();
@@ -43,16 +49,16 @@ describe('Cue test card', () => {
   });
 
   it('defaults to no flashing under reduced motion, and says why', () => {
-    render(<CueTest store={memoryStore()} reducedMotion />);
+    render(<CueTestHarness store={memoryStore()} reducedMotion />);
     expect((screen.getByLabelText(/No flashing/) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByText(/reduce motion/)).toBeTruthy();
-    type('Interval (ms)', '100');
+    type('Test interval (ms)', '100');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('turning flashing back on under reduced motion is allowed and remembered', () => {
     const store = memoryStore();
-    render(<CueTest store={store} reducedMotion />);
+    render(<CueTestHarness store={store} reducedMotion />);
     fireEvent.click(screen.getByLabelText(/No flashing/));
     expect((screen.getByLabelText(/No flashing/) as HTMLInputElement).checked).toBe(false);
     expect(JSON.parse(store.raw()!).cues.noFlash).toBe(false);
@@ -60,18 +66,18 @@ describe('Cue test card', () => {
 
   it('saves flash length and display delay, and loads them next time', () => {
     const store = memoryStore();
-    const first = render(<CueTest store={store} reducedMotion={false} />);
+    const first = render(<CueTestHarness store={store} reducedMotion={false} />);
     type('Flash length (ms)', '200');
     type('Display delay (ms)', '-35');
     expect(JSON.parse(store.raw()!).cues).toMatchObject({ flashMs: 200, latencyMs: -35 });
     first.unmount();
-    render(<CueTest store={store} reducedMotion={false} />);
+    render(<CueTestHarness store={store} reducedMotion={false} />);
     expect((screen.getByLabelText('Flash length (ms)') as HTMLInputElement).value).toBe('200');
     expect((screen.getByLabelText('Display delay (ms)') as HTMLInputElement).value).toBe('-35');
   });
 
   it('ignores damaged saved settings', () => {
-    render(<CueTest store={memoryStore({ cues: { flashMs: 'x', latencyMs: 1e9 } })} reducedMotion={false} />);
+    render(<CueTestHarness store={memoryStore({ cues: { flashMs: 'x', latencyMs: 1e9 } })} reducedMotion={false} />);
     expect((screen.getByLabelText('Flash length (ms)') as HTMLInputElement).value).toBe(String(DEFAULT_CUES.flashMs));
     expect((screen.getByLabelText('Display delay (ms)') as HTMLInputElement).value).toBe('1000');
   });

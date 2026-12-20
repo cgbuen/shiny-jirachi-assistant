@@ -1,0 +1,26 @@
+import { useState } from 'preact/hooks';
+import { browserStore, type KeyValueStore } from '../state/persist';
+import { Segmented } from './controls';
+import { CueTest } from './cue-test';
+import { FixedTimer } from './timers-fixed';
+import { useCueSettings } from './use-cue-settings';
+
+type View = 'manual' | 'practice';
+
+export function Timers(props: { store?: KeyValueStore | undefined; reducedMotion?: boolean }) {
+  const store = props.store ?? browserStore();
+  const [settings, update] = useCueSettings(store);
+  const [view, setView] = useState<View>('manual');
+  return (
+    <>
+      <Segmented<View> label="Timers" name="timers-view" value={view} onChange={setView}
+        options={[{ value: 'manual', label: 'Manual timer (Fixed Offset)' }, { value: 'practice', label: 'Practice' }]} />
+      {view === 'manual' ? (
+        <>
+          <FixedTimer store={store} settings={settings} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />
+          <CueTest settings={settings} onSettings={update} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />
+        </>
+      ) : <p class="mute">Practice arrives in Task 15.</p>}
+    </>
+  );
+}

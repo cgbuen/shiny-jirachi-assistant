@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Calculator } from './ui/calculator';
-import { CueTest } from './ui/cue-test';
+import { Timers } from './ui/timers';
 import { workerRunner } from './worker/worker-runner';
 import type { Runner } from './worker/protocol';
 
@@ -33,7 +33,7 @@ export function App(props: { runner?: Runner } = {}) {
       </div>
       {TABS.map((t) => (
         <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== tab} class="body">
-          {t.id === 'calculator' ? <Calculator runner={props.runner ?? workerRunner} /> : t.id === 'timers' ? <><p class="mute">The manual timer arrives in Task 11 and Practice in Task 15.</p><CueTest /></> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
+          {t.id === 'calculator' ? <Calculator runner={props.runner ?? workerRunner} /> : t.id === 'timers' ? <Timers /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
         </div>
       ))}
     </div>

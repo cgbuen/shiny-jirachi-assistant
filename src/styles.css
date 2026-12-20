@@ -103,3 +103,5 @@ details { margin-top: 8px; }
 .sweep-fill { position: absolute; inset: 0; background: var(--hi); transform-origin: left; transform: scaleX(0); }
 .sweep-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mute); }
 .sweep-tick.final { width: 4px; margin-left: -2px; background: var(--warn); }
+.err { display: block; color: var(--warn); font-size: 12px; max-width: 360px; margin-top: 3px; }
+.cue-panel .bignum { font-size: 56px; }
