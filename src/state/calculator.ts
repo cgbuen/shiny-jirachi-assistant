@@ -14,6 +14,8 @@ export interface CalculatorState {
   range: number;
   /** Target finder inputs (the results themselves are not saved). */
   finder: FinderInputs;
+  /** The dead-battery frame that produced the TID/SID, for the Frame/Offset box. Null = unknown. */
+  idFrame: number | null;
 }
 
 export interface FinderInputs {
@@ -27,6 +29,7 @@ export const MAX_RANGE = 9999;
 export const DEFAULT_CALCULATOR: CalculatorState = {
   character: DEFAULT_CHARACTER, minutes: 0, seconds: 0, frames: 0, range: 60,
   finder: { fromMinutes: 0, toMinutes: 15, tune: false },
+  idFrame: null,
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -71,5 +74,6 @@ export function parseCalculator(raw: unknown): CalculatorState {
       toMinutes: int(f.toMinutes, 0, 59, d.finder.toMinutes),
       tune: bool(f.tune, d.finder.tune),
     },
+    idFrame: raw.idFrame === null || raw.idFrame === undefined ? null : int(raw.idFrame, 0, 16_776_959, 0),
   };
 }

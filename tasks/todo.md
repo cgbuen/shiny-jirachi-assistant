@@ -168,16 +168,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 **Result:** `src/core/pathfinder.ts` (`scoreCombo`, `findPath`, `rankOptions`, `windowFor`, `RIVAL_STARTER`). 155 tests pass in total (13 in `pathfinder`); typecheck, lint, build clean. Each combination equals an independent brute force (core checksum words and the shiny table only) on two characters and two windows, including a `notBefore` reachability limit. The caller works out `notBefore` (cue span plus 3 s ahead of now) in play frames. Alternatives are scored only when the preferred combination misses the minimum, so the usual cost is one scan. Timing in Node for R, 5 to 15 min: preferred only about 0.28 s, all nine combinations about 2.6 s (so run it as a generator in the worker with progress). Sort order: coverage high, worst low, clock easier, earlier best target, starter order. Nine mutations (rival map, clock order, both sort keys, reachability limit, preferred exclusion, minimum test twice, hard-clock flag) each fail a test. Note: with the default technique most windows reach coverage 8, so the alternatives list will rarely be needed.
 
-### [ ] Task 8: Core: Frame/Offset plan and Fixed timer validation
+### [x] Task 8: Core: Frame/Offset plan and Fixed timer validation
 **Description:** Frame/Offset numbers (with bias), the Calculator's Frame/Offset box (moved here from Task 6: idFrame field, Copy buttons, timing-constants disclosure) and validation of the manual Fixed timer fields (no native timer-file support).
 **Acceptance criteria:**
-- [ ] `idFrame` 4500 and R at 28,947 frames gives Frame 4413, Offset 494,042; 9m02s26f offset differs by 60,256 or 60,257 ms.
-- [ ] Validation gives a specific error per field for a table of inputs (limits, `interval*(beeps-1)`, malformed numbers, sorting of offsets).
+- [x] `idFrame` 4500 and R at 28,947 frames gives Frame 4413, Offset 494,042; 9m02s26f offset differs by 60,256 or 60,257 ms.
+- [x] Validation gives a specific error per field for a table of inputs (limits, `interval*(beeps-1)`, malformed numbers, sorting of offsets).
 **Verification:**
-- [ ] `npm test -- flowplan timerspec`; the Frame/Offset numbers come from the golden/known values above.
+- [x] `npm test -- flowplan timerspec`; the Frame/Offset numbers come from the golden/known values above.
 **Dependencies:** Task 3
-**Files likely touched:** `src/core/flowplan.ts`, `src/core/timerspec.ts`, `test/flowplan.test.ts`, `test/timerspec.test.ts`
+**Files likely touched:** `src/core/flowplan.ts`, `src/core/timerspec.ts`, `src/ui/frame-offset-box.tsx`, `tools/golden/flowplan.swift`, `test/golden/flowplan.json`, `test/flowplan.test.ts`, `test/timerspec.test.ts`
 **Scope:** M
+**Result:** 180 tests pass (11 flowplan, 12 timerspec, 2 UI); typecheck, lint, build clean. Golden `test/golden/flowplan.json` is the native `FlowTimerPlan.numbers` over a grid of id frames and play times plus random constants and exact .5 cases (byte-identical on re-run). Rounding is half away from zero like the native code (JavaScript's `Math.round` differs on negative halves). Bias is tested as equivalent to shifting the play time. In `dist/index.html` (Chrome): R at 8m02s27f with idFrame 4500 shows Frame 4413 and Offset 494042, idFrame persists, no console messages. Timer validation follows the native rules but gives one message per field, does no wraparound arithmetic (the native code wraps `interval * (beeps - 1)` in 32 bits) and treats 0 beeps as no cues. The constants in the box are read-only until Settings (Task 14). Mutations (rounding, bias, id adjustment sign, delay sign, both limits, sorting, `-0` parsing, span formula) each fail a test.
 
 ### Checkpoint 2: Core and Targets
 - [ ] All core modules golden-tested; mutation spot-checks on T5 and T5a pass; planner timing recorded

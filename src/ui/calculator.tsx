@@ -9,6 +9,7 @@ import { Card, Check, NumberField, Segmented, Stepper } from './controls';
 import { NameKeypad } from './name-keypad';
 import { ResultsTable } from './results-table';
 import { SeedTable } from './seed-table';
+import { FrameOffsetBox } from './frame-offset-box';
 import { TargetFinder } from './target-finder';
 import { applyVariant, isShinySeed, type ShinyTarget } from '../core/shiny';
 import { chunkedRunner } from '../worker/chunked-runner';
@@ -103,6 +104,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
             {isShinySeed(seed) ? <span class="tag ok">shiny seed</span> : null}
           </div>
         </Card>
+        <FrameOffsetBox playFrames={frames} idFrame={state.idFrame} onIdFrame={(idFrame) => setState((s) => ({ ...s, idFrame }))} />
         <Card title="Results around this play time" aside={undefined}>
           <NumberField label={`Range (rows on each side, max ${MAX_RANGE})`} value={state.range} min={0} max={MAX_RANGE} narrow onChange={(range) => setState((s) => ({ ...s, range }))} />
           <ResultsTable character={c} center={frames} range={state.range} />

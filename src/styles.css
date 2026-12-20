@@ -87,3 +87,8 @@ tr.sel td { background: var(--accent); color: var(--accent-ink); }
 .table-wrap.short { max-height: 340px; }
 .finder-status progress { width: 100%; height: 8px; }
 .card p + .btn { margin-top: 10px; }
+
+.big-numbers { gap: 36px; margin: 6px 0 10px; }
+.big-numbers .btn { padding: 3px 12px; font-size: 12px; margin: 0; }
+.bignum { display: block; font: 700 30px var(--mono); margin: 2px 0 6px; }
+details { margin-top: 8px; }

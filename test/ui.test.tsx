@@ -161,3 +161,30 @@ describe('app shell', () => {
     expect(screen.getByRole('tabpanel', { name: 'Settings' })).toBeTruthy();
   });
 });
+
+describe('frame and offset box', () => {
+  it('idFrame 4500 and R at 8m02s27f give Frame 4413 and Offset 494042; empty idFrame shows only the offset', () => {
+    render(<Calculator store={seeded(8, 2, 27)} />);
+    expect(screen.getByLabelText('Offset').textContent).toBe('494042');
+    expect(screen.getByLabelText('Frame').textContent).toBe('-');
+    expect((screen.getAllByText('Copy', { selector: 'button' })[0] as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '4500' } });
+    expect(screen.getByLabelText('Frame').textContent).toBe('4413');
+    fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '45x' } });
+    expect(screen.getByRole('alert').textContent).toMatch(/whole number/);
+    fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '' } });
+    expect(screen.getByLabelText('Frame').textContent).toBe('-');
+  });
+  it('copies the offset and persists idFrame', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const store = seeded(8, 2, 27);
+    render(<Calculator store={store} />);
+    fireEvent.input(screen.getByLabelText(/idFrame/), { target: { value: '4500' } });
+    fireEvent.click(screen.getAllByText('Copy', { selector: 'button' })[1]!);
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('494042'));
+    cleanup();
+    render(<Calculator store={store} />);
+    expect((screen.getByLabelText(/idFrame/) as HTMLInputElement).value).toBe('4500');
+  });
+});

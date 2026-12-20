@@ -74,7 +74,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 - [x] T6 Calculator target finder
 - [x] T7 Core: Gen III lookup
 - [x] T7a Core: path finder (starter and clock)
-- [ ] T8 Core: Frame/Offset plan and Fixed timer validation
+- [x] T8 Core: Frame/Offset plan and Fixed timer validation
 
 **Checkpoint 2:** all core modules golden-tested; Calculator target finder shows 16 / 1,572 / 11,232 for the reference cases; tuned full-range search under 3 s with a responsive UI.
 
