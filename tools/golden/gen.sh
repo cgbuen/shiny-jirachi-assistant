@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the golden test data in test/golden/ by compiling the native Swift sources
 # (unmodified, read-only) together with a small driver and running it.
-# Usage: tools/golden/gen.sh [checksum|shiny|planner ...]   (default: every driver listed below)
+# Usage: tools/golden/gen.sh [checksum|shiny|planner|deadbattery ...]   (default: every driver listed below)
 # Needs macOS with swiftc. The committed JSON files are enough to run `npm test`.
 set -euo pipefail
 
@@ -30,12 +30,17 @@ set_sources_for() {
             "$root/RSChecksum/Sources/RSChecksumCore/NameCharset.swift"
             "$root/RSChecksum/Sources/RSChecksumCore/GeneratedCharset.swift"
             "$root/RSChecksum/Sources/RSChecksumCore/ShinyTargets.swift") ;;
+    deadbattery)
+      SRCS=("$root/PandoraMac/Sources/PandoraCore/Gen3.swift"
+            "$root/PandoraMac/Sources/PandoraCore/Rng.swift"
+            "$root/PandoraMac/Sources/PandoraCore/Gen5Seed.swift"
+            "$root/PandoraMac/Sources/PandoraCore/NazoTable.swift") ;;
     *) return 1 ;;
   esac
 }
 
 drivers=("$@")
-[ ${#drivers[@]} -eq 0 ] && drivers=(checksum shiny planner)
+[ ${#drivers[@]} -eq 0 ] && drivers=(checksum shiny planner deadbattery)
 
 # Hash the native source folders before and after: the tool must not modify them.
 hash_native() {

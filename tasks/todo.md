@@ -143,16 +143,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Deferred:** the Frame/Offset box (idFrame field, Copy buttons, timing-constants disclosure) moves to Task 8, since it needs the flowplan core and the plan constants; it will be added to the Calculator there.
 **Result:** 120 tests pass; typecheck, lint, build clean. Search runs in an inline worker (`src/worker/`, `?worker&inline`), with the same generator on the main thread in 8 ms slices as fallback (also used by tests). In `dist/index.html` from `file://` (Chrome): R 0 to 15 min untuned gives 16 matches (first 00m 02s 35F, last 15m 02s 20F); R tuned 0 to 59 min gives 11,232 matches in 0.31 s with the first 500 listed, progress bar shown, longest animation-frame gap 17 ms (one frame), no long tasks, one blob request for the worker, no console messages. The seed table (nature, IVs, berry marked unverified) is computed by `src/core/jirachi.ts` and checked against all 65,536 lines of `Jirachi_Spreads.txt` (read-only) plus the nine rows in SPEC. The big checksum now shows a "shiny seed" tag. Finder inputs (from, to, tune) persist; results do not. Defaults are 0 to 15 min with tuning off (the reference counts).
 
-### [ ] Task 7: Core: Gen III dead-battery lookup
+### [x] Task 7: Core: Gen III dead-battery lookup
 **Description:** PokeRng from seed 0x5A0, frame to TID/SID, search by TID and/or SID over a range.
 **Acceptance criteria:**
-- [ ] TID 17070 gives frame 4500, SID 2128; frame 4413 gives TID 15456, SID 42066.
-- [ ] Returns every match in range (a TID can repeat); optional sort by closeness to an approximate frame; golden over the first 20,000 frames equals Swift.
+- [x] TID 17070 gives frame 4500, SID 2128; frame 4413 gives TID 15456, SID 42066.
+- [x] Returns every match in range (a TID can repeat); optional sort by closeness to an approximate frame; golden over the first 20,000 frames equals Swift.
 **Verification:**
-- [ ] `npm test -- gen3`; golden JSON.
+- [x] `npm test -- gen3`; golden JSON.
 **Dependencies:** Task 3 (u32 helpers)
-**Files likely touched:** `src/core/gen3.ts`, `tools/golden/gen3.swift`, `test/golden/gen3.json`, `test/gen3.test.ts`
+**Files likely touched:** `src/core/gen3.ts`, `tools/golden/deadbattery.swift`, `test/golden/deadbattery.json`, `test/gen3.test.ts`
 **Scope:** S
+**Result:** 142 tests pass (22 in `gen3`); typecheck, lint, build clean. `src/core/gen3.ts`: `idsAtFrame`, `searchGen3` (optional TID/SID, range clamped to 0..16,776,959, optional sort by closeness, unfiltered listing capped with a `truncated` flag). Golden `test/golden/deadbattery.json` (native table of the first 20,000 frames plus 12 searches including repeating TIDs and a 400,000-frame range; byte-identical on re-run). The driver is named `deadbattery.swift` because `gen3.swift` collides with the native `Gen3.swift` on a case-insensitive filesystem. A TID search to the engine limit (16.7 M frames) takes about 0.12 s in Node. Mutations (seed, TID/SID swap, skip count, range end, both sort keys, multiplier) each fail a test; the tie-break mutation first survived and a test was added.
 
 ### [ ] Task 7a: Core: path finder (starter and clock)
 **Description:** For a known TID/SID, score the preferred starter and clock over the planning window and, if no reachable target meets the minimum coverage, rank the alternative starter and clock combinations (00:00 hidden unless enabled). The rival's starter follows the starter; name and gender are never varied.
