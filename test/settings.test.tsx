@@ -6,7 +6,7 @@ import { DEFAULT_PLAN } from '../src/core/flowplan';
 import { playTimeFrames } from '../src/core/checksum';
 import { targetForPlay } from '../src/core/scheduler';
 import { STORAGE_KEY, type KeyValueStore } from '../src/state/persist';
-import { chunkedPlanRunner } from '../src/worker/plan-runner';
+import { fixedPlanRunner } from './support/fixed-plan';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -69,19 +69,19 @@ describe('Settings tab', () => {
 
   it('technique defaults persist, and the planner uses them (window and baseline reach the Target list)', async () => {
     const store = memoryStore();
-    mount(store, { planRunner: chunkedPlanRunner });
+    const fixed = fixedPlanRunner([playTimeFrames(8, 2, 27)]);
+    mount(store, { planRunner: fixed.runner });
     goto('Settings');
     const s = panel('settings');
-    // R's own options, no nudges and the window 8 to 8: the list then holds only play times where R is already on a shiny seed.
+    // R's own options, minimum coverage 1 and the window 8 to 8: the planner is given exactly these.
     fireEvent.click(s.getByLabelText('Set'));
     fireEvent.click(s.getByLabelText('L=A'));
     for (let i = 0; i < 8; i++) fireEvent.click(s.getByLabelText('Decrease Frame type'));
-    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Nudge limit (option changes)'));
     for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
     expect(store.dump().technique).toMatchObject({
-      baseline: { frameType: 2, battleStyle: 'Set', buttonMode: 'L=A' }, nudgeLimit: 0, minCoverage: 1, windowMinutes: [8, 8],
+      baseline: { frameType: 2, battleStyle: 'Set', buttonMode: 'L=A' }, minCoverage: 1, windowMinutes: [8, 8],
     });
     goto('Run');
     const run = panel('run');
@@ -97,6 +97,7 @@ describe('Settings tab', () => {
     expect(rows).toContain('08m 02s 27F');
     expect(rows.every((r) => r.startsWith('08m'))).toBe(true);
     expect(screen.getByTestId('path-banner').textContent).toContain('Window 8–8 min');
+    expect(fixed.jobs.at(-1)).toMatchObject({ lo: 8 * 3600, hi: 8 * 3600 + 3599, technique: { baseline: { frameType: 2, battleStyle: 'Set', buttonMode: 'L=A' }, minCoverage: 1 } });
   });
 
   it('edits made back to back, before the page redraws, all stay', () => {
@@ -108,11 +109,9 @@ describe('Settings tab', () => {
     (s.getByLabelText('Slow') as HTMLInputElement).click();
     (s.getByLabelText('On') as HTMLInputElement).click();
     (s.getByLabelText('Shift') as HTMLInputElement).click();
-    (s.getByLabelText('May change: Sound') as HTMLInputElement).click();
-    (s.getByLabelText('May change: Text speed') as HTMLInputElement).click();
     return Promise.resolve().then(() => new Promise((r) => setTimeout(r, 50))).then(() => {
       expect(store.dump().technique).toMatchObject({
-        baseline: { textSpeed: 'Slow', battleScene: 'On', battleStyle: 'Shift' }, mayChange: { sound: false, textSpeed: false, frameType: true },
+        baseline: { textSpeed: 'Slow', battleScene: 'On', battleStyle: 'Shift' },
       });
     });
   });
@@ -126,14 +125,6 @@ describe('Settings tab', () => {
     expect(store.dump().technique).toMatchObject({ windowMinutes: [30, 30] });
     type(s, 'Window to (min)', '12');
     expect(store.dump().technique).toMatchObject({ windowMinutes: [12, 12] });
-  });
-
-  it('the Nudge permissions are saved per option', () => {
-    const store = memoryStore();
-    mount(store);
-    goto('Settings');
-    fireEvent.click(panel('settings').getByLabelText('May change: Sound'));
-    expect(store.dump().technique).toMatchObject({ mayChange: { sound: false, frameType: true } });
   });
 
   it('a fast Run interval warns, and keeps the Run on the sweep bar until you agree', () => {
@@ -189,14 +180,13 @@ describe('Settings reach the Run', () => {
     vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { frameCb = f; return 1; });
     vi.stubGlobal('cancelAnimationFrame', () => { frameCb = null; });
     const store = memoryStore();
-    mount(store, { planRunner: chunkedPlanRunner });
+    mount(store, { planRunner: fixedPlanRunner([playTimeFrames(8, 2, 27)]).runner });
     goto('Settings');
     const s = panel('settings');
-    // R's options with no nudges for 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2 s apart (a 10 s span).
+    // R's options for 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2 s apart (a 10 s span).
     fireEvent.click(s.getByLabelText('Set'));
     fireEvent.click(s.getByLabelText('L=A'));
     for (let i = 0; i < 8; i++) fireEvent.click(s.getByLabelText('Decrease Frame type'));
-    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Nudge limit (option changes)'));
     for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');

@@ -31,10 +31,6 @@ export const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'b
 /** The owner's routine (SPEC 5.4a), all editable in Settings. */
 export interface Technique {
   baseline: OptionVariant;
-  /** Per option: the Nudge may change it. */
-  mayChange: Record<OptionKey, boolean>;
-  /** The most option changes that count as a usable nudge. */
-  nudgeLimit: number;
   /** Fewest covered outcomes (of 8) for a target to count as a good path. */
   minCoverage: number;
   /** Planning window in whole minutes, inclusive. */
@@ -43,8 +39,6 @@ export interface Technique {
 
 export const DEFAULT_TECHNIQUE: Technique = {
   baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 10 },
-  mayChange: { textSpeed: true, battleScene: true, battleStyle: true, sound: true, buttonMode: true, frameType: true },
-  nudgeLimit: 3,
   minCoverage: 4,
   windowMinutes: [5, 15],
 };
@@ -55,14 +49,14 @@ export const changeCount = (from: OptionVariant, to: OptionVariant): number =>
 
 interface Allowed { variant: OptionVariant; count: number; key: string; changes: string[] }
 
-/** Variants reachable from the baseline: only allowed options differ, with at most `maxChanges` changes. */
-function allowedVariants(t: Technique, maxChanges: number): Allowed[] {
-  const out: Allowed[] = [];
-  for (const v of allVariants()) {
-    if (OPTION_KEYS.some((k) => !t.mayChange[k] && v[k] !== t.baseline[k])) continue;
-    const count = changeCount(t.baseline, v);
-    if (count > maxChanges) continue;
-    out.push({ variant: v, count, key: variantKey(v), changes: changesBetween(t.baseline, v) });
+/** Every option combination (all six options may change), each with its change count from the baseline. Cached per baseline. */
+const variantCache = new Map<string, Allowed[]>();
+function allowedVariants(t: Technique): Allowed[] {
+  const baselineKey = variantKey(t.baseline);
+  let out = variantCache.get(baselineKey);
+  if (out === undefined) {
+    out = allVariants().map((v) => ({ variant: v, count: changeCount(t.baseline, v), key: variantKey(v), changes: changesBetween(t.baseline, v) }));
+    variantCache.set(baselineKey, out);
   }
   return out;
 }
@@ -83,17 +77,17 @@ export interface Progress { done: number; total: number }
 
 /**
  * The best nudge for every play time in `[lo, hi]` (inclusive, clamped) that has one, for one outcome.
- * Best = fewest changes from the baseline, then the stable variant key. Only nudges with at most
- * `maxChanges` changes are considered (default: the nudge limit). Yields after each variant.
+ * Best = fewest changes from the baseline, then the stable variant key. Every option may change.
+ * Yields after each variant.
  */
 export function* bestNudges(
-  c: Character, o: Outcome, t: Technique, lo: number, hi: number, maxChanges: number = t.nudgeLimit,
+  c: Character, o: Outcome, t: Technique, lo: number, hi: number,
 ): Generator<Progress, Map<number, Nudge>> {
   const from = Math.max(0, clampInt(lo, -1e9, 1e9)), to = Math.min(MAX_FRAMES, clampInt(hi, -1e9, 1e9));
   const result = new Map<number, Nudge>();
   if (from > to) return result;
   const oc = withOutcome(c, o);
-  const allowed = allowedVariants(t, maxChanges);
+  const allowed = allowedVariants(t);
   const keys = new Map<number, string>();
   for (let n = 0; n < allowed.length; n++) {
     const a = allowed[n]!;
@@ -116,8 +110,8 @@ const finish = <T>(g: Generator<Progress, T>): T => {
 };
 
 /** The best nudge at one play time for one outcome, or null. */
-export function bestNudgeAt(c: Character, o: Outcome, t: Technique, frames: number, maxChanges: number = t.nudgeLimit): Nudge | null {
-  return finish(bestNudges(c, o, t, frames, frames, maxChanges)).get(frames) ?? null;
+export function bestNudgeAt(c: Character, o: Outcome, t: Technique, frames: number): Nudge | null {
+  return finish(bestNudges(c, o, t, frames, frames)).get(frames) ?? null;
 }
 
 /**
@@ -125,12 +119,12 @@ export function bestNudgeAt(c: Character, o: Outcome, t: Technique, frames: numb
  * and has a nudge for this outcome, or null. Used when the planned time has no nudge for a seen outcome.
  */
 export function nearestNudgeTime(
-  c: Character, o: Outcome, t: Technique, frames: number, notBefore: number, maxChanges: number = t.nudgeLimit,
+  c: Character, o: Outcome, t: Technique, frames: number, notBefore: number,
   /** Give up beyond this many frames either side (keeps the page responsive when nothing is near). */
   maxDistance: number = MAX_FRAMES,
 ): Nudge | null {
   const oc = withOutcome(c, o);
-  const allowed = allowedVariants(t, maxChanges);
+  const allowed = allowedVariants(t);
   const bases = allowed.map((a) => variantBase(oc, a.variant));
   const hitsAt = (p: number): Nudge | null => {
     if (p < Math.max(0, notBefore) || p > MAX_FRAMES) return null;
@@ -169,7 +163,7 @@ export interface ScoredTarget {
   coverage: number;
   /** The largest best-nudge change count among the covered outcomes. */
   worst: number;
-  /** Per outcome, in OUTCOMES order: the best nudge, or null when there is none within the limit. */
+  /** Per outcome, in OUTCOMES order: the best nudge, or null when there is none. */
   nudges: (Nudge | null)[];
 }
 

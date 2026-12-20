@@ -8,7 +8,7 @@ import { DEFAULT_PLAN, frameFor, offsetMs } from '../src/core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { STORAGE_KEY, type KeyValueStore } from '../src/state/persist';
 import { targetForPlay } from '../src/core/scheduler';
-import { chunkedPlanRunner } from '../src/worker/plan-runner';
+import { fixedPlanRunner } from './support/fixed-plan';
 
 const R: Character = {
   name: '\uFF3A\uFF3A\uFF3A\uFF27\uFF27', gender: 'Boy', tid: 17070, sid: 2128, clock: 'XX:00', starter: 'Mudkip',
@@ -228,12 +228,12 @@ describe('hooks from Run and Identify', () => {
   });
   const TECH: Technique = {
     ...DEFAULT_TECHNIQUE, baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-    nudgeLimit: 1, windowMinutes: [8, 8], minCoverage: 1,
+    windowMinutes: [8, 8], minCoverage: 1,
   };
   const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
 
   async function armAndFinish(store: KeyValueStore) {
-    render(<App store={store} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+    render(<App store={store} planRunner={fixedPlanRunner([P]).runner} technique={TECH} reducedMotion={false} />);
     const run = panel('run');
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
     fireEvent.click(run.getByLabelText('Mudkip'));

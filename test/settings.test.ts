@@ -36,12 +36,12 @@ describe('parseTechnique', () => {
     expect(t.baseline).toMatchObject({ textSpeed: 'Slow', sound: 'Stereo', buttonMode: 'LR', frameType: 20, battleScene: 'Off' });
     expect(parseTechnique({ baseline: { frameType: 0 } }).baseline.frameType).toBe(1);
   });
-  it('reads the nudge permissions per option', () => {
-    const t = parseTechnique({ mayChange: { sound: false, frameType: 'no' } });
-    expect(t.mayChange).toMatchObject({ sound: false, frameType: true, textSpeed: true });
+  it('ignores the old nudge limit and per-option permissions in saved data', () => {
+    const t = parseTechnique({ nudgeLimit: 1, mayChange: { sound: false } });
+    expect(t).toEqual(DEFAULT_TECHNIQUE);
   });
   it('clamps the limits and rejects a backwards window', () => {
-    expect(parseTechnique({ nudgeLimit: 50, minCoverage: 0 })).toMatchObject({ nudgeLimit: 6, minCoverage: 1 });
+    expect(parseTechnique({ minCoverage: 0 })).toMatchObject({ minCoverage: 1 });
     expect(parseTechnique({ windowMinutes: [3, 99] }).windowMinutes).toEqual([3, 59]);
     expect(parseTechnique({ windowMinutes: [10, 4] }).windowMinutes).toEqual(DEFAULT_TECHNIQUE.windowMinutes);
     expect(parseTechnique({ windowMinutes: [1] }).windowMinutes).toEqual(DEFAULT_TECHNIQUE.windowMinutes);

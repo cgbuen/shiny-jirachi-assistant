@@ -12,17 +12,13 @@ const R: Character = {
   textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 10,
 };
 const CHARS: Character[] = [R, { ...R, name: '\uFF21', tid: 100, sid: 65000, gender: 'Girl', starter: 'Torchic', clock: 'XX:01-59' }];
-const T: Technique = { ...DEFAULT_TECHNIQUE, nudgeLimit: 2 };
+const T: Technique = { ...DEFAULT_TECHNIQUE };
 const finish = <V>(g: Generator<unknown, V>): V => { let s = g.next(); while (!s.done) s = g.next(); return s.value; };
 
 // Independent evaluation: only core checksum words and the shiny table, no scanVariant or planner internals.
 function brute(c: Character, starter: Starter, clock: Clock, t: Technique, w: PathWindow) {
   const ch: Character = { ...c, starter, clock };
-  const keys = Object.keys(t.mayChange) as (keyof typeof t.mayChange)[];
-  const usable = allVariants().filter((v) => {
-    const n = changeCount(t.baseline, v);
-    return n <= t.nudgeLimit && keys.every((k) => t.mayChange[k] || v[k] === t.baseline[k]);
-  });
+  const usable = allVariants();
   const sums = OUTCOMES.map((o) => usable.map((v) => {
     const vc = applyVariant(withOutcome(ch, o), v);
     return { base: fixedSum(vc), button: vc.buttonMode, count: changeCount(t.baseline, v) };

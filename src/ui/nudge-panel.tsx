@@ -32,7 +32,7 @@ export function NudgePanel(props: {
   const near = useMemo(() => {
     if (nudge !== null || s.startedAt === null) return null;
     const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, props.cues.interval, props.cues.beeps, k);
-    return notBefore === null ? null : nearestNudgeTime(character, outcome, t, P, notBefore, t.nudgeLimit, REAIM_RADIUS);
+    return notBefore === null ? null : nearestNudgeTime(character, outcome, t, P, notBefore, REAIM_RADIUS);
   }, [nudge, character, outcome, t, P, s.armError]);
   const allDone = rows.every((r) => s.doneItems.includes(r.key));
   const stale = s.doneItems.filter((key) => !rows.some((r) => r.key === key));

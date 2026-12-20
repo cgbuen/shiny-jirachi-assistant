@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { DEFAULT_PLAN, validatePlan, type PlanConstants } from '../core/flowplan';
-import { OPTION_KEYS, type OptionKey, type Technique } from '../core/planner';
+import type { Technique } from '../core/planner';
 import { FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings } from '../cues/gating';
 import { prefersReducedMotion } from '../cues/render';
 import {
@@ -25,9 +25,6 @@ function DecimalField(props: { label: string; value: number; onChange: (v: numbe
     />
   );
 }
-const OPTION_LABEL: Record<OptionKey, string> = {
-  textSpeed: 'Text speed', battleScene: 'Battle scene', battleStyle: 'Battle style', sound: 'Sound', buttonMode: 'Button mode', frameType: 'Frame type',
-};
 const seg = <T extends string>(xs: readonly T[]) => xs.map((x) => ({ value: x, label: x }));
 
 function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanConstants>) => void }) {
@@ -60,7 +57,7 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
   const [lo, hi] = t.windowMinutes;
   return (
     <Card title="Technique defaults">
-      <p class="mute">The options you set in the game at the start of every run, and how the planner may change them.</p>
+      <p class="mute">The options you set in the game at the start of every run.</p>
       <h3 class="sub">Baseline options</h3>
       <div class="row">
         <Segmented label="Text speed" name="base-textSpeed" value={t.baseline.textSpeed} options={seg(OPTION_CHOICES.textSpeed)} onChange={(v) => setBase({ textSpeed: v })} />
@@ -70,15 +67,8 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
         <Segmented label="Button mode" name="base-buttonMode" value={t.baseline.buttonMode} options={seg(OPTION_CHOICES.buttonMode)} onChange={(v) => setBase({ buttonMode: v })} />
         <Stepper label="Frame type" value={t.baseline.frameType} min={TECHNIQUE_LIMITS.frameType[0]} max={TECHNIQUE_LIMITS.frameType[1]} onChange={(v) => setBase({ frameType: v })} />
       </div>
-      <h3 class="sub">The Nudge may change</h3>
-      <div class="check-grid">
-        {OPTION_KEYS.map((k) => (
-          <Check key={k} label={`May change: ${OPTION_LABEL[k]}`} checked={t.mayChange[k]} onChange={(v) => props.onChange((cur) => ({ mayChange: { ...cur.mayChange, [k]: v } }))} />
-        ))}
-      </div>
       <h3 class="sub">Planning</h3>
       <FieldGroup id="set-planning">
-        <Stepper label="Nudge limit (option changes)" value={t.nudgeLimit} min={TECHNIQUE_LIMITS.nudgeLimit[0]} max={TECHNIQUE_LIMITS.nudgeLimit[1]} onChange={(v) => props.onChange({ nudgeLimit: v })} />
         <Stepper label="Minimum coverage (of 8)" value={t.minCoverage} min={TECHNIQUE_LIMITS.minCoverage[0]} max={TECHNIQUE_LIMITS.minCoverage[1]} onChange={(v) => props.onChange({ minCoverage: v })} />
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}
           onChange={(v) => props.onChange((cur) => ({ windowMinutes: [v, Math.max(v, cur.windowMinutes[1])] }))} />

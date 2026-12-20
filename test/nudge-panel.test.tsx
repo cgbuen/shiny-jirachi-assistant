@@ -9,7 +9,7 @@ import { spreadOf } from '../src/core/jirachi';
 import type { OptionVariant } from '../src/core/shiny';
 import { runCharacter, initialRun } from '../src/state/run';
 import type { KeyValueStore } from '../src/state/persist';
-import { chunkedPlanRunner } from '../src/worker/plan-runner';
+import { fixedPlanRunner } from './support/fixed-plan';
 
 let clock = 0;
 beforeEach(() => { clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
@@ -22,7 +22,7 @@ const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelT
 const TECH: Technique = {
   ...DEFAULT_TECHNIQUE,
   baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-  nudgeLimit: 1, windowMinutes: [8, 8], minCoverage: 1,
+  windowMinutes: [8, 8], minCoverage: 1,
 };
 const P = playTimeFrames(8, 2, 27);
 const R = (() => { const s = initialRun({ name: 'ＺＺＺＧＧ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:00' }); return { ...runCharacter({ ...s, id: { frame: 4500, tid: 17070, sid: 2128 } }), ...TECH.baseline }; })();
@@ -31,7 +31,7 @@ const withNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, TECH, 
 const withoutNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, TECH, P) === null);
 
 async function armed() {
-  render(<App store={memoryStore()} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+  render(<App store={memoryStore()} planRunner={fixedPlanRunner([P]).runner} technique={TECH} reducedMotion={false} />);
   for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
   fireEvent.click(run().getByLabelText('Mudkip'));
   fireEvent.click(run().getByText('Continue to Start →'));

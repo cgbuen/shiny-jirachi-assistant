@@ -10,7 +10,7 @@ import { OUTCOMES, bestNudgeAt, DEFAULT_TECHNIQUE, type Technique } from '../src
 import { playTimeFrames } from '../src/core/checksum';
 import { Identify } from '../src/ui/identify';
 import type { KeyValueStore } from '../src/state/persist';
-import { chunkedPlanRunner } from '../src/worker/plan-runner';
+import { fixedPlanRunner } from './support/fixed-plan';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -290,12 +290,12 @@ describe('Identify in the app', () => {
   const TECH: Technique = {
     ...DEFAULT_TECHNIQUE,
     baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-    nudgeLimit: 1, windowMinutes: [8, 8], minCoverage: 1,
+    windowMinutes: [8, 8], minCoverage: 1,
   };
   const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
 
   async function armR(store: KeyValueStore) {
-    render(<App store={store} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+    render(<App store={store} planRunner={fixedPlanRunner([playTimeFrames(8, 2, 27)]).runner} technique={TECH} reducedMotion={false} />);
     const run = panel('run');
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
     fireEvent.click(run.getByLabelText('Mudkip'));
@@ -351,7 +351,7 @@ describe('Identify in the app', () => {
 
   it('play times need the TID: Identify says so before the TID and shows times after', async () => {
     const store = memoryStore();
-    render(<App store={store} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+    render(<App store={store} planRunner={fixedPlanRunner([playTimeFrames(8, 2, 27)]).runner} technique={TECH} reducedMotion={false} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
     const id = panel('identify');
     fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });

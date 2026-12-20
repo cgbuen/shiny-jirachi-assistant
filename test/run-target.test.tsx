@@ -7,7 +7,9 @@ import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { playTimeFrames } from '../src/core/checksum';
 import { targetForPlay } from '../src/core/scheduler';
 import type { KeyValueStore } from '../src/state/persist';
+import type { PlanRunner } from '../src/worker/plan-job';
 import { chunkedPlanRunner } from '../src/worker/plan-runner';
+import { fixedPlanRunner } from './support/fixed-plan';
 
 let clock = 0;
 beforeEach(() => { clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
@@ -19,15 +21,19 @@ const stepEl = (n: string) => document.querySelector(`[data-step="${n}"]`) as HT
 const mode = (n: string) => stepEl(n).className.replace('step ', '');
 const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelText(label), { target: { value: v } });
 const tech = (over: Partial<Technique>): Technique => ({ ...DEFAULT_TECHNIQUE, ...over });
-/** R's own options as the baseline and no nudges, so a play time lists only where R's character is already on a shiny seed. */
+/** R's own options as the baseline, with the window on minute 8 so 08m 02s 27F is inside it. */
 const R_ONLY = tech({
   baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-  nudgeLimit: 0, windowMinutes: [8, 8], minCoverage: 1,
+  windowMinutes: [8, 8], minCoverage: 1,
 });
 
+/** R's play time 08m 02s 27F and one a few seconds later, as a fixed target list (the planner is not involved). */
+const R_PLAY = playTimeFrames(8, 2, 27);
+const R_TARGETS = fixedPlanRunner([R_PLAY, R_PLAY + 600]).runner;
+
 /** R: name ＺＺＺＧＧ, boy, Mudkip, XX:00, then Start and TID 17070 / SID 2128 (frame 4500). */
-async function toTarget(technique: Technique, starter = 'Mudkip') {
-  const r = render(<App store={memoryStore()} planRunner={chunkedPlanRunner} technique={technique} reducedMotion={false} />);
+async function toTarget(technique: Technique, starter = 'Mudkip', runner: PlanRunner = chunkedPlanRunner) {
+  const r = render(<App store={memoryStore()} planRunner={runner} technique={technique} reducedMotion={false} />);
   for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
   fireEvent.click(run().getByLabelText(starter));
   fireEvent.click(run().getByText('Continue to Start →'));
@@ -57,7 +63,7 @@ describe('Target step', () => {
   });
 
   it('R at 8m02s27f with idFrame 4500: Frame 4413 and Offset 494042 are shown at Arm', async () => {
-    await toTarget(R_ONLY);
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     const row = targets().find((tr) => cell(tr, 0) === '08m 02s 27F');
     expect(row).toBeTruthy();
@@ -71,9 +77,8 @@ describe('Target step', () => {
   });
 
   it('lists the shiny seeds each target reaches next to the play time', async () => {
-    await toTarget(R_ONLY);
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
-    expect(targets().some((tr) => cell(tr, 0) === '08m 02s 27F')).toBe(true);
     expect(document.querySelector('[data-testid=targets] thead')!.textContent).toContain('Shiny seeds reached');
     for (const tr of targets()) expect(cell(tr, 1)).toMatch(/^[0-9A-F]{4}(, [0-9A-F]{4})*$/);
     const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
@@ -81,18 +86,18 @@ describe('Target step', () => {
   });
 
   it('a target can be picked with the keyboard: rows are focusable and Enter or Space selects', async () => {
-    await toTarget(R_ONLY);
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     const rows = targets();
     expect(rows.every((tr) => tr.tabIndex === 0)).toBe(true);
-    const row = rows.find((tr) => cell(tr, 0) === '08m 02s 27F')!;
-    fireEvent.keyDown(row, { key: 'Tab' });
-    expect(row.getAttribute('aria-selected')).not.toBe('true');
-    fireEvent.keyDown(row, { key: 'Enter' });
-    expect(targets().find((tr) => cell(tr, 0) === '08m 02s 27F')!.getAttribute('aria-selected')).toBe('true');
-    const other = targets().find((tr) => cell(tr, 0) !== '08m 02s 27F')!;
-    fireEvent.keyDown(other, { key: ' ' });
-    expect(targets().find((tr) => cell(tr, 0) === cell(other, 0))!.getAttribute('aria-selected')).toBe('true');
+    const first = cell(rows[0]!, 0), second = cell(rows[1]!, 0);
+    expect(rows[0]!.getAttribute('aria-selected')).toBe('true'); // the first reachable row starts selected
+    fireEvent.keyDown(rows[1]!, { key: 'Tab' });
+    expect(targets().find((tr) => cell(tr, 0) === second)!.getAttribute('aria-selected')).not.toBe('true');
+    fireEvent.keyDown(rows[1]!, { key: 'Enter' });
+    expect(targets().find((tr) => cell(tr, 0) === second)!.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(rows[0]!, { key: ' ' });
+    expect(targets().find((tr) => cell(tr, 0) === first)!.getAttribute('aria-selected')).toBe('true');
     fireEvent.click(run().getByText('Use this target'));
     expect(mode('arm')).toBe('active');
   });
@@ -206,7 +211,7 @@ describe('no good path', () => {
 
 describe('Arm and the armed view', () => {
   async function toArm(target = '08m 02s 27F') {
-    await toTarget(R_ONLY);
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     fireEvent.click(targets().find((tr) => cell(tr, 0) === target)!);
     fireEvent.click(run().getByText('Use this target'));

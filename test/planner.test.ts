@@ -70,13 +70,10 @@ describe('best nudge per play time against the native golden', () => {
     it(g.label, () => {
       const c = toCharacter(g.input);
       const t: Technique = { ...T, baseline: variantOf(c) };
-      const got = finish(bestNudges(c, { zigzagoon: c.seenZigzagoon, wurmple: c.seenWurmple, wingull: c.seenWingull, label: '' }, t, g.minFrames, g.maxFrames, Infinity));
+      const got = finish(bestNudges(c, { zigzagoon: c.seenZigzagoon, wurmple: c.seenWurmple, wingull: c.seenWingull, label: '' }, t, g.minFrames, g.maxFrames));
       const list = [...got.values()].sort((a, b) => a.frames - b.frames);
       expect(list.map((n) => ({ frames: n.frames, count: n.count, key: variantKey(n.variant), changes: n.changes })))
         .toEqual(g.best);
-      // With the default limit of 3, only the entries with at most 3 changes remain.
-      const limited = finish(bestNudges(c, { zigzagoon: c.seenZigzagoon, wurmple: c.seenWurmple, wingull: c.seenWingull, label: '' }, t, g.minFrames, g.maxFrames));
-      expect(limited.size).toBe(g.best.filter((b) => b.count <= 3).length);
     });
   }
 });
@@ -88,8 +85,7 @@ describe('coverage and worst against brute force', () => {
       let min = Infinity;
       for (const v of allVariants()) {
         const n = changeCount(t.baseline, v);
-        if (n > t.nudgeLimit || n >= min) continue;
-        if ((Object.keys(t.mayChange) as (keyof typeof t.mayChange)[]).some((k) => !t.mayChange[k] && v[k] !== t.baseline[k])) continue;
+        if (n >= min) continue;
         if (isShinySeed(checksumAt(applyVariant(withOutcome(c, o), v), p))) min = n;
       }
       return min;
@@ -97,8 +93,7 @@ describe('coverage and worst against brute force', () => {
     const covered = best.filter((m) => m !== Infinity);
     return { coverage: covered.length, worst: covered.length ? Math.max(...covered) : 0 };
   };
-  const restricted: Technique = { ...T, mayChange: { ...T.mayChange, frameType: false, buttonMode: false }, nudgeLimit: 2 };
-  for (const [label, t] of [['default technique', T], ['restricted technique', restricted]] as const) {
+  for (const [label, t] of [['default technique', T]] as const) {
     it(`scoreWindow equals brute force (${label})`, () => {
       for (const c of CHARS) {
         const lo = 9 * 3600 + 1234, hi = lo + 50;
@@ -111,18 +106,15 @@ describe('coverage and worst against brute force', () => {
       }
     }, 120_000);
   }
-  it('every returned nudge reproduces (apply it, get a shiny seed) and honors the restrictions', () => {
+  it('every returned nudge reproduces (apply it, get a shiny seed) and and counts its changes from the baseline', () => {
     let total = 0;
     for (const c of CHARS) {
-      const scored = finish(scoreWindow(c, restricted, 6 * 3600, 8 * 3600 + 3599));
+      const scored = finish(scoreWindow(c, T, 6 * 3600, 8 * 3600 + 3599));
       total += scored.length;
       for (const s of scored) s.nudges.forEach((n, i) => {
         if (!n) return;
         expect(isShinySeed(checksumAt(applyVariant(withOutcome(c, OUTCOMES[i]!), n.variant), s.frames))).toBe(true);
-        expect(n.variant.frameType).toBe(restricted.baseline.frameType);
-        expect(n.variant.buttonMode).toBe(restricted.baseline.buttonMode);
-        expect(n.count).toBeLessThanOrEqual(2);
-        expect(n.count).toBe(changeCount(restricted.baseline, n.variant));
+        expect(n.count).toBe(changeCount(T.baseline, n.variant));
       });
     }
     expect(total).toBeGreaterThan(0);
@@ -192,9 +184,6 @@ describe('nearest play time with a nudge', () => {
     if (twin) expect(m.frames).toBeLessThan(p);
   });
   it('returns null when nothing is reachable', () => {
-    const noMoves: Technique = { ...T, mayChange: { textSpeed: false, battleScene: false, battleStyle: false, sound: false, buttonMode: false, frameType: false } };
-    const n = nearestNudgeTime(R, none, noMoves, 100, MAX_FRAMES);
-    expect(n === null || n.frames === MAX_FRAMES).toBe(true);
     expect(nearestNudgeTime(R, none, T, 100, MAX_FRAMES + 5)).toBeNull();
   });
 });
@@ -235,8 +224,8 @@ describe('range ends', () => {
     for (const p of [7 * 3600, 6 * 3600 + 1234, 9 * 3600 + 77]) {
       const found = nearestNudgeTime(R, none, T, p, 0)!;
       const d = Math.abs(found.frames - p);
-      expect(nearestNudgeTime(R, none, T, p, 0, T.nudgeLimit, d)?.frames).toBe(found.frames);
-      if (d > 0) expect(nearestNudgeTime(R, none, T, p, 0, T.nudgeLimit, d - 1)).toBeNull();
+      expect(nearestNudgeTime(R, none, T, p, 0, d)?.frames).toBe(found.frames);
+      if (d > 0) expect(nearestNudgeTime(R, none, T, p, 0, d - 1)).toBeNull();
     }
   });
 });

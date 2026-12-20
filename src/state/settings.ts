@@ -1,5 +1,5 @@
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
-import { DEFAULT_TECHNIQUE, OPTION_KEYS, type OptionKey, type Technique } from '../core/planner';
+import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
 import type { OptionVariant } from '../core/shiny';
 import { needsConfirmation, type CueSettings } from '../cues/gating';
 import { RUN_CUES, type RunCues } from './run';
@@ -33,7 +33,7 @@ export const OPTION_CHOICES = {
   textSpeed: ['Slow', 'Mid', 'Fast'], battleScene: ['On', 'Off'], battleStyle: ['Shift', 'Set'], sound: ['Mono', 'Stereo'],
   buttonMode: ['Normal', 'LR', 'L=A'],
 } as const;
-export const TECHNIQUE_LIMITS = { nudgeLimit: [0, 6], minCoverage: [1, 8], minutes: [0, 59], frameType: [1, 20] } as const;
+export const TECHNIQUE_LIMITS = { minCoverage: [1, 8], minutes: [0, 59], frameType: [1, 20] } as const;
 
 export function parseTechnique(raw: unknown): Technique {
   const r = isRecord(raw) ? raw : {};
@@ -48,16 +48,12 @@ export function parseTechnique(raw: unknown): Technique {
     textSpeed: pick('textSpeed'), battleScene: pick('battleScene'), battleStyle: pick('battleStyle'), sound: pick('sound'), buttonMode: pick('buttonMode'),
     frameType: finite(b.frameType) ? clampInt(b.frameType, fl, fh) : d.baseline.frameType,
   };
-  const may = isRecord(r.mayChange) ? r.mayChange : {};
-  const mayChange = Object.fromEntries(OPTION_KEYS.map((k) => [k, typeof may[k] === 'boolean' ? may[k] : d.mayChange[k]])) as Record<OptionKey, boolean>;
-  const [nl, nh] = TECHNIQUE_LIMITS.nudgeLimit;
   const [cl, ch] = TECHNIQUE_LIMITS.minCoverage;
   const [ml, mh] = TECHNIQUE_LIMITS.minutes;
   const w = Array.isArray(r.windowMinutes) && r.windowMinutes.length === 2 && r.windowMinutes.every(finite)
     ? [clampInt(r.windowMinutes[0] as number, ml, mh), clampInt(r.windowMinutes[1] as number, ml, mh)] as const : d.windowMinutes;
   return {
-    baseline, mayChange,
-    nudgeLimit: finite(r.nudgeLimit) ? clampInt(r.nudgeLimit, nl, nh) : d.nudgeLimit,
+    baseline,
     minCoverage: finite(r.minCoverage) ? clampInt(r.minCoverage, cl, ch) : d.minCoverage,
     windowMinutes: w[0] <= w[1] ? w : d.windowMinutes,
   };

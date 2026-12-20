@@ -12,7 +12,7 @@ import { variableConfig } from '../src/state/run';
 const TECH: Technique = {
   ...DEFAULT_TECHNIQUE,
   baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-  nudgeLimit: 1, windowMinutes: [8, 8], minCoverage: 1,
+  windowMinutes: [8, 8], minCoverage: 1,
 };
 const P = playTimeFrames(8, 2, 27);
 const CTX: Context = { plan: DEFAULT_PLAN, cue: { ...DEFAULT_CUES, flashMs: 150 }, runCues: { interval: 400, beeps: 4 }, now: Date.UTC(2026, 0, 2, 3, 4, 5), id: 'fixed' };
@@ -55,13 +55,13 @@ describe('attemptFromRun', () => {
     expect(a.character).toMatchObject(n.variant);
   });
   it('has no aim and the baseline options when there is no nudge for what was met', () => {
-    // Wurmple alone has no nudge at P with one change allowed.
-    const s = armed([{ type: 'seen', patch: { wurmple: true } }]);
-    const o = OUTCOMES.find((x) => !x.zigzagoon && x.wurmple && !x.wingull)!;
-    expect(bestNudgeAt({ ...runCharacter(s), ...TECH.baseline, seenWurmple: true }, o, TECH, P)).toBeNull();
+    // Zigzagoon and Wingull together have no nudge at P.
+    const s = armed([{ type: 'seen', patch: { zigzagoon: true, wingull: true } }]);
+    const o = OUTCOMES.find((x) => x.zigzagoon && !x.wurmple && x.wingull)!;
+    expect(bestNudgeAt({ ...runCharacter(s), ...TECH.baseline, seenZigzagoon: true, seenWingull: true }, o, TECH, P)).toBeNull();
     const a = attemptFromRun(s, TECH, CTX)!;
     expect(a.aim).toBeNull();
-    expect(a.character).toMatchObject({ ...TECH.baseline, seenWurmple: true });
+    expect(a.character).toMatchObject({ ...TECH.baseline, seenZigzagoon: true, seenWingull: true });
     expect(validateAttempt(a)).toEqual(a);
   });
   it('makes an id and a time when none is given', () => {
