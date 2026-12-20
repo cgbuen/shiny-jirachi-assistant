@@ -93,13 +93,12 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
             <Segmented<Clock> label="Room clock" name="clock" value={c.clock} options={opts<Clock>(['XX:00', 'XX:00 (no change)'], ['XX:01-59', 'XX:01-59 (nudge)'], ['00:00'])} onChange={(clock) => set({ clock })} />
           </div>
           <fieldset class="field">
-            <legend>Seen Pokémon</legend>
+            <legend>Pokemon encountered</legend>
             <div class="check-grid">
               <Check label="Zigzagoon" checked={c.seenZigzagoon} onChange={(seenZigzagoon) => set({ seenZigzagoon })} />
               <Check label="Wurmple" checked={c.seenWurmple} onChange={(seenWurmple) => set({ seenWurmple })} />
               <Check label="Wingull" checked={c.seenWingull} onChange={(seenWingull) => set({ seenWingull })} />
             </div>
-            <p class="mute small">Always seen, not editable: {SEEN_NOTE[c.starter]} (from the starter) and Poochyena.</p>
           </fieldset>
         </Card>
         <Card title="Options">

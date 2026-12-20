@@ -47,13 +47,13 @@ export function NudgePanel(props: {
   const elapsed = s.startedAt === null ? 0 : performance.now() - s.startedAt;
   return (
     <div class={`card nudge ${nudge === null ? 'bad' : ''}`} data-testid="nudge-panel">
-      <h3>Nudge <span class="mute small">enter the wild encounters you actually met, after the rival battle</span></h3>
+      <h3>Game Options</h3>
+      <p class="mute">After making it back to the lab the final time (but before saving), check off the Pokemon you've encountered:</p>
       <div class="row seen-row">
         <Check label="Zigzagoon" checked={s.seen.zigzagoon} onChange={(v) => dispatch({ type: 'seen', patch: { zigzagoon: v } })} />
         <Check label="Wurmple" checked={s.seen.wurmple} onChange={(v) => dispatch({ type: 'seen', patch: { wurmple: v } })} />
         <Check label="Wingull" checked={s.seen.wingull} onChange={(v) => dispatch({ type: 'seen', patch: { wingull: v } })} />
       </div>
-      <p class="mute small">Poochyena and the rival's starter are always seen, so they are not listed.</p>
 
       {nudge ? (
         <>
@@ -68,11 +68,10 @@ export function NudgePanel(props: {
               ))}
             </tbody>
           </table>
-          <p class="mute small">The values change when you tick another species. If you meet one later, check this list again.</p>
+          <p class="mute small">The values change when you tick another species. If you meet a new one later, check this list again.</p>
         </>
       ) : (
         <>
-          <span class="tag warn" data-testid="nudge-status">no nudge at {formatPlayTime(P)} for these encounters</span>
           {near ? (
             <>
               <table>

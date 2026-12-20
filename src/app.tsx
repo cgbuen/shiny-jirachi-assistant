@@ -9,7 +9,6 @@ import { useSettings } from './ui/use-settings';
 import { Identify } from './ui/identify';
 import { Log } from './ui/log';
 import { useAttemptLog } from './ui/use-log';
-import { modelStatus, MODEL_TEXT } from './core/attemptlog';
 import { attachIdentification, standaloneAttempt } from './state/log';
 import { useLastAim } from './ui/use-last-aim';
 import { useLastIds } from './ui/use-last-ids';
@@ -45,7 +44,6 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const lastIds = useLastIds(store, run);
   const ids = run.id ?? lastIds;
   const log = useAttemptLog(store);
-  const status = modelStatus(log.attempts);
   const context = () => ({ plan: settings.plan, cue: cue[0], runCues: settings.runCues, now: Date.now() });
   const reduced = props.reducedMotion ?? prefersReducedMotion();
   // A flash rate above three a second needs the user's yes in Settings. Without it the Run shows the sweep bar only.
@@ -79,7 +77,6 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
         <strong>Jirachi Toolkit</strong>
         <span class="sp" />
         {log.saveProblem ? <span class="tag warn" title={log.saveProblem}>log not saved</span> : null}
-        <span class="pill" title={MODEL_TEXT[status]}>Model: {status}</span>
       </header>
       <div class="tabs" role="tablist" aria-label="Sections">
         {TABS.map((t) => (

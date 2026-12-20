@@ -30,19 +30,16 @@ const withLog = (attempts: unknown[]) => memoryStore({ log: attempts });
 const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
 const goto = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
 const mount = (store: KeyValueStore, extra: object = {}) => render(<App store={store} reducedMotion={false} {...extra} />);
-const banner = () => screen.getByTestId('model-banner').textContent!;
-const pill = () => document.querySelector('.titlebar .pill')!.textContent!;
 const rows = () => [...document.querySelectorAll('[data-testid=log-row]')] as HTMLElement[];
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('Log tab', () => {
-  it('starts empty with the Unconfirmed banner and no entries', () => {
+  it('starts empty with no entries and no model banner or badge', () => {
     mount(memoryStore());
     goto('Log');
-    expect(banner()).toContain('Model: Unconfirmed');
-    expect(banner()).toContain('has not been confirmed against the real game');
-    expect(pill()).toBe('Model: Unconfirmed');
+    expect(screen.queryByTestId('model-banner')).toBeNull();
+    expect(document.body.textContent).not.toContain('Model:');
     expect(screen.getByTestId('empty')).toBeTruthy();
     expect((panel('log').getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -66,7 +63,7 @@ describe('Log tab', () => {
     expect(rows()[0]!.children[3]!.textContent).toBe('-');
   });
 
-  it('editing the result to Shiny on a shiny aim moves the banner to Confirmed, and back', () => {
+  it('editing the result to Shiny and back saves each change', () => {
     const store = withLog([entry()]);
     mount(store);
     goto('Log');
@@ -75,14 +72,11 @@ describe('Log tab', () => {
     fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'Salac!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.queryByTestId('editor')).toBeNull();
-    expect(banner()).toContain('Model: Confirmed');
-    expect(pill()).toBe('Model: Confirmed');
     expect(rows()[0]!.textContent).toContain('Salac!');
     expect((store.dump().log as Attempt[])[0]!.outcome).toEqual({ shiny: true, notes: 'Salac!' });
     fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'edit' }));
     fireEvent.click(screen.getByLabelText('Not shiny'));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(banner()).toContain('Model: Unconfirmed');
   });
 
   it('Cancel leaves the entry alone', () => {
@@ -277,7 +271,7 @@ describe('hooks from Run and Identify', () => {
     expect(saved).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 }, cues: { interval: 500, beeps: 5 } });
   });
 
-  it('an identification with the same aim attaches to that attempt, and a near result makes the banner Supported', async () => {
+  it('an identification with the same aim attaches to that attempt, and a near result is noted on it', async () => {
     const store = memoryStore();
     const run = await armAndFinish(store);
     fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
@@ -299,7 +293,6 @@ describe('hooks from Run and Identify', () => {
     expect(log).toHaveLength(1); // attached, not a second entry
     expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, level: 50 });
     goto('Log');
-    expect(banner()).toContain('Model: Supported');
     expect(rows()[0]!.textContent).toContain('near the aim');
   });
 
@@ -317,6 +310,5 @@ describe('hooks from Run and Identify', () => {
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });
     goto('Log');
-    expect(banner()).toContain('Model: Unconfirmed');
   });
 });

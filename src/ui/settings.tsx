@@ -60,7 +60,7 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
   const [lo, hi] = t.windowMinutes;
   return (
     <Card title="Technique defaults">
-      <p class="mute">The options you set in the game at the start of every run, and how the planner may change them. The non-frame options are the coarse adjustment and the frame type is the fine one.</p>
+      <p class="mute">The options you set in the game at the start of every run, and how the planner may change them.</p>
       <h3 class="sub">Baseline options</h3>
       <div class="row">
         <Segmented label="Text speed" name="base-textSpeed" value={t.baseline.textSpeed} options={seg(OPTION_CHOICES.textSpeed)} onChange={(v) => setBase({ textSpeed: v })} />

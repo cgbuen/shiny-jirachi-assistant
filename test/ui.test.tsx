@@ -171,7 +171,7 @@ describe('app shell', () => {
     render(<App />);
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual(['Run', 'Calculator', 'Identify', 'Log', 'Timers', 'Settings']);
-    expect(screen.getByText('Model: Unconfirmed')).toBeTruthy();
+    expect(screen.queryByText(/^Model:/)).toBeNull(); // no model badge in the title bar
     fireEvent.click(tabs[5]!);
     expect(tabs[5]!.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel', { name: 'Settings' })).toBeTruthy();

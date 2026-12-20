@@ -37,9 +37,9 @@ The page schedules each cue to within half a display frame (about 8 ms at 60 Hz)
 - [ ] **Done card.** Add the attempt to the log from the Done card and check it appears in the Log tab.
   - Result: ____
 
-## 4. Model checks (these decide the "Model" label in the title bar)
+## 4. Model checks
 
-The label stays Unconfirmed until an attempt aimed at one of the nine shiny seeds comes out shiny.
+The app shows no model status. The model counts as confirmed once an attempt aimed at one of the nine shiny seeds comes out shiny and is in the Log.
 
 - [ ] **Checksum model.** One attempt whose aim seed is one of the nine and whose Jirachi is shiny (record it in the Log with the result "shiny").
   - Result: ____

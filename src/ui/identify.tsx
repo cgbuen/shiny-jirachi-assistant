@@ -41,11 +41,11 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
           </select>
         </div>
       </FieldGroup>
-      <div class="group-title">Stats <span class="mute">as shown in the game (leave 0 until entered)</span></div>
+      <div class="group-title">Stats</div>
       <FieldGroup id={`${id}-stats`}>
         {STAT_NAMES.map((s, i) => <NumberField key={s} label={s} id={`${id}-stat-${s}`} narrow value={o.stats[i]!} min={0} max={999} onChange={(v) => setAt('stats', i, v)} />)}
       </FieldGroup>
-      <div class="group-title">EVs <span class="mute">0 unless you trained it</span></div>
+      <div class="group-title">EVs</div>
       <FieldGroup id={`${id}-evs`}>
         {STAT_NAMES.map((s, i) => <NumberField key={s} label={`${s} EV`} id={`${id}-ev-${s}`} narrow value={o.evs[i]!} min={0} max={255} onChange={(v) => setAt('evs', i, v)} />)}
       </FieldGroup>
@@ -159,9 +159,8 @@ export function Identify(props: {
           <button type="button" class="btn" onClick={() => set({ observations: [...s.observations, { ...emptyObservation(), level: Math.min(100, s.previewLevel), nature: s.observations[0]?.nature ?? '' }] })}>+ add a second observation (same Jirachi, another level)</button>
         ) : null}
         <Card title="Held berry">
-          <Segmented<'any' | Berry> label="Keep only" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
+          <Segmented<'any' | Berry> label="" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
             options={[{ value: 'any', label: 'Any' }, { value: 'Salac', label: 'Salac' }, { value: 'Ganlon', label: 'Ganlon' }]} />
-          <p class="mute small">The berry rule comes from a forum post and fits the owner's Jirachi, but it is not checked against the game's code. Use it as a filter, not as proof.</p>
         </Card>
         <Card title="Aimed seed">
           <FieldGroup id="id-aimrow">
@@ -221,7 +220,7 @@ export function Identify(props: {
                   </tbody>
                 </table>
               </div>
-              <p class="mute small">Play times are for the Run's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options in Settings{props.hasIds ? `, TID ${props.character.tid} SID ${props.character.sid}` : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
+              <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options in Settings{props.hasIds ? `, TID ${props.character.tid} SID ${props.character.sid}` : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}

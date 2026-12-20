@@ -109,7 +109,7 @@ JirachiWeb/
       flowplan.ts          Frame / Offset numbers
       timerspec.ts         parse/validate the manual Fixed timer fields
       scheduler.ts         cue time computation (pure, clock injected)
-      attemptlog.ts        attempt record type, (de)serialization, model status
+      attemptlog.ts        attempt record type, (de)serialization
     worker/targets.worker.ts
     ui/                    Preact components: one file per tab
     state/                 shared character, idFrame, plan constants, persistence
@@ -194,7 +194,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 
 **Performance.** About 8 times the single-outcome tuned search over the planning window; target under 3 s for 5 to 15 minutes in the browser; the UI stays responsive and shows progress.
 
-**Not claimed.** All of this relies on the checksum model, which has not been confirmed on real hardware (the banner in 5.11 says so). Per the model the species differences are small constants, so options can compensate: Zigzagoon is +64, which is exactly 8 frame-type steps; Wurmple is +256, exactly the Sound setting; Wingull is +32 in the folded result (4 frame-type steps), exact except where the fold carries. The search is exhaustive and does not depend on this approximation.
+**Not claimed.** All of this relies on the checksum model, which has not been confirmed on real hardware (the app does not show a status for it). Per the model the species differences are small constants, so options can compensate: Zigzagoon is +64, which is exactly 8 frame-type steps; Wurmple is +256, exactly the Sound setting; Wingull is +32 in the folded result (4 frame-type steps), exact except where the fold carries. The search is exhaustive and does not depend on this approximation.
 
 ### 5.5 Gen III dead-battery lookup
 - Seed 0x5A0, PokeRng as above. For frame `j`, the SID is one 16-bit output and the TID the next (exact pairing: follow `Gen3.search` in the Swift source).
@@ -265,7 +265,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 ### 5.11 Attempt log
 - One record per attempt: timestamp, character snapshot, constants, cue settings, `idFrame`, aimed target (play time, seed), outcome (shiny yes/no, free notes), optional identifier observation and result (candidate count, nearest candidate to the aim and its distance).
 - List view with edit and delete; JSON export and import. Stored in `localStorage`.
-- **Model status banner** (derived from the log): *Unconfirmed* (no entries), *Supported* (at least one near-target match), *Confirmed* (at least one attempt aimed at a shiny seed that came out shiny). The banner states that the checksum model has not been confirmed against the real game until the status is *Confirmed*.
+- There is no model status banner or title bar badge. Whether the checksum model holds is judged from the log entries themselves (an attempt aimed at a shiny seed that came out shiny).
 
 ### 5.12 Persistence and offline
 - Settings and log: `localStorage` under one versioned key; unreadable data resets to defaults with a visible notice, and the log is never silently discarded (offer export first).
@@ -372,7 +372,7 @@ Identifier and log
 - [ ] Stats at level 5 of every one of those 54 seeds equal 26/15/13/17/15/15; at level 10 the five seeds 02F9, 1720, 1911, 1C0C, 1F18 have five distinct stat lines (42/25/23/29/26/25, 42/26/23/30/25/26, 42/26/22/29/25/25, 42/25/22/30/25/25, 42/25/22/29/26/26).
 - [ ] A second observation at another level reduces candidates only to seeds matching both.
 - [ ] The near-target check shows the luck chance: `candidates * (2*window+1) / 65536`, which is about 3.4% for 54 candidates and a window of 20 on each side (the 31 Salac candidates give about 1.9%).
-- [ ] An attempt round-trips through the log (save, reload, export, import); the model banner moves between Unconfirmed, Supported, Confirmed exactly as defined in section 5.11.
+- [ ] An attempt round-trips through the log (save, reload, export, import).
 
 Non-functional
 - [ ] `dist/index.html` is a single file, under 500 KB, opens from `file://`, makes **zero** network requests (checked in browser dev tools).
@@ -429,5 +429,5 @@ Non-functional
 7. Run screen: Plan, Start, TID, Target, Arm, then armed view with Nudge (Variable Offset engine underneath).
 8. Practice and bias.
 9. Jirachi identifier.
-10. Attempt log and model status banner.
+10. Attempt log.
 11. Device checklist and mutation run.

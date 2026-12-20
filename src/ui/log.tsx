@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { MODEL_TEXT, MAX_NOTES, modelStatus, type Attempt } from '../core/attemptlog';
+import { MAX_NOTES, type Attempt } from '../core/attemptlog';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { frameFor, offsetMs } from '../core/flowplan';
 import { copyText } from './clipboard';
@@ -42,7 +42,6 @@ function Editor(props: { attempt: Attempt; onSave: (outcome: Attempt['outcome'])
 /** The Log tab: the banner, the list with edit and delete, export and import. */
 export function Log(props: { log: AttemptLog }) {
   const { log } = props;
-  const status = modelStatus(log.attempts);
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -68,10 +67,6 @@ export function Log(props: { log: AttemptLog }) {
   const sorted = [...log.attempts].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return (
     <>
-      <div class={`notice status-${status.toLowerCase()}`} data-testid="model-banner" role="status">
-        <b>Model: {status}.</b> {MODEL_TEXT[status]}
-        <div class="mute small">Unconfirmed, then Supported (a logged result lay near its aim), then Confirmed (a shiny result aimed at a shiny seed).</div>
-      </div>
       {log.saveProblem ? (
         <div class="notice" role="alert" data-testid="save-problem">{log.saveProblem} <button type="button" class="btn" onClick={exportFile}>Export JSON</button></div>
       ) : null}

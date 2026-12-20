@@ -1,7 +1,6 @@
 import { MAX_FRAMES, MAX_NAME_LENGTH, type Character } from './checksum';
 import { CHARSET } from './charset';
 import type { PlanConstants } from './flowplan';
-import { isShinySeed } from './shiny';
 
 // The attempt log (SPEC 5.11): one record per attempt, JSON export and import, and the model status derived
 // from it. Pure data and validation, no storage. Nothing here ever modifies an existing log when a file is
@@ -42,24 +41,6 @@ export interface Attempt {
   outcome: { shiny: boolean | null; notes: string };
   identification: Identification | null;
 }
-
-export type ModelStatus = 'Unconfirmed' | 'Supported' | 'Confirmed';
-
-/**
- * Confirmed: an attempt aimed at a shiny seed came out shiny. Supported: at least one identification found a
- * candidate near the aim. Otherwise Unconfirmed. Confirmed wins over Supported.
- */
-export function modelStatus(attempts: readonly Attempt[]): ModelStatus {
-  if (attempts.some((a) => a.outcome.shiny === true && a.aim !== null && isShinySeed(a.aim.seed))) return 'Confirmed';
-  if (attempts.some((a) => a.identification?.supported === true)) return 'Supported';
-  return 'Unconfirmed';
-}
-
-export const MODEL_TEXT: Record<ModelStatus, string> = {
-  Unconfirmed: 'The checksum model has not been confirmed against the real game.',
-  Supported: 'At least one result lay near its aim. The checksum model is supported but not yet confirmed against the real game.',
-  Confirmed: 'A shiny Jirachi came out of an attempt aimed at a shiny seed.',
-};
 
 /** A new id from the time and a random part (both injectable for tests). */
 export const newAttemptId = (now: number, random: () => number = Math.random): string =>

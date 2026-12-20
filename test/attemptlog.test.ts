@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LOG_FORMAT, MAX_NOTES, mergeLog, modelStatus, newAttemptId, parseLog, readStoredLog, serializeLog, validateAttempt,
+  LOG_FORMAT, MAX_NOTES, mergeLog, newAttemptId, parseLog, readStoredLog, serializeLog, validateAttempt,
   type Attempt,
 } from '../src/core/attemptlog';
 import { DEFAULT_PLAN } from '../src/core/flowplan';
@@ -16,32 +16,7 @@ const attempt = (over: Partial<Attempt> = {}): Attempt => ({
   cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null }, idFrame: 4500,
   aim: { frames: 8 * 3600 + 2 * 60 + 27, seed: 0xf500 }, outcome: { shiny: null, notes: '' }, identification: null, ...over,
 });
-const SHINY_SEED = 0xf500;
-const NOT_SHINY = 0x2354;
 const ident = (supported: boolean) => ({ candidates: 54, window: 20, supported, nearestSeed: 0x2354, nearestDistance: 3, level: 5 });
-
-describe('model status', () => {
-  it('is Unconfirmed for an empty log and for entries with nothing to show', () => {
-    expect(modelStatus([])).toBe('Unconfirmed');
-    expect(modelStatus([attempt()])).toBe('Unconfirmed');
-    expect(modelStatus([attempt({ outcome: { shiny: false, notes: '' }, identification: ident(false) })])).toBe('Unconfirmed');
-  });
-  it('is Supported once an identification found a candidate near the aim', () => {
-    expect(modelStatus([attempt({ identification: ident(true) })])).toBe('Supported');
-    expect(modelStatus([attempt(), attempt({ id: 'a2', identification: ident(true) })])).toBe('Supported');
-  });
-  it('is Confirmed when an attempt aimed at a shiny seed came out shiny, and that beats Supported', () => {
-    const win = attempt({ id: 'w', outcome: { shiny: true, notes: '' } });
-    expect(modelStatus([win])).toBe('Confirmed');
-    expect(modelStatus([attempt({ identification: ident(true) }), win])).toBe('Confirmed');
-  });
-  it('shiny without a shiny aim does not confirm, and neither does a shiny aim that was not shiny or not recorded', () => {
-    expect(modelStatus([attempt({ aim: { frames: 1, seed: NOT_SHINY }, outcome: { shiny: true, notes: '' } })])).toBe('Unconfirmed');
-    expect(modelStatus([attempt({ aim: null, outcome: { shiny: true, notes: '' } })])).toBe('Unconfirmed');
-    expect(modelStatus([attempt({ aim: { frames: 1, seed: SHINY_SEED }, outcome: { shiny: false, notes: '' } })])).toBe('Unconfirmed');
-    expect(modelStatus([attempt({ aim: { frames: 1, seed: SHINY_SEED }, outcome: { shiny: null, notes: '' } })])).toBe('Unconfirmed');
-  });
-});
 
 describe('export and import', () => {
   const full = [
