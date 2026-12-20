@@ -21,10 +21,9 @@ export interface Summary<T extends TargetRow> {
   rival: Starter;
   /** 00:00 is hard to set exactly. */
   hardClock: boolean;
-  /** The top-ranked reachable target (coverage, then worst, then earlier), or null when none has any nudge. */
+  /** The top-ranked reachable target (coverage, then earlier), or null when none has any nudge. */
   best: T | null;
   coverage: number;
-  worst: number;
   /** The earliest reachable target with coverage at least the minimum, or null. */
   earliestGood: T | null;
   /** True when `earliestGood` exists. */
@@ -42,7 +41,7 @@ export function summarize<T extends TargetRow>(starter: Starter, clock: Clock, s
   const good = reachable.filter((s) => s.coverage >= t.minCoverage).sort((a, b) => a.frames - b.frames)[0] ?? null;
   return {
     starter, clock, rival: RIVAL_STARTER[starter], hardClock: clock === '00:00',
-    best, coverage: best?.coverage ?? 0, worst: best?.worst ?? 0, earliestGood: good, meetsMinimum: good !== null,
+    best, coverage: best?.coverage ?? 0, earliestGood: good, meetsMinimum: good !== null,
   };
 }
 
@@ -65,14 +64,14 @@ export interface PathWindow {
 /** Score one starter and clock combination. */
 export function* scoreCombo(c: Character, starter: Starter, clock: Clock, t: Technique, w: PathWindow): Generator<Progress, PathOption> {
   const variant: Character = { ...c, starter, clock };
-  const scored = yield* scoreWindow(variant, t, Math.max(w.lo, w.notBefore), w.hi);
+  const scored = yield* scoreWindow(variant, Math.max(w.lo, w.notBefore), w.hi);
   return summarize(starter, clock, scored, t, w.notBefore);
 }
 
-/** Alternatives order: coverage high, worst low, clock easier, then the earlier best target. */
+/** Alternatives order: coverage high, clock easier, then the earlier best target. */
 export function rankOptions<T extends TargetRow>(options: readonly Summary<T>[]): Summary<T>[] {
   return [...options].sort((a, b) =>
-    b.coverage - a.coverage || a.worst - b.worst || CLOCK_EASE[a.clock] - CLOCK_EASE[b.clock]
+    b.coverage - a.coverage || CLOCK_EASE[a.clock] - CLOCK_EASE[b.clock]
     || (a.best?.frames ?? Infinity) - (b.best?.frames ?? Infinity)
     || STARTERS.indexOf(a.starter) - STARTERS.indexOf(b.starter));
 }

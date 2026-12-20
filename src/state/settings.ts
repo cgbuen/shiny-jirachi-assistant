@@ -1,6 +1,5 @@
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
-import type { OptionVariant } from '../core/shiny';
 import { needsConfirmation, type CueSettings } from '../cues/gating';
 import { RUN_CUES, type RunCues } from './run';
 
@@ -28,7 +27,7 @@ export function parsePlanConstants(raw: unknown): PlanConstants {
   };
 }
 
-/** The domain of each option, so a saved baseline can be checked. */
+/** The domain of each option, so a saved aim can be checked. */
 export const OPTION_CHOICES = {
   textSpeed: ['Slow', 'Mid', 'Fast'], battleScene: ['On', 'Off'], battleStyle: ['Shift', 'Set'], sound: ['Mono', 'Stereo'],
   buttonMode: ['Normal', 'LR', 'L=A'],
@@ -38,22 +37,11 @@ export const TECHNIQUE_LIMITS = { minCoverage: [1, 8], minutes: [0, 59], frameTy
 export function parseTechnique(raw: unknown): Technique {
   const r = isRecord(raw) ? raw : {};
   const d = DEFAULT_TECHNIQUE;
-  const b = isRecord(r.baseline) ? r.baseline : {};
-  const pick = <K extends keyof typeof OPTION_CHOICES>(k: K): OptionVariant[K] => {
-    const choices: readonly string[] = OPTION_CHOICES[k];
-    return (typeof b[k] === 'string' && choices.includes(b[k]) ? b[k] : d.baseline[k]) as OptionVariant[K];
-  };
-  const [fl, fh] = TECHNIQUE_LIMITS.frameType;
-  const baseline: OptionVariant = {
-    textSpeed: pick('textSpeed'), battleScene: pick('battleScene'), battleStyle: pick('battleStyle'), sound: pick('sound'), buttonMode: pick('buttonMode'),
-    frameType: finite(b.frameType) ? clampInt(b.frameType, fl, fh) : d.baseline.frameType,
-  };
   const [cl, ch] = TECHNIQUE_LIMITS.minCoverage;
   const [ml, mh] = TECHNIQUE_LIMITS.minutes;
   const w = Array.isArray(r.windowMinutes) && r.windowMinutes.length === 2 && r.windowMinutes.every(finite)
     ? [clampInt(r.windowMinutes[0] as number, ml, mh), clampInt(r.windowMinutes[1] as number, ml, mh)] as const : d.windowMinutes;
   return {
-    baseline,
     minCoverage: finite(r.minCoverage) ? clampInt(r.minCoverage, cl, ch) : d.minCoverage,
     windowMinutes: w[0] <= w[1] ? w : d.windowMinutes,
   };

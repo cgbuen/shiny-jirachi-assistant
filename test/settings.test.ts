@@ -31,10 +31,8 @@ describe('parseTechnique', () => {
   it('round-trips the defaults through JSON', () => {
     expect(parseTechnique(JSON.parse(JSON.stringify(DEFAULT_TECHNIQUE)))).toEqual(DEFAULT_TECHNIQUE);
   });
-  it('keeps valid options and replaces unknown ones, clamping the frame type', () => {
-    const t = parseTechnique({ baseline: { textSpeed: 'Slow', sound: 'Surround', buttonMode: 'LR', frameType: 99 } });
-    expect(t.baseline).toMatchObject({ textSpeed: 'Slow', sound: 'Stereo', buttonMode: 'LR', frameType: 20, battleScene: 'Off' });
-    expect(parseTechnique({ baseline: { frameType: 0 } }).baseline.frameType).toBe(1);
+  it('ignores a saved baseline, which the planner no longer uses', () => {
+    expect(parseTechnique({ baseline: { textSpeed: 'Slow', frameType: 99 } })).toEqual(DEFAULT_TECHNIQUE);
   });
   it('ignores the old nudge limit and per-option permissions in saved data', () => {
     const t = parseTechnique({ nudgeLimit: 1, mayChange: { sound: false } });

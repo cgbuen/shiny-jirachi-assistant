@@ -220,7 +220,7 @@ export function Identify(props: {
                   </tbody>
                 </table>
               </div>
-              <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options in Settings{props.hasIds ? `, TID ${props.character.tid} SID ${props.character.sid}` : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
+              <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target{props.hasIds ? `, TID ${props.character.tid} SID ${props.character.sid}` : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}

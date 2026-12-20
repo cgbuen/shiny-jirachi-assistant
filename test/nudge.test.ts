@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { describeKey, nudgeItems, NOTHING_SEEN, outcomeFor } from '../src/core/nudge';
-import { DEFAULT_TECHNIQUE, OUTCOMES } from '../src/core/planner';
+import { describeKey, nudgeRows, NOTHING_SEEN, outcomeFor } from '../src/core/nudge';
+import { OUTCOMES, START_OPTIONS } from '../src/core/planner';
 
-const base = DEFAULT_TECHNIQUE.baseline;
-
-describe('nudgeItems', () => {
-  it('lists nothing for the baseline itself', () => expect(nudgeItems(base, base)).toEqual([]));
-  it('lists only changed options, in option order, with stable keys', () => {
-    const v = { ...base, frameType: base.frameType === 12 ? 11 : 12, sound: base.sound === 'Stereo' ? 'Mono' : 'Stereo' } as typeof base;
-    const items = nudgeItems(base, v);
-    expect(items.map((i) => i.option)).toEqual(['Sound', 'Frame type']);
-    expect(items[1]).toMatchObject({ key: `frameType=${v.frameType}`, from: String(base.frameType), to: String(v.frameType) });
+describe('nudgeRows', () => {
+  it('lists every option with its value, in the game option order, with stable keys', () => {
+    const v = { ...START_OPTIONS, frameType: 12, sound: 'Mono' } as typeof START_OPTIONS;
+    const rows = nudgeRows(v);
+    expect(rows.map((r) => r.option)).toEqual(['Text speed', 'Battle scene', 'Battle style', 'Sound', 'Button mode', 'Frame type']);
+    expect(rows.map((r) => r.value)).toEqual(['Fast', 'Off', 'Set', 'Mono', 'L=A', '12']);
+    expect(rows[5]).toMatchObject({ key: 'frameType=12' });
   });
   it('describes a key for the stale warning', () => expect(describeKey('frameType=12')).toBe('Frame type 12'));
 });

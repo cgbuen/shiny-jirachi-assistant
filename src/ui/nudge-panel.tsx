@@ -1,8 +1,8 @@
 import { useMemo } from 'preact/hooks';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { spreadOf } from '../core/jirachi';
-import { describeKey, nudgeItems, nudgeRows, outcomeFor } from '../core/nudge';
-import { bestNudgeAt, nearestNudgeTime, type Technique } from '../core/planner';
+import { describeKey, nudgeRows, outcomeFor } from '../core/nudge';
+import { bestNudgeAt, nearestNudgeTime } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable, targetForPlay } from '../core/scheduler';
 import { runCharacter, type RunAction, type RunCues, type RunState } from '../state/run';
@@ -17,30 +17,29 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(0)} s`;
  * nearby play time when this one has no nudge for what you met. One line while the cue span is running.
  */
 export function NudgePanel(props: {
-  state: RunState; dispatch: (a: RunAction) => void; technique: Technique; plan: PlanConstants; cues: RunCues; collapsed: boolean; canChange: boolean;
+  state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; collapsed: boolean; canChange: boolean;
 }) {
-  const { state: s, dispatch, technique: t, plan: k } = props;
+  const { state: s, dispatch, plan: k } = props;
   const engine = s.engine!;
   const id = s.id!;
   const P = s.target! + engine.adjusted;
   const outcome = outcomeFor(s.seen);
   const character = useMemo(() => runCharacter(s), [s.plan, s.id]);
-  const nudge = useMemo(() => bestNudgeAt(character, outcome, t, P), [character, outcome, t, P]);
-  const items = nudge ? nudgeItems(t.baseline, nudge.variant) : [];
-  const rows = nudge ? nudgeRows(t.baseline, nudge.variant) : [];
+  const nudge = useMemo(() => bestNudgeAt(character, outcome, P), [character, outcome, P]);
+  const rows = nudge ? nudgeRows(nudge.variant) : [];
   // Nearest play time with a nudge, only when this one has none. Recomputed when a re-aim is refused (the clock moved).
   const near = useMemo(() => {
     if (nudge !== null || s.startedAt === null) return null;
     const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, props.cues.interval, props.cues.beeps, k);
-    return notBefore === null ? null : nearestNudgeTime(character, outcome, t, P, notBefore, REAIM_RADIUS);
-  }, [nudge, character, outcome, t, P, s.armError]);
+    return notBefore === null ? null : nearestNudgeTime(character, outcome, P, notBefore, REAIM_RADIUS);
+  }, [nudge, character, outcome, P, s.armError]);
   const allDone = rows.every((r) => s.doneItems.includes(r.key));
   const stale = s.doneItems.filter((key) => !rows.some((r) => r.key === key));
 
   if (props.collapsed) {
     return (
       <p class={`pill nudge-line ${nudge && allDone && stale.length === 0 ? '' : 'warn'}`} data-testid="nudge-line">
-        {nudge === null ? 'Nudge: none for what you met' : `Nudge: ${items.length === 0 ? 'baseline options' : items.map((i) => `${i.option} ${i.from} → ${i.to}`).join(', ')} · ${allDone ? 'all set ✓' : 'NOT SET'}`}
+        {nudge === null ? 'Nudge: none for what you met' : `Nudge: ${rows.map((r) => r.value).join(' · ')} · ${allDone ? 'all set ✓' : 'NOT SET'}`}
       </p>
     );
   }
@@ -77,12 +76,12 @@ export function NudgePanel(props: {
           {near ? (
             <>
               <table>
-                <thead><tr><th>Nearest play time that works</th><th class="m">Shift</th><th>Option changes</th><th class="m">Time until cue</th></tr></thead>
+                <thead><tr><th>Nearest play time that works</th><th class="m">Shift</th><th>Options to set</th><th class="m">Time until cue</th></tr></thead>
                 <tbody>
                   <tr class="sel" data-testid="reaim-row">
                     <td class="m">{formatPlayTime(near.frames)}</td>
                     <td class="m">{near.frames - P > 0 ? '+' : ''}{near.frames - P} frames</td>
-                    <td>{near.changes.length === 0 ? 'none' : near.changes.join(', ')}</td>
+                    <td class="m">{nudgeRows(near.variant).map((r) => r.value).join(' · ')}</td>
                     <td class="m">{secs(targetForPlay(near.frames, id.frame, k) - elapsed)}</td>
                   </tr>
                 </tbody>
@@ -100,7 +99,7 @@ export function NudgePanel(props: {
 
       {stale.length > 0 ? (
         <p class="notice" role="alert" data-testid="stale-warning">
-          You already marked {stale.map(describeKey).join(', ')} as set, but this list no longer asks for it. Set {stale.length === 1 ? 'it' : 'them'} back to the baseline in the game.
+          You already marked {stale.map(describeKey).join(', ')} as set, but this list no longer asks for it. Change {stale.length === 1 ? 'it' : 'them'} to the value in the list.
         </p>
       ) : null}
     </div>

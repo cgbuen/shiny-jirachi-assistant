@@ -46,7 +46,7 @@ export function TargetStep(props: {
     if (missing.length === 0) return;
     setError(null);
     setProgress({ done: 0, total: 1 });
-    const running = props.runner({ character, technique: t, combos: missing, lo: win.lo, hi: win.hi }, (p) => setProgress(p));
+    const running = props.runner({ character, combos: missing, lo: win.lo, hi: win.hi }, (p) => setProgress(p));
     job.current = running;
     running.done.then(
       (result) => {

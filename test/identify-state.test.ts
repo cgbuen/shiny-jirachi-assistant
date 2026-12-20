@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NO_EVS } from '../src/core/identify';
-import { emptyObservation, enteredObservations, parseIdentify, setSix, DEFAULT_IDENTIFY } from '../src/state/identify';
+import { NOTHING_SEEN } from '../src/core/nudge';
+import { START_OPTIONS } from '../src/core/planner';
+import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY } from '../src/state/identify';
 
 describe('setSix', () => {
   it('replaces only the chosen entry and leaves the original alone', () => {
@@ -30,5 +32,26 @@ describe('stored observation fields', () => {
     expect(enteredObservations(DEFAULT_IDENTIFY)).toEqual([]);
     const one = { ...emptyObservation(), stats: setSix(NO_EVS, 3, 17) };
     expect(enteredObservations({ ...DEFAULT_IDENTIFY, observations: [one] })).toHaveLength(1);
+  });
+});
+
+describe('parseLastAim', () => {
+  const options = { textSpeed: 'Slow', battleScene: 'On', battleStyle: 'Shift', sound: 'Mono', buttonMode: 'LR', frameType: 7 };
+  it('keeps the options and encounters saved with the aim', () => {
+    const seen = { zigzagoon: true, wurmple: false, wingull: true };
+    expect(parseLastAim({ seed: 0xf500, frames: 100, options, seen })).toEqual({ seed: 0xf500, frames: 100, options, seen });
+  });
+  it('treats a record saved before them as the starting options with nothing met', () => {
+    expect(parseLastAim({ seed: 0xf500, frames: 100 })).toEqual({ seed: 0xf500, frames: 100, options: START_OPTIONS, seen: NOTHING_SEEN });
+  });
+  it('replaces options that are not the game\'s choices and reads only true as seen', () => {
+    const got = parseLastAim({ seed: 1, frames: 2, options: { ...options, sound: 'Surround' }, seen: { zigzagoon: 'yes', wurmple: true } })!;
+    expect(got.options).toEqual(START_OPTIONS);
+    expect(got.seen).toEqual({ zigzagoon: false, wurmple: true, wingull: false });
+    expect(parseLastAim({ seed: 1, frames: 2, options: { ...options, frameType: 99 } })!.options).toEqual(START_OPTIONS);
+  });
+  it('rejects a record without a usable seed or play time', () => {
+    expect(parseLastAim({ seed: 'x', frames: 2 })).toBeNull();
+    expect(parseLastAim(null)).toBeNull();
   });
 });

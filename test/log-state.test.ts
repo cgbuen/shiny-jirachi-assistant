@@ -2,18 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { validateAttempt, type Attempt, type Identification } from '../src/core/attemptlog';
 import { playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_PLAN } from '../src/core/flowplan';
-import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
+import { START_OPTIONS, bestNudgeAt, OUTCOMES } from '../src/core/planner';
 import { DEFAULT_CUES } from '../src/cues/gating';
 import { attachIdentification, attemptFromRun, standaloneAttempt, type Context } from '../src/state/log';
 import { initialRun, runCharacter, runReducer, type RunAction, type RunState } from '../src/state/run';
 import { offsetMs, frameFor } from '../src/core/flowplan';
 import { variableConfig } from '../src/state/run';
 
-const TECH: Technique = {
-  ...DEFAULT_TECHNIQUE,
-  baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-  windowMinutes: [8, 8], minCoverage: 1,
-};
 const P = playTimeFrames(8, 2, 27);
 const CTX: Context = { plan: DEFAULT_PLAN, cue: { ...DEFAULT_CUES, flashMs: 150 }, runCues: { interval: 400, beeps: 4 }, now: Date.UTC(2026, 0, 2, 3, 4, 5), id: 'fixed' };
 const run = (s: RunState, ...as: RunAction[]) => as.reduce(runReducer, s);
@@ -27,46 +22,46 @@ const found = (over: Partial<Identification> = {}): Identification => ({ candida
 
 describe('attemptFromRun', () => {
   it('is null before there is a TID, a target or an armed engine', () => {
-    expect(attemptFromRun(initialRun(), TECH, CTX)).toBeNull();
-    expect(attemptFromRun(run(initialRun(), { type: 'plan', patch: { name: 'Ａ' } }), TECH, CTX)).toBeNull();
+    expect(attemptFromRun(initialRun(), CTX)).toBeNull();
+    expect(attemptFromRun(run(initialRun(), { type: 'plan', patch: { name: 'Ａ' } }), CTX)).toBeNull();
   });
   it('holds the character, ids, constants, cues, idFrame and the aim, and is a valid entry', () => {
     const s = armed();
-    const a = attemptFromRun(s, TECH, CTX)!;
+    const a = attemptFromRun(s, CTX)!;
     expect(validateAttempt(a)).toEqual(a);
     expect(a).toMatchObject({ id: 'fixed', at: '2026-01-02T03:04:05.000Z', idFrame: 4500, constants: DEFAULT_PLAN, outcome: { shiny: null, notes: '' }, identification: null });
     expect(a.character).toMatchObject({ name: 'ＺＺＺＧＧ', gender: 'Boy', tid: 17070, sid: 2128, starter: 'Mudkip', clock: 'XX:00' });
     expect(a.cues).toEqual({ interval: 400, beeps: 4, flashMs: 150, latencyMs: 0, noFlash: null });
     const none = OUTCOMES.find((o) => !o.zigzagoon && !o.wurmple && !o.wingull)!;
-    const nudge = bestNudgeAt({ ...runCharacter(s), ...TECH.baseline }, none, TECH, P);
+    const nudge = bestNudgeAt(runCharacter(s), none, P);
     expect(nudge).not.toBeNull();
     expect(a.aim).toEqual({ frames: P, seed: nudge!.seed });
     expect(a.character).toMatchObject(nudge!.variant); // the options the nudge asked for
   });
   it('follows the encounters ticked and the frames moved', () => {
-    // With the baseline and one change allowed, Zigzagoon alone has a nudge at P and at P + 1.
+    // Zigzagoon alone has a nudge at P + 1.
     const s = armed([{ type: 'seen', patch: { zigzagoon: true } }, { type: 'armedAdjust', delta: 1, now: 2000, k: DEFAULT_PLAN }]);
-    const a = attemptFromRun(s, TECH, CTX)!;
+    const a = attemptFromRun(s, CTX)!;
     expect(a.character).toMatchObject({ seenZigzagoon: true, seenWurmple: false, seenWingull: false });
     const o = OUTCOMES.find((x) => x.zigzagoon && !x.wurmple && !x.wingull)!;
-    const n = bestNudgeAt({ ...runCharacter(s), ...TECH.baseline, seenZigzagoon: true }, o, TECH, P + 1)!;
+    const n = bestNudgeAt({ ...runCharacter(s), seenZigzagoon: true }, o, P + 1)!;
     expect(n).not.toBeNull();
     expect(a.aim).toEqual({ frames: P + 1, seed: n.seed });
     expect(a.character).toMatchObject(n.variant);
   });
-  it('has no aim and the baseline options when there is no nudge for what was met', () => {
+  it('has no aim and the starting options when there is no nudge for what was met', () => {
     // Zigzagoon and Wingull together have no nudge at P.
     const s = armed([{ type: 'seen', patch: { zigzagoon: true, wingull: true } }]);
     const o = OUTCOMES.find((x) => x.zigzagoon && !x.wurmple && x.wingull)!;
-    expect(bestNudgeAt({ ...runCharacter(s), ...TECH.baseline, seenZigzagoon: true, seenWingull: true }, o, TECH, P)).toBeNull();
-    const a = attemptFromRun(s, TECH, CTX)!;
+    expect(bestNudgeAt({ ...runCharacter(s), seenZigzagoon: true, seenWingull: true }, o, P)).toBeNull();
+    const a = attemptFromRun(s, CTX)!;
     expect(a.aim).toBeNull();
-    expect(a.character).toMatchObject({ ...TECH.baseline, seenZigzagoon: true, seenWingull: true });
+    expect(a.character).toMatchObject({ ...START_OPTIONS, seenZigzagoon: true, seenWingull: true });
     expect(validateAttempt(a)).toEqual(a);
   });
   it('makes an id and a time when none is given', () => {
     const rest: Context = { plan: CTX.plan, cue: CTX.cue, runCues: CTX.runCues, now: CTX.now };
-    const a = attemptFromRun(armed(), TECH, rest)!;
+    const a = attemptFromRun(armed(), rest)!;
     expect(a.id).toMatch(/^[0-9a-z]+-[0-9a-z]+$/);
     expect(a.at).toBe(new Date(CTX.now).toISOString());
   });
@@ -74,8 +69,8 @@ describe('attemptFromRun', () => {
 
 describe('attachIdentification', () => {
   const base = (id: string, aim: Attempt['aim'], at = '2026-01-01T00:00:00.000Z'): Attempt =>
-    ({ ...attemptFromRun(armed(), TECH, { ...CTX, id })!, aim, at });
-  const fb = () => standaloneAttempt(armed(), TECH, { ...CTX, id: 'new' });
+    ({ ...attemptFromRun(armed(), { ...CTX, id })!, aim, at });
+  const fb = () => standaloneAttempt(armed(), { ...CTX, id: 'new' });
   const AIM = { frames: P, seed: 0xf500 };
 
   it('puts the result on the newest attempt with the same aim that has none', () => {
@@ -105,8 +100,15 @@ describe('attachIdentification', () => {
     expect(none.attempts[0]!.identification).toBeNull();
   });
   it('standalone entries are valid even without a TID', () => {
-    const s = standaloneAttempt(initialRun(), TECH, CTX);
+    const s = standaloneAttempt(initialRun(), CTX);
     expect(validateAttempt(s)).toEqual(s);
     expect(s).toMatchObject({ idFrame: null, aim: null });
+  });
+  it('standalone entries use the options and encounters of the last aim when there is one', () => {
+    const options = { ...START_OPTIONS, frameType: 12, sound: 'Mono' as const };
+    const s = standaloneAttempt(armed(), CTX, { options, seen: { zigzagoon: true, wurmple: false, wingull: true } });
+    expect(validateAttempt(s)).toEqual(s);
+    expect(s.character).toMatchObject({ ...options, seenZigzagoon: true, seenWurmple: false, seenWingull: true });
+    expect(standaloneAttempt(armed(), CTX).character).toMatchObject(START_OPTIONS);
   });
 });

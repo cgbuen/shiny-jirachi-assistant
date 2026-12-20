@@ -21,11 +21,8 @@ const stepEl = (n: string) => document.querySelector(`[data-step="${n}"]`) as HT
 const mode = (n: string) => stepEl(n).className.replace('step ', '');
 const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelText(label), { target: { value: v } });
 const tech = (over: Partial<Technique>): Technique => ({ ...DEFAULT_TECHNIQUE, ...over });
-/** R's own options as the baseline, with the window on minute 8 so 08m 02s 27F is inside it. */
-const R_ONLY = tech({
-  baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-  windowMinutes: [8, 8], minCoverage: 1,
-});
+/** The window on minute 8 so 08m 02s 27F is inside it. */
+const R_ONLY = tech({ windowMinutes: [8, 8], minCoverage: 1 });
 
 /** R's play time 08m 02s 27F and one a few seconds later, as a fixed target list (the planner is not involved). */
 const R_PLAY = playTimeFrames(8, 2, 27);

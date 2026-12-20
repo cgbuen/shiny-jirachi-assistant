@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { App } from '../src/app';
 import { formatPlayTime, playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
-import { nudgeItems } from '../src/core/nudge';
+import { nudgeRows } from '../src/core/nudge';
 import { spreadOf } from '../src/core/jirachi';
 import type { OptionVariant } from '../src/core/shiny';
 import { runCharacter, initialRun } from '../src/state/run';
@@ -18,17 +18,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const memoryStore = (): KeyValueStore => { let v: string | null = null; return { getItem: () => v, setItem: (_k, s) => { v = s; } }; };
 const run = () => within(document.getElementById('panel-run')!);
 const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelText(label), { target: { value: v } });
-// R's own options as the baseline, with two-change nudges so some outcomes have a nudge at 8m02s27f and some do not.
-const TECH: Technique = {
-  ...DEFAULT_TECHNIQUE,
-  baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-  windowMinutes: [8, 8], minCoverage: 1,
-};
+// Some outcomes have a nudge at 8m02s27f and some do not.
+const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 1 };
 const P = playTimeFrames(8, 2, 27);
-const R = (() => { const s = initialRun({ name: 'ＺＺＺＧＧ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:00' }); return { ...runCharacter({ ...s, id: { frame: 4500, tid: 17070, sid: 2128 } }), ...TECH.baseline }; })();
+const R = (() => { const s = initialRun({ name: 'ＺＺＺＧＧ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:00' }); return runCharacter({ ...s, id: { frame: 4500, tid: 17070, sid: 2128 } }); })();
 const outcomeIndex = OUTCOMES.map((_, i) => i);
-const withNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, TECH, P) !== null);
-const withoutNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, TECH, P) === null);
+const withNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, P) !== null);
+const withoutNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, P) === null);
 
 async function armed() {
   render(<App store={memoryStore()} planRunner={fixedPlanRunner([P]).runner} technique={TECH} reducedMotion={false} />);
@@ -61,7 +57,7 @@ describe('Nudge panel', () => {
     expect(document.querySelector('[data-testid=nudge-panel]')).toBeTruthy();
     const key = (z: boolean, w: boolean, g: boolean) => OUTCOMES.findIndex((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g);
     const expectFor = (z: boolean, w: boolean, g: boolean) => {
-      const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, TECH, P);
+      const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, P);
       if (n) { expect(screen.queryByTestId('nudge-status')).toBeNull(); expect(values()).toEqual(variantValues(n.variant)); }
       else expect(status()).toContain('no nudge');
     };
@@ -76,11 +72,11 @@ describe('Nudge panel', () => {
     await armed();
     const combos = [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [true, true, false], [true, false, true], [false, true, true], [true, true, true]] as const;
     const asked = combos.map(([z, w, g]) => {
-      const n = bestNudgeAt(R, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, TECH, P);
-      return { z, w, g, items: n ? nudgeItems(TECH.baseline, n.variant) : null };
+      const n = bestNudgeAt(R, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, P);
+      return { z, w, g, items: n ? nudgeRows(n.variant) : null };
     });
-    const first = asked.find((a) => a.items && a.items.length > 0)!;
-    const other = asked.find((a) => a.items !== null && a.items.length > 0 && !a.items.every((i) => first.items!.some((j) => j.key === i.key)));
+    const first = asked.find((a) => a.items !== null)!;
+    const other = asked.find((a) => a.items !== null && !first.items!.every((i) => a.items!.some((j) => j.key === i.key)));
     const setTicks = (a: { z: boolean; w: boolean; g: boolean }) => {
       for (const [n, want] of [['Zigzagoon', a.z], ['Wurmple', a.w], ['Wingull', a.g]] as const) {
         if ((run().getByLabelText(n) as HTMLInputElement).checked !== want) tick(n);
@@ -101,7 +97,7 @@ describe('Nudge panel', () => {
     const key = (z: boolean, w: boolean, g: boolean) => OUTCOMES.findIndex((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g);
     const aim = () => screen.queryByTestId('nudge-aim')?.textContent ?? null;
     const expectFor = (z: boolean, w: boolean, g: boolean) => {
-      const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, TECH, P);
+      const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, P);
       if (n) expect(aim()).toBe(`Aiming at seed ${n.seed.toString(16).toUpperCase().padStart(4, '0')} · ${spreadOf(n.seed).nature}`);
       else expect(aim()).toBeNull();
     };
@@ -140,7 +136,7 @@ describe('Nudge panel', () => {
     const before = screen.getByTestId('armed-target').textContent;
     fireEvent.click(run().getByRole('button', { name: '+1 frame' }));
     expect(screen.getByTestId('armed-target').textContent).toContain('+1 frames');
-    const n = bestNudgeAt(R, OUTCOMES[7]!, TECH, P + 1); // the nudge follows the play time actually aimed at
+    const n = bestNudgeAt(R, OUTCOMES[7]!, P + 1); // the nudge follows the play time actually aimed at
     if (n) expect(values()).toEqual(variantValues(n.variant));
     else expect(status()).toContain(formatPlayTime(P + 1));
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));

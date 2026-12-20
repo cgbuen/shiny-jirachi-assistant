@@ -3,6 +3,10 @@ import { NATURES, natureIndex } from '../core/natures';
 import { DEFAULT_WINDOW, NO_EVS, type Observation, type Six } from '../core/identify';
 import type { IdRow } from '../core/gen3';
 import { clampInt } from '../core/u32';
+import { NOTHING_SEEN, type Seen } from '../core/nudge';
+import { START_OPTIONS } from '../core/planner';
+import type { OptionVariant } from '../core/shiny';
+import { OPTION_CHOICES, TECHNIQUE_LIMITS } from './settings';
 
 // The Identify tab's inputs (SPEC 5.10) and the aimed seed remembered from the last armed Run.
 
@@ -70,15 +74,37 @@ export function parseIdentify(raw: unknown): IdentifyState {
   };
 }
 
-/** The seed and play time of the last armed Run's aim, kept so Identify can compare a result with it. */
-export interface LastAim { seed: number; frames: number }
+/**
+ * The seed and play time of the last armed Run's aim, with the six options and the encounters it was aimed with,
+ * kept so Identify can compare a result with it and work out play times for the same character.
+ */
+export interface LastAim { seed: number; frames: number; options: OptionVariant; seen: Seen }
+
+/** The options in a saved record, or null when any is missing or not one of the game's choices. */
+function parseOptions(raw: unknown): OptionVariant | null {
+  if (!isRecord(raw)) return null;
+  const [fl, fh] = TECHNIQUE_LIMITS.frameType;
+  const pick = <K extends keyof typeof OPTION_CHOICES>(k: K): OptionVariant[K] | null => {
+    const choices: readonly string[] = OPTION_CHOICES[k];
+    return typeof raw[k] === 'string' && choices.includes(raw[k]) ? (raw[k] as OptionVariant[K]) : null;
+  };
+  const textSpeed = pick('textSpeed'), battleScene = pick('battleScene'), battleStyle = pick('battleStyle'), sound = pick('sound'), buttonMode = pick('buttonMode');
+  const frameType = raw.frameType;
+  if (!textSpeed || !battleScene || !battleStyle || !sound || !buttonMode) return null;
+  if (typeof frameType !== 'number' || !Number.isInteger(frameType) || frameType < fl || frameType > fh) return null;
+  return { textSpeed, battleScene, battleStyle, sound, buttonMode, frameType };
+}
 
 export function parseLastAim(raw: unknown): LastAim | null {
   if (!isRecord(raw)) return null;
   const { seed, frames } = raw;
   if (typeof seed !== 'number' || typeof frames !== 'number' || !Number.isInteger(seed) || !Number.isInteger(frames)) return null;
   if (seed < 0 || seed > 0xffff || frames < 0) return null;
-  return { seed, frames };
+  // A record saved before the options and encounters were kept has neither: assume the Run's starting options and none seen.
+  const options = parseOptions(raw.options) ?? START_OPTIONS;
+  const s = isRecord(raw.seen) ? raw.seen : {};
+  const seen: Seen = { zigzagoon: s.zigzagoon === true, wurmple: s.wurmple === true, wingull: s.wingull === true };
+  return { seed, frames, options, seen: isRecord(raw.seen) ? seen : NOTHING_SEEN };
 }
 
 /** The ids of the last Run that read a TID, kept after the Run ends so Identify and the Calculator can still use them. */

@@ -2,8 +2,9 @@ import type { Attempt, Identification } from '../core/attemptlog';
 import { newAttemptId } from '../core/attemptlog';
 import type { Character } from '../core/checksum';
 import type { PlanConstants } from '../core/flowplan';
-import { outcomeFor } from '../core/nudge';
-import { bestNudgeAt, type Technique } from '../core/planner';
+import { outcomeFor, type Seen } from '../core/nudge';
+import { bestNudgeAt } from '../core/planner';
+import type { OptionVariant } from '../core/shiny';
 import { applyVariant } from '../core/shiny';
 import type { CueSettings } from '../cues/gating';
 import { runCharacter, type RunCues, type RunState } from './run';
@@ -24,14 +25,14 @@ const cueSnapshot = (c: Context) => ({ interval: c.runCues.interval, beeps: c.ru
 /**
  * The entry for an armed Run: its character with the encounters ticked, the options the nudge asked for
  * (assumed set), the constants and cues in force, and the aim. Null before there is a TID or a target.
- * With no nudge for what was met there is no aimed seed, so `aim` is null.
+ * With no nudge for what was met there is no aimed seed, so `aim` is null and the options are the Run's starting ones.
  */
-export function attemptFromRun(run: RunState, technique: Technique, ctx: Context): Attempt | null {
+export function attemptFromRun(run: RunState, ctx: Context): Attempt | null {
   if (run.id === null || run.target === null || run.engine === null) return null;
   const frames = run.target + run.engine.adjusted;
   const seen = { seenZigzagoon: run.seen.zigzagoon, seenWurmple: run.seen.wurmple, seenWingull: run.seen.wingull };
-  const base: Character = { ...runCharacter(run), ...technique.baseline, ...seen };
-  const nudge = bestNudgeAt(base, outcomeFor(run.seen), technique, frames);
+  const base: Character = { ...runCharacter(run), ...seen };
+  const nudge = bestNudgeAt(base, outcomeFor(run.seen), frames);
   return {
     id: ctx.id ?? newAttemptId(ctx.now), at: new Date(ctx.now).toISOString(),
     character: nudge ? applyVariant(base, nudge.variant) : base,
@@ -56,12 +57,16 @@ export function attachIdentification(
   return { attempts: [...attempts, entry], id: entry.id, attached: false };
 }
 
-/** An entry for an identification with no matching attempt: the Run's character, constants and cues. */
-export function standaloneAttempt(run: RunState, technique: Technique, ctx: Context): Attempt {
-  const seen = { seenZigzagoon: run.seen.zigzagoon, seenWurmple: run.seen.wurmple, seenWingull: run.seen.wingull };
+/**
+ * An entry for an identification with no matching attempt: the Run's character, constants and cues, with the options
+ * and encounters of the last aimed target when there is one.
+ */
+export function standaloneAttempt(run: RunState, ctx: Context, aimed: { options: OptionVariant; seen: Seen } | null = null): Attempt {
+  const from = aimed?.seen ?? run.seen;
+  const seen = { seenZigzagoon: from.zigzagoon, seenWurmple: from.wurmple, seenWingull: from.wingull };
   return {
     id: ctx.id ?? newAttemptId(ctx.now), at: new Date(ctx.now).toISOString(),
-    character: { ...runCharacter(run), ...technique.baseline, ...seen },
+    character: { ...runCharacter(run), ...(aimed?.options ?? {}), ...seen },
     constants: ctx.plan, cues: cueSnapshot(ctx), idFrame: run.id?.frame ?? null, aim: null,
     outcome: { shiny: null, notes: '' }, identification: null,
   };

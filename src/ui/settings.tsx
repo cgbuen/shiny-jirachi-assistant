@@ -4,9 +4,9 @@ import type { Technique } from '../core/planner';
 import { FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings } from '../cues/gating';
 import { prefersReducedMotion } from '../cues/render';
 import {
-  OPTION_CHOICES, PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
+  PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
 } from '../state/settings';
-import { Card, Check, FieldGroup, NumberField, Segmented, Stepper, TextField } from './controls';
+import { Card, Check, FieldGroup, NumberField, Stepper, TextField } from './controls';
 import type { AppSettings } from './use-settings';
 
 /** A number field that accepts decimals. The typed text stays as typed, and only a valid number is reported. */
@@ -25,7 +25,6 @@ function DecimalField(props: { label: string; value: number; onChange: (v: numbe
     />
   );
 }
-const seg = <T extends string>(xs: readonly T[]) => xs.map((x) => ({ value: x, label: x }));
 
 function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanConstants>) => void }) {
   const { plan: k, onChange } = props;
@@ -52,22 +51,11 @@ type TechPatch = Partial<Technique> | ((t: Technique) => Partial<Technique>);
 
 function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) => void }) {
   const t = props.technique;
-  const setBase = (patch: Partial<Technique['baseline']>) => props.onChange((cur) => ({ baseline: { ...cur.baseline, ...patch } }));
   const [wl, wh] = TECHNIQUE_LIMITS.minutes;
   const [lo, hi] = t.windowMinutes;
   return (
     <Card title="Technique defaults">
-      <p class="mute">The options you set in the game at the start of every run.</p>
-      <h3 class="sub">Baseline options</h3>
-      <div class="row">
-        <Segmented label="Text speed" name="base-textSpeed" value={t.baseline.textSpeed} options={seg(OPTION_CHOICES.textSpeed)} onChange={(v) => setBase({ textSpeed: v })} />
-        <Segmented label="Battle scene" name="base-battleScene" value={t.baseline.battleScene} options={seg(OPTION_CHOICES.battleScene)} onChange={(v) => setBase({ battleScene: v })} />
-        <Segmented label="Battle style" name="base-battleStyle" value={t.baseline.battleStyle} options={seg(OPTION_CHOICES.battleStyle)} onChange={(v) => setBase({ battleStyle: v })} />
-        <Segmented label="Sound" name="base-sound" value={t.baseline.sound} options={seg(OPTION_CHOICES.sound)} onChange={(v) => setBase({ sound: v })} />
-        <Segmented label="Button mode" name="base-buttonMode" value={t.baseline.buttonMode} options={seg(OPTION_CHOICES.buttonMode)} onChange={(v) => setBase({ buttonMode: v })} />
-        <Stepper label="Frame type" value={t.baseline.frameType} min={TECHNIQUE_LIMITS.frameType[0]} max={TECHNIQUE_LIMITS.frameType[1]} onChange={(v) => setBase({ frameType: v })} />
-      </div>
-      <h3 class="sub">Planning</h3>
+      <p class="mute">What the planner uses to find shiny paths. The defaults work well. You can change them, but a higher minimum coverage or a shorter window lists fewer targets.</p>
       <FieldGroup id="set-planning">
         <Stepper label="Minimum coverage (of 8)" value={t.minCoverage} min={TECHNIQUE_LIMITS.minCoverage[0]} max={TECHNIQUE_LIMITS.minCoverage[1]} onChange={(v) => props.onChange({ minCoverage: v })} />
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}

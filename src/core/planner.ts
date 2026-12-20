@@ -1,13 +1,11 @@
 import { MAX_FRAMES, type Character } from './checksum';
-import {
-  allVariants, changesBetween, isShinySeed, scanVariant, variantBase, variantKey,
-  type OptionVariant,
-} from './shiny';
+import { allVariants, isShinySeed, scanVariant, variantBase, variantKey, type OptionVariant } from './shiny';
 import { clampInt } from './u32';
 
 // The planner core (SPEC 5.4a). Everything aims at the nine shiny seeds. The three optional species give
-// eight encounter outcomes; for each play time and outcome the *nudge* is the set of option changes, from
-// the baseline options, that lands the checksum on a shiny seed with the fewest changes.
+// eight encounter outcomes; for each play time and outcome the *nudge* is a set of the six game options that
+// lands the checksum on a shiny seed. Every option may be set to any value, so any combination can be a nudge;
+// when several work, the one with the lowest stable key is shown.
 
 export interface Outcome { zigzagoon: boolean; wurmple: boolean; wingull: boolean; label: string }
 
@@ -28,9 +26,8 @@ export const withOutcome = (c: Character, o: Outcome): Character =>
 export type OptionKey = keyof OptionVariant;
 export const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'battleStyle', 'sound', 'buttonMode', 'frameType'];
 
-/** The owner's routine (SPEC 5.4a), all editable in Settings. */
+/** What the planner needs from Settings (SPEC 5.4a). */
 export interface Technique {
-  baseline: OptionVariant;
   /** Fewest covered outcomes (of 8) for a target to count as a good path. */
   minCoverage: number;
   /** Planning window in whole minutes, inclusive. */
@@ -38,63 +35,49 @@ export interface Technique {
 }
 
 export const DEFAULT_TECHNIQUE: Technique = {
-  baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 10 },
   minCoverage: 4,
   windowMinutes: [5, 15],
 };
 
-/** Number of options that differ (a frame type move of any size is one change). */
-export const changeCount = (from: OptionVariant, to: OptionVariant): number =>
-  OPTION_KEYS.reduce((n, k) => n + (from[k] === to[k] ? 0 : 1), 0);
+/** The options a new character starts with (the Run's character, the Calculator's "Load from Run"). Not game defaults. */
+export const START_OPTIONS: OptionVariant = { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 10 };
 
-interface Allowed { variant: OptionVariant; count: number; key: string; changes: string[] }
+interface Allowed { variant: OptionVariant; key: string }
 
-/** Every option combination (all six options may change), each with its change count from the baseline. Cached per baseline. */
-const variantCache = new Map<string, Allowed[]>();
-function allowedVariants(t: Technique): Allowed[] {
-  const baselineKey = variantKey(t.baseline);
-  let out = variantCache.get(baselineKey);
-  if (out === undefined) {
-    out = allVariants().map((v) => ({ variant: v, count: changeCount(t.baseline, v), key: variantKey(v), changes: changesBetween(t.baseline, v) }));
-    variantCache.set(baselineKey, out);
-  }
-  return out;
+/** Every option combination (all six options may be set freely), in a stable order. Built once. */
+let variantList: Allowed[] | null = null;
+function allowedVariants(): Allowed[] {
+  variantList ??= allVariants().map((v) => ({ variant: v, key: variantKey(v) }));
+  return variantList;
 }
 
 export interface Nudge {
   frames: number;
   seed: number;
   variant: OptionVariant;
-  /** Number of option changes from the baseline. 0 = the baseline already hits. */
-  count: number;
-  changes: string[];
 }
-
-const better = (a: { count: number; key: string }, b: { count: number; key: string }): boolean =>
-  a.count < b.count || (a.count === b.count && a.key < b.key);
 
 export interface Progress { done: number; total: number }
 
 /**
  * The best nudge for every play time in `[lo, hi]` (inclusive, clamped) that has one, for one outcome.
- * Best = fewest changes from the baseline, then the stable variant key. Every option may change.
- * Yields after each variant.
+ * Best = the lowest stable variant key among the combinations that land on a shiny seed. Yields after each variant.
  */
 export function* bestNudges(
-  c: Character, o: Outcome, t: Technique, lo: number, hi: number,
+  c: Character, o: Outcome, lo: number, hi: number,
 ): Generator<Progress, Map<number, Nudge>> {
   const from = Math.max(0, clampInt(lo, -1e9, 1e9)), to = Math.min(MAX_FRAMES, clampInt(hi, -1e9, 1e9));
   const result = new Map<number, Nudge>();
   if (from > to) return result;
   const oc = withOutcome(c, o);
-  const allowed = allowedVariants(t);
+  const allowed = allowedVariants();
   const keys = new Map<number, string>();
   for (let n = 0; n < allowed.length; n++) {
     const a = allowed[n]!;
     scanVariant(variantBase(oc, a.variant), from, to, (frames, seed) => {
-      const cur = result.get(frames);
-      if (cur === undefined || better(a, { count: cur.count, key: keys.get(frames)! })) {
-        result.set(frames, { frames, seed, variant: a.variant, count: a.count, changes: a.changes });
+      const key = keys.get(frames);
+      if (key === undefined || a.key < key) {
+        result.set(frames, { frames, seed, variant: a.variant });
         keys.set(frames, a.key);
       }
     });
@@ -110,8 +93,8 @@ const finish = <T>(g: Generator<Progress, T>): T => {
 };
 
 /** The best nudge at one play time for one outcome, or null. */
-export function bestNudgeAt(c: Character, o: Outcome, t: Technique, frames: number): Nudge | null {
-  return finish(bestNudges(c, o, t, frames, frames)).get(frames) ?? null;
+export function bestNudgeAt(c: Character, o: Outcome, frames: number): Nudge | null {
+  return finish(bestNudges(c, o, frames, frames)).get(frames) ?? null;
 }
 
 /**
@@ -119,12 +102,12 @@ export function bestNudgeAt(c: Character, o: Outcome, t: Technique, frames: numb
  * and has a nudge for this outcome, or null. Used when the planned time has no nudge for a seen outcome.
  */
 export function nearestNudgeTime(
-  c: Character, o: Outcome, t: Technique, frames: number, notBefore: number,
+  c: Character, o: Outcome, frames: number, notBefore: number,
   /** Give up beyond this many frames either side (keeps the page responsive when nothing is near). */
   maxDistance: number = MAX_FRAMES,
 ): Nudge | null {
   const oc = withOutcome(c, o);
-  const allowed = allowedVariants(t);
+  const allowed = allowedVariants();
   const bases = allowed.map((a) => variantBase(oc, a.variant));
   const hitsAt = (p: number): Nudge | null => {
     if (p < Math.max(0, notBefore) || p > MAX_FRAMES) return null;
@@ -136,8 +119,8 @@ export function nearestNudgeTime(
       const seed = (((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0;
       if (!isShinySeed(seed)) continue;
       const a = allowed[i]!;
-      if (best === null || better(a, { count: best.count, key: bestKey })) {
-        best = { frames: p, seed, variant: a.variant, count: a.count, changes: a.changes };
+      if (best === null || a.key < bestKey) {
+        best = { frames: p, seed, variant: a.variant };
         bestKey = a.key;
       }
     }
@@ -155,24 +138,22 @@ export function nearestNudgeTime(
 }
 
 /** What ranking needs from a scored play time. */
-export interface TargetRow { frames: number; coverage: number; worst: number }
+export interface TargetRow { frames: number; coverage: number }
 
 export interface ScoredTarget {
   frames: number;
   /** Covered outcomes, 0 to 8. Only play times with at least 1 are listed. */
   coverage: number;
-  /** The largest best-nudge change count among the covered outcomes. */
-  worst: number;
   /** Per outcome, in OUTCOMES order: the best nudge, or null when there is none. */
   nudges: (Nudge | null)[];
 }
 
 /** Score every play time in the window against all eight outcomes. Yields progress over all of them. */
-export function* scoreWindow(c: Character, t: Technique, lo: number, hi: number): Generator<Progress, ScoredTarget[]> {
+export function* scoreWindow(c: Character, lo: number, hi: number): Generator<Progress, ScoredTarget[]> {
   const perOutcome: Map<number, Nudge>[] = [];
   let doneBefore = 0, per = 0;
   for (let i = 0; i < OUTCOMES.length; i++) {
-    const g = bestNudges(c, OUTCOMES[i]!, t, lo, hi);
+    const g = bestNudges(c, OUTCOMES[i]!, lo, hi);
     let s = g.next();
     while (!s.done) { per = s.value.total; yield { done: doneBefore + s.value.done, total: per * OUTCOMES.length }; s = g.next(); }
     doneBefore += per;
@@ -184,20 +165,20 @@ export function* scoreWindow(c: Character, t: Technique, lo: number, hi: number)
   for (const f of frames) {
     const nudges = perOutcome.map((m) => m.get(f) ?? null);
     const covered = nudges.filter((n): n is Nudge => n !== null);
-    out.push({ frames: f, coverage: covered.length, worst: Math.max(...covered.map((n) => n.count)), nudges });
+    out.push({ frames: f, coverage: covered.length, nudges });
   }
   return out;
 }
 
-/** Coverage high, then worst low, then earlier time. Play times are unique, so the order is total. */
+/** Coverage high, then earlier time. Play times are unique, so the order is total. */
 export function rankTargets<T extends TargetRow>(scored: readonly T[], minCoverage = 1): T[] {
   return scored
     .filter((s) => s.coverage >= minCoverage)
-    .sort((a, b) => b.coverage - a.coverage || a.worst - b.worst || a.frames - b.frames);
+    .sort((a, b) => b.coverage - a.coverage || a.frames - b.frames);
 }
 
 /** Convenience: score, then rank, a whole-minute window. */
 export function planTargets(c: Character, t: Technique): ScoredTarget[] {
   const [a, b] = t.windowMinutes;
-  return rankTargets(finish(scoreWindow(c, t, a * 3600, b * 3600 + 3599)), t.minCoverage);
+  return rankTargets(finish(scoreWindow(c, a * 3600, b * 3600 + 3599)), t.minCoverage);
 }

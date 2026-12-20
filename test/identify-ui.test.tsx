@@ -6,7 +6,8 @@ import { formatPlayTime, hex4, type Character, type Clock } from '../src/core/ch
 import { NO_EVS, playTimesFor, statsAt } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
 import { natureIndex } from '../src/core/natures';
-import { OUTCOMES, bestNudgeAt, DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
+import { NOTHING_SEEN } from '../src/core/nudge';
+import { OUTCOMES, START_OPTIONS, bestNudgeAt, DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { playTimeFrames } from '../src/core/checksum';
 import { Identify } from '../src/ui/identify';
 import type { KeyValueStore } from '../src/state/persist';
@@ -127,7 +128,7 @@ describe('Identify tab', () => {
 
   describe('near-target check', () => {
     it('defaults to the last armed target, and a typed seed replaces it', () => {
-      mount({ lastAim: { seed: 0xf500, frames: playTimeFrames(8, 2, 27) } });
+      mount({ lastAim: { seed: 0xf500, frames: playTimeFrames(8, 2, 27), options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last armed target (08m 02s 27F)');
       type(screen.getByLabelText('Seed (hex)'), '2354');
@@ -140,7 +141,7 @@ describe('Identify tab', () => {
     });
 
     it('shows the luck percentage: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
-      mount({ lastAim: { seed: 0xf500, frames: 1 } });
+      mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 of F500');
       expect(screen.getByTestId('near-status').textContent).not.toContain('supported');
@@ -287,11 +288,7 @@ describe('Identify tab', () => {
 
 describe('Identify in the app', () => {
   beforeEach(() => { vi.spyOn(performance, 'now').mockImplementation(() => 1000); });
-  const TECH: Technique = {
-    ...DEFAULT_TECHNIQUE,
-    baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-    windowMinutes: [8, 8], minCoverage: 1,
-  };
+  const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 1 };
   const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
 
   async function armR(store: KeyValueStore) {
@@ -313,8 +310,8 @@ describe('Identify in the app', () => {
   const P = playTimeFrames(8, 2, 27);
   const C = { ...R, starter: 'Mudkip' as const, clock: 'XX:00' as Clock };
   const nudgeSeed = (z: boolean, w: boolean, g: boolean, frames = P) =>
-    bestNudgeAt(C, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, TECH, frames)?.seed;
-  const stored = (store: KeyValueStore) => JSON.parse(store.getItem('jirachi-toolkit:v1')!).lastAim as { seed: number; frames: number } | undefined;
+    bestNudgeAt(C, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, frames)?.seed;
+  const stored = (store: KeyValueStore) => JSON.parse(store.getItem('jirachi-toolkit:v1')!).lastAim as { seed: number; frames: number; options: unknown; seen: unknown } | undefined;
 
   it('the aimed seed becomes the seed of the armed nudge, and it is remembered', async () => {
     const store = memoryStore();
@@ -326,6 +323,9 @@ describe('Identify in the app', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
     expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last armed target`);
     expect(stored(store)).toMatchObject({ seed: want, frames: P });
+    // The options the nudge asked for and the encounters ticked are kept with it, for Identify's play times.
+    const n = bestNudgeAt(C, OUTCOMES[7]!, P)!;
+    expect(stored(store)).toMatchObject({ options: n.variant, seen: { zigzagoon: false, wurmple: false, wingull: false } });
   });
 
   it('the aim follows the encounters ticked and the frames moved in the armed view', async () => {

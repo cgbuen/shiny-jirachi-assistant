@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixedSum, fold, timeWord, seenWord, type Character, type Clock, type Starter } from '../src/core/checksum';
 import { allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
-import { DEFAULT_TECHNIQUE, OUTCOMES, changeCount, scoreWindow, withOutcome, type Technique } from '../src/core/planner';
+import { DEFAULT_TECHNIQUE, OUTCOMES, scoreWindow, withOutcome, type Technique } from '../src/core/planner';
 import {
   CLOCKS, RIVAL_STARTER, STARTERS, findPath, rankOptions, scoreCombo, summarize, visibleList, windowFor, type PathOption, type PathWindow,
 } from '../src/core/pathfinder';
@@ -21,18 +21,16 @@ function brute(c: Character, starter: Starter, clock: Clock, t: Technique, w: Pa
   const usable = allVariants();
   const sums = OUTCOMES.map((o) => usable.map((v) => {
     const vc = applyVariant(withOutcome(ch, o), v);
-    return { base: fixedSum(vc), button: vc.buttonMode, count: changeCount(t.baseline, v) };
+    return { base: fixedSum(vc), button: vc.buttonMode };
   }));
-  const rows: { frames: number; coverage: number; worst: number }[] = [];
+  const rows: { frames: number; coverage: number }[] = [];
   for (let p = Math.max(w.lo, w.notBefore); p <= w.hi; p++) {
     const best = sums.map((list) => {
-      let min = Infinity;
-      for (const x of list) if (x.count < min && isShinySeed(fold((x.base + timeWord(x.button, p)) >>> 0))) min = x.count;
-      return min;
-    }).filter((m) => m !== Infinity);
-    if (best.length > 0) rows.push({ frames: p, coverage: best.length, worst: Math.max(...best) });
+      return list.some((x) => isShinySeed(fold((x.base + timeWord(x.button, p)) >>> 0)));
+    }).filter(Boolean);
+    if (best.length > 0) rows.push({ frames: p, coverage: best.length });
   }
-  rows.sort((a, b) => b.coverage - a.coverage || a.worst - b.worst || a.frames - b.frames);
+  rows.sort((a, b) => b.coverage - a.coverage || a.frames - b.frames);
   const good = rows.filter((r) => r.coverage >= t.minCoverage).sort((a, b) => a.frames - b.frames)[0];
   return { best: rows[0] ?? null, earliestGood: good ?? null };
 }
@@ -61,7 +59,6 @@ describe('scoring one combination equals brute force', () => {
         const want = brute(c, s, k, T, w);
         expect(got.coverage, `${s} ${k}`).toBe(want.best?.coverage ?? 0);
         expect(got.best?.frames ?? null, `${s} ${k}`).toBe(want.best?.frames ?? null);
-        if (want.best) expect(got.worst).toBe(want.best.worst);
         expect(got.earliestGood?.frames ?? null, `${s} ${k}`).toBe(want.earliestGood?.frames ?? null);
         expect(got.meetsMinimum).toBe(want.earliestGood !== null);
         expect(got.rival).toBe(RIVAL_STARTER[s]);
@@ -119,21 +116,21 @@ describe('findPath', () => {
 });
 
 describe('option ranking', () => {
-  const mk = (starter: Starter, clock: Clock, coverage: number, worst: number, frames: number | null): PathOption => ({
+  const mk = (starter: Starter, clock: Clock, coverage: number, frames: number | null): PathOption => ({
     starter, clock, rival: RIVAL_STARTER[starter], hardClock: clock === '00:00',
-    best: frames === null ? null : { frames, coverage, worst, nudges: [] }, coverage, worst, earliestGood: null, meetsMinimum: false,
+    best: frames === null ? null : { frames, coverage, nudges: [] }, coverage, earliestGood: null, meetsMinimum: false,
   });
-  it('orders coverage high, worst low, clock easier, then earlier target', () => {
+  it('orders coverage high, clock easier, then earlier target', () => {
     const ranked = rankOptions([
-      mk('Treecko', '00:00', 5, 1, 10), mk('Treecko', 'XX:00', 5, 1, 50), mk('Torchic', 'XX:01-59', 5, 1, 5),
-      mk('Mudkip', 'XX:00', 6, 3, 99), mk('Mudkip', '00:00', 5, 0, 99), mk('Torchic', 'XX:00', 5, 1, 20),
+      mk('Treecko', '00:00', 5, 10), mk('Treecko', 'XX:00', 5, 50), mk('Torchic', 'XX:01-59', 5, 5),
+      mk('Mudkip', 'XX:00', 6, 99), mk('Mudkip', '00:00', 5, 99), mk('Torchic', 'XX:00', 5, 20),
     ]);
     expect(ranked.map((o) => `${o.starter}/${o.clock}`)).toEqual([
-      'Mudkip/XX:00', 'Mudkip/00:00', 'Torchic/XX:00', 'Treecko/XX:00', 'Torchic/XX:01-59', 'Treecko/00:00',
+      'Mudkip/XX:00', 'Torchic/XX:00', 'Treecko/XX:00', 'Torchic/XX:01-59', 'Treecko/00:00', 'Mudkip/00:00',
     ]);
   });
   it('breaks a full tie the same way whatever the input order', () => {
-    const items = [mk('Treecko', 'XX:00', 2, 1, 7), mk('Mudkip', 'XX:00', 2, 1, 7), mk('Torchic', 'XX:00', 2, 1, 7)];
+    const items = [mk('Treecko', 'XX:00', 2, 7), mk('Mudkip', 'XX:00', 2, 7), mk('Torchic', 'XX:00', 2, 7)];
     const a = rankOptions(items).map((o) => o.starter), b = rankOptions([...items].reverse()).map((o) => o.starter);
     expect(a).toEqual(b);
     expect(a).toEqual(['Treecko', 'Torchic', 'Mudkip']);
@@ -178,23 +175,23 @@ describe('summarize', () => {
   const w: PathWindow = { lo: 5 * 3600, hi: 5 * 3600 + 2000, notBefore: 0 };
 
   it('re-evaluating one scored window at a later notBefore equals scoring from notBefore', () => {
-    const all = drain(scoreWindow({ ...R, starter: 'Torchic', clock: 'XX:00' }, DEFAULT_TECHNIQUE, w.lo, w.hi));
+    const all = drain(scoreWindow({ ...R, starter: 'Torchic', clock: 'XX:00' }, w.lo, w.hi));
     for (const nb of [0, w.lo + 500, w.lo + 1500, w.hi + 1]) {
       const direct = drain(scoreCombo(R, 'Torchic', 'XX:00', DEFAULT_TECHNIQUE, { ...w, notBefore: nb }));
-      const light = summarize('Torchic', 'XX:00', all.map(({ frames, coverage, worst }) => ({ frames, coverage, worst })), DEFAULT_TECHNIQUE, nb);
+      const light = summarize('Torchic', 'XX:00', all.map(({ frames, coverage }) => ({ frames, coverage })), DEFAULT_TECHNIQUE, nb);
       expect({ ...light, best: light.best?.frames ?? null, earliestGood: light.earliestGood?.frames ?? null })
         .toEqual({ ...direct, best: direct.best?.frames ?? null, earliestGood: direct.earliestGood?.frames ?? null });
     }
   });
 
   it('a play time exactly at notBefore is reachable', () => {
-    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6, worst: 1 }], DEFAULT_TECHNIQUE, 10);
+    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6 }], DEFAULT_TECHNIQUE, 10);
     expect(s.best?.frames).toBe(10);
     expect(s.meetsMinimum).toBe(true);
   });
 
   it('nothing reachable gives coverage 0 and no minimum', () => {
-    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6, worst: 1 }], DEFAULT_TECHNIQUE, 11);
-    expect(s).toMatchObject({ coverage: 0, worst: 0, best: null, earliestGood: null, meetsMinimum: false, rival: 'Treecko', hardClock: false });
+    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6 }], DEFAULT_TECHNIQUE, 11);
+    expect(s).toMatchObject({ coverage: 0, best: null, earliestGood: null, meetsMinimum: false, rival: 'Treecko', hardClock: false });
   });
 });

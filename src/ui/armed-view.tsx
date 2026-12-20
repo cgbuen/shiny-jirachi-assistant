@@ -4,7 +4,6 @@ import { attemptFromRun } from '../state/log';
 import { formatPlayTime } from '../core/checksum';
 import { type PlanConstants } from '../core/flowplan';
 import { NUDGE_GUARD_MS, canAdjust, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
-import type { Technique } from '../core/planner';
 import type { CueSettings } from '../cues/gating';
 import { CueRunner } from '../cues/render';
 import { SWEEP_LEAD_MS } from '../cues/sweep';
@@ -17,7 +16,7 @@ import { formatStopwatch } from './stopwatch';
  * frame with Undo, and the Nudge panel, which shrinks to one line once the final cue span is near.
  */
 export function ArmedView(props: {
-  state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; technique: Technique; cue: CueSettings; reducedMotion?: boolean;
+  state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; cue: CueSettings; reducedMotion?: boolean;
   /** Adds an entry to the attempt log. */
   onLog?: (a: Attempt) => void;
 }) {
@@ -67,7 +66,7 @@ export function ArmedView(props: {
           <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {
-                const a = attemptFromRun(s, props.technique, { plan: k, cue: props.cue, runCues: cues, now: Date.now() });
+                const a = attemptFromRun(s, { plan: k, cue: props.cue, runCues: cues, now: Date.now() });
                 if (a) { props.onLog!(a); setLogged(true); }
               }}>{logged ? 'Added to the log' : 'Add to log'}</button>
             ) : null}
@@ -88,7 +87,7 @@ export function ArmedView(props: {
             {!flags.adjustable ? <span class="mute small">Locked: the cue span is about to start ({NUDGE_GUARD_MS} ms guard).</span> : null}
             {s.armError ? <span class="notice" role="alert">Refused: {s.armError}.</span> : null}
           </div>
-          <NudgePanel state={s} dispatch={dispatch} technique={props.technique} plan={k} cues={cues} collapsed={flags.collapsed} canChange={flags.adjustable} />
+          <NudgePanel state={s} dispatch={dispatch} plan={k} cues={cues} collapsed={flags.collapsed} canChange={flags.adjustable} />
         </>
       )}
     </div>

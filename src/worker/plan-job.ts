@@ -1,11 +1,10 @@
 import type { Character, Clock, Starter } from '../core/checksum';
 import type { Running } from './job-runner';
-import { scoreWindow, type Progress, type TargetRow, type Technique } from '../core/planner';
+import { scoreWindow, type Progress, type TargetRow } from '../core/planner';
 
 /** Score starter and clock combinations over a play-time window (Run screen, Target step). */
 export interface PlanJob {
   character: Character;
-  technique: Technique;
   combos: ReadonlyArray<{ starter: Starter; clock: Clock }>;
   /** Inclusive play-time window in frames. */
   lo: number;
@@ -27,7 +26,7 @@ export type PlanRunner = (job: PlanJob, onProgress: (p: Progress) => void) => Ru
 
 /**
  * The scoring itself, as a generator so a worker or a sliced main-thread loop can drive it. Only play times
- * with at least one covered outcome are kept, and only frames, coverage, worst and the seeds reached are sent back: the
+ * with at least one covered outcome are kept, and only frames, coverage and the seeds reached are sent back: the
  * per-outcome nudges are recomputed for the one play time the user picks.
  */
 export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
@@ -35,11 +34,11 @@ export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
   const n = job.combos.length;
   for (let i = 0; i < n; i++) {
     const { starter, clock } = job.combos[i]!;
-    const g = scoreWindow({ ...job.character, starter, clock }, job.technique, job.lo, job.hi);
+    const g = scoreWindow({ ...job.character, starter, clock }, job.lo, job.hi);
     let s = g.next();
     while (!s.done) { yield { done: i * 1000 + (1000 * s.value.done) / s.value.total, total: n * 1000 }; s = g.next(); }
     out.push({ starter, clock, rows: s.value.map((r) => ({
-      frames: r.frames, coverage: r.coverage, worst: r.worst,
+      frames: r.frames, coverage: r.coverage,
       seeds: [...new Set(r.nudges.flatMap((nd) => (nd ? [nd.seed] : [])))].sort((a, b) => a - b),
     })) });
   }

@@ -38,14 +38,14 @@ Workflow in the app:
 2. Power on the console and press **Start** in the same moment. Play the intro at normal speed (no frame-perfect press).
 3. Read the TID; look up the frame and SID (**TID** step). The path finder then checks the preferred starter and clock and, if there is no good path, offers other starter and clock combinations (**Target** step).
 4. Choose a target play time **P** and **Arm** the timer (the timer is armed minutes before the save).
-5. During the countdown, after the rival battle, enter the encounters actually seen (**Nudge**). The app lists the option changes from the baseline that put the checksum at P on a shiny seed, or a nearby P' if none exist.
+5. During the countdown, after the rival battle, enter the encounters actually seen (**Nudge**). The app lists the six option values to set in the game that put the checksum at P on a shiny seed, or a nearby P' if none exist.
 6. Press on the final cue. Receive the Jirachi.
 7. Identify the Jirachi from its stats, check how close it landed to the aimed seed, log the attempt. If it was not shiny, use the practice/bias tools and try again.
 
 ### Scope (version 1)
 - **RSChecksum**: calculator, results table around a play time (find, copy), shiny target finder (with optional option tuning).
 - **Gen III dead-battery lookup**: TID and/or SID to frame.
-- **Planner**: path finder over starter and clock, outcome coverage of targets, and the Nudge (option changes for the encounters actually seen).
+- **Planner**: path finder over starter and clock, outcome coverage of targets, and the Nudge (the option values for the encounters actually seen).
 - **Timing**: the Variable Offset engine behind the guided Run screen, a single manual Fixed Offset timer, and the visual cue (audio later). No native timer-file compatibility and no separate Variable Offset screen (owner decision).
 - **Jirachi identifier**: stats to candidate seeds, near-target check, play times that produce each candidate.
 - **Attempt log**.
@@ -132,7 +132,7 @@ Tabs: **Run** (guided, the only tab used during a live run), **Calculator** (wha
 The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**. A finished step collapses to a one-line summary (click to reopen); later steps are locked until the earlier one is done. The collapsed Plan row stays at the top of the Run tab, so the character is always visible. Name and gender show a lock once the TID is entered; starter and clock stay editable until the timer is armed. After Arm the screen is the armed view with the **Nudge** panel (section 5.4a). Wireframes: `design/wireframes/`.
 
 ### 5.2 Shared state
-One character record (name, gender, TID, SID, clock, starter, seen Pokémon, six options, play time) used by Run (the live character). The **Calculator keeps its own working copy** of a character, so editing it can never change an armed plan; it has "Load from Run" and "Use in Run" buttons (the latter refused while armed). The Plan step edits only name, gender, starter and clock (clock choices: XX:00 (no change), XX:01-59 (nudge), 00:00); the encounters (seen Pokémon) are entered in the Nudge panel and the options are set from the baseline in Settings and changed by the Nudge. Also kept: `technique` defaults (section 5.4a); `idFrame` (from the lookup); `plan` constants (section 5.9); the selected target; the running timer. Saved to `localStorage` on change; "Reset" restores defaults.
+One character record (name, gender, TID, SID, clock, starter, seen Pokémon, six options, play time) used by Run (the live character). The **Calculator keeps its own working copy** of a character, so editing it can never change an armed plan; it has "Load from Run" and "Use in Run" buttons (the latter refused while armed). The Plan step edits only name, gender, starter and clock (clock choices: XX:00 (no change), XX:01-59 (nudge), 00:00); the encounters (seen Pokémon) are entered in the Nudge panel and the options are set by the Nudge (a Run starts with the game's usual options, Fast, Off, Set, Stereo, L=A and frame type 10, and the planner does not depend on them). Also kept: `technique` defaults (section 5.4a); `idFrame` (from the lookup); `plan` constants (section 5.9); the selected target; the running timer. Saved to `localStorage` on change; "Reset" restores defaults.
 
 ### 5.3 Calculator (RSChecksum)
 All adds wrap modulo 2^32; in JS use `>>> 0` after every add or shift.
@@ -173,24 +173,24 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
   The Calculator shows this table. There is no filter by nature or IVs in version 1 (any of the nine is accepted); a per-seed "accept" tick could be added later.
 - Search: every `j` in `[min, max]` (inclusive, clamped to 0 and 215,999) whose `checksum(j)` is a shiny seed, for the current character. Input is whole minutes, so the range is `[minMin*3600, maxMin*3600 + 3599]`.
 - "Also change the options": repeat for all 1440 combinations of text speed (3), battle scene (2), style (2), sound (2), button mode (3), frame type (20). Each result lists the changes as text, for example `Frame type → 5`.
-- Order: fewest option changes first, then earliest, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3 s on a recent laptop (the native app takes 0.7 s).
+- Order: earliest first, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3 s on a recent laptop (the native app takes 0.7 s).
 - **Worker risk:** Chrome blocks workers loaded from a `file://` URL. The plan's first task is a spike (inline Blob worker versus chunked main-thread search); the spec requires only that the UI stay responsive and the page work from `file://`.
 - A selected target can be copied into the Calculator's working copy ("Use this target": play time and options). The Run screen uses the planner's list (5.4a), not this tab.
 
 ### 5.4a Planner, path finder and Nudge
 Built on the checksum (5.3) and the target search (5.4); pure functions in `src/core/planner.ts`.
 
-**Technique defaults (Settings; the owner's routine, all editable).** The *baseline* options at the start of every run: text speed Fast, battle scene Off, battle style Set, sound Stereo (each the highest-valued choice), button mode L=A (as in the owner's earlier runs), frame type 10 (the middle, to leave room to move both ways). The non-frame options act as the coarse adjustment and the frame type as the fine adjustment. The Nudge may change any of the six options (there is no per-option permission and no limit on the number of changes). Also: minimum coverage (default 4 of 8), planning window in minutes (default 5 to 15).
+**Technique defaults (Settings, all editable).** There is no baseline: the Nudge may set any of the six options (no per-option permission, no limit on the number of changes), so any starting options reach a shiny seed and the starting options do not change which paths exist. The settings are minimum coverage (default 4 of 8), planning window in minutes (default 5 to 15).
 
 **Outcomes.** The three optional species give 8 outcomes (each of Zigzagoon, Wurmple, Wingull seen or not). The seen word for an outcome is the fixed part (two starters, Poochyena) plus the chosen species' constants. The application does **not** assume which outcome will happen (the player cannot choose and the encounter rate is unknown).
 
-**Nudge for (P, outcome).** All allowed option variants (up to 1440, section 5.4) are tried at play time `P` with that outcome's seen word. A variant is a *nudge* if the checksum is a shiny seed. Rank by fewest changes from the baseline, then a stable key. The outcome is *covered* if any variant is a nudge.
+**Nudge for (P, outcome).** All allowed option variants (up to 1440, section 5.4) are tried at play time `P` with that outcome's seen word. A variant is a *nudge* if the checksum is a shiny seed. Rank by a stable key (the option values in a fixed order), so the same play time and outcome always give the same nudge. The Run remembers the options of the nudge and the encounters ticked with the aimed target (`lastAim`), so Identify works out play times for the same character, and a log entry with no nudge records the usual starting options plus the encounters. The outcome is *covered* if any variant is a nudge.
 
-**Coverage of a target.** `coverage(P)` is the number of covered outcomes (0 to 8) and `worst(P)` the largest best-nudge change count among the covered ones. Targets are listed by coverage (high first), then `worst` (low first), then earlier play time, then a stable key. The row detail lists all 8 outcomes in this fixed order, set by the grass tables above: Zigzagoon+Wurmple; Zigzagoon; Wurmple; Zigzagoon+Wingull; Zigzagoon+Wurmple+Wingull; Wurmple+Wingull; Wingull; none. For each: the changes to make, or "no nudge".
+**Coverage of a target.** `coverage(P)` is the number of covered outcomes (0 to 8). Targets are listed by coverage (high first), then earlier play time, then a stable key. The row detail lists all 8 outcomes in this fixed order, set by the grass tables above: Zigzagoon+Wurmple; Zigzagoon; Wurmple; Zigzagoon+Wingull; Zigzagoon+Wurmple+Wingull; Wurmple+Wingull; Wingull; none. For each: the changes to make, or "no nudge".
 
-**Path finder.** After the TID is known (so the SID too), score the preferred (starter, clock) over the planning window and the reachability margin (section 5.6). If the best reachable target has coverage at least the minimum, show it as the path. Otherwise show a banner, with a table of the alternatives: the other starters and clocks (XX:00, XX:01-59; all three clocks), each with its best coverage, `worst`, earliest reachable target and a note (Torchic is the default starter, no choosing needed; Mudkip is preferred). Alternatives are sorted by coverage (high), `worst` (low), ease of the clock (XX:00, then XX:01-59, then 00:00), then earliest reachable target. Name and gender are fixed and are never offered. Picking an alternative updates the Plan; the rival's starter follows automatically.
+**Path finder.** After the TID is known (so the SID too), score the preferred (starter, clock) over the planning window and the reachability margin (section 5.6). If the best reachable target has coverage at least the minimum, show it as the path. Otherwise show a banner, with a table of the alternatives: the other starters and clocks (XX:00, XX:01-59; all three clocks), each with its best coverage, earliest reachable target and a note (Torchic is the default starter, no choosing needed; Mudkip is preferred). Alternatives are sorted by coverage (high), ease of the clock (XX:00, then XX:01-59, then 00:00), then earliest reachable target. Name and gender are fixed and are never offered. Picking an alternative updates the Plan; the rival's starter follows automatically.
 
-**Nudge panel (armed view).** Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks the option changes as a to-do list, each with a tick "set in game". If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list; the panel warns that a species ticked later can invalidate options already set. The panel collapses to a one-line status when the final cue span starts.
+**Nudge panel (armed view).** Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks all six option values as a to-do list, each with a tick "set in game". If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list; the panel warns that a species ticked later can invalidate options already set. The panel collapses to a one-line status when the final cue span starts.
 
 **Performance.** About 8 times the single-outcome tuned search over the planning window, over all 1440 option combinations; target under 3 s for 5 to 15 minutes for one starter and clock. Measured on the dev machine: 0.7 s for one combination, 6.4 s for all nine (shown when there is no good path); the UI stays responsive and shows progress.
 
@@ -343,9 +343,9 @@ Shiny targets
 - [ ] R, tuned, range 0 to 59 minutes: **11,232** matches, in under 3 s, UI responsive meanwhile.
 
 Planner (section 5.4a)
-- [ ] For several characters, `coverage(P)` and `worst(P)` equal a brute-force count over all 8 outcomes and all 1440 variants; the nudge returned for (P, outcome) reproduces: applying its option changes at P gives a shiny seed.
-- [ ] Nudge ordering: fewest changes from the baseline first, and a baseline that already hits a shiny seed returns zero changes.
-- [ ] The ranking is coverage (high), then `worst` (low), then earlier play time, then a stable key; ties are deterministic.
+- [ ] For several characters, `coverage(P)` equals a brute-force count over all 8 outcomes and all 1440 variants; the nudge returned for (P, outcome) reproduces: applying its option changes at P gives a shiny seed.
+- [ ] The nudge for a play time and outcome does not depend on the character's starting options.
+- [ ] The ranking is coverage (high), then earlier play time, then a stable key; ties are deterministic.
 - [ ] The path finder lists alternatives only when the preferred starter and clock have no reachable target at the minimum coverage; the rival's starter follows the starter; all three clocks are considered and 00:00 is flagged as hard to set; name and gender are never offered.
 - [ ] `P'` search: the returned P' is the nearest play time with a nudge for the ticked outcome that is at least cue span + 3s ahead; none when none exists.
 - [ ] A 5 to 15 minute planning window search finishes in under 3 s in the browser with the UI responsive.
@@ -400,7 +400,7 @@ Non-functional
 | Run screen | Stepper inside the Run tab; sweep bar always shown; armed view keeps the tabs, dimmed |
 | Plan step | Name, gender, starter, clock only; encounters and options are not in Plan |
 | Encounters | Not assumed: every target is scored over all 8 outcomes (coverage); the player enters what was seen after the rival battle |
-| Options | Baseline Fast / scene Off / Set / Stereo / frame type 10 (editable); used at the end as a nudge |
+| Options | Fast / scene Off / Set / Stereo / L=A / frame type 10 at the start of a Run; the nudge sets all six at the end |
 | Desktop | Desktop only for version 1 |
 | Timers | Timers tab keeps Practice and the manual Fixed Offset timer. Dropped: the advanced Variable Offset view and Save/Load of native timer files |
 | Calculator | Character and Targets tabs merged into one "Calculator" tab with its own working copy; not part of the live run |

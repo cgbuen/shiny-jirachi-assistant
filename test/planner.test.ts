@@ -4,9 +4,9 @@ import {
   type ButtonMode, type Character, type Clock, type Gender, type Starter, type TextSpeed, type BattleScene,
   type BattleStyle, type Sound, MAX_FRAMES, checksumAt, fixedSum,
 } from '../src/core/checksum';
-import { allVariants, applyVariant, isShinySeed, variantKey, variantOf } from '../src/core/shiny';
+import { allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
 import {
-  DEFAULT_TECHNIQUE, OUTCOMES, bestNudgeAt, bestNudges, changeCount, nearestNudgeTime, planTargets, rankTargets,
+  DEFAULT_TECHNIQUE, OUTCOMES, START_OPTIONS, bestNudgeAt, bestNudges, nearestNudgeTime, planTargets, rankTargets,
   scoreWindow, withOutcome, type Technique, type ScoredTarget,
 } from '../src/core/planner';
 
@@ -65,88 +65,68 @@ describe('exact species identities', () => {
   });
 });
 
-describe('best nudge per play time against the native golden', () => {
+describe('play times with a nudge against the native golden', () => {
+  // The golden also ranks nudges by their distance from a baseline, which the app no longer has. The play times
+  // that have any nudge are still the same, and every nudge returned must reach a shiny seed.
   for (const g of golden.cases) {
     it(g.label, () => {
       const c = toCharacter(g.input);
-      const t: Technique = { ...T, baseline: variantOf(c) };
-      const got = finish(bestNudges(c, { zigzagoon: c.seenZigzagoon, wurmple: c.seenWurmple, wingull: c.seenWingull, label: '' }, t, g.minFrames, g.maxFrames));
-      const list = [...got.values()].sort((a, b) => a.frames - b.frames);
-      expect(list.map((n) => ({ frames: n.frames, count: n.count, key: variantKey(n.variant), changes: n.changes })))
-        .toEqual(g.best);
+      const o = { zigzagoon: c.seenZigzagoon, wurmple: c.seenWurmple, wingull: c.seenWingull, label: '' };
+      const got = finish(bestNudges(c, o, g.minFrames, g.maxFrames));
+      expect([...got.keys()].sort((a, b) => a - b)).toEqual(g.best.map((b) => b.frames));
+      for (const n of got.values()) expect(isShinySeed(checksumAt(applyVariant(c, n.variant), n.frames))).toBe(true);
     });
   }
 });
 
-describe('coverage and worst against brute force', () => {
-  // Brute force from checksumAt only: all outcomes, all 1440 variants, filtered by the technique.
-  const brute = (c: Character, t: Technique, p: number) => {
-    const best = OUTCOMES.map((o) => {
-      let min = Infinity;
-      for (const v of allVariants()) {
-        const n = changeCount(t.baseline, v);
-        if (n >= min) continue;
-        if (isShinySeed(checksumAt(applyVariant(withOutcome(c, o), v), p))) min = n;
-      }
-      return min;
-    });
-    const covered = best.filter((m) => m !== Infinity);
-    return { coverage: covered.length, worst: covered.length ? Math.max(...covered) : 0 };
-  };
-  for (const [label, t] of [['default technique', T]] as const) {
-    it(`scoreWindow equals brute force (${label})`, () => {
-      for (const c of CHARS) {
-        const lo = 9 * 3600 + 1234, hi = lo + 50;
-        const scored = new Map(finish(scoreWindow(c, t, lo, hi)).map((s) => [s.frames, s]));
-        for (let p = lo; p <= hi; p++) {
-          const b = brute(c, t, p), s = scored.get(p);
-          expect(s?.coverage ?? 0, `P=${p}`).toBe(b.coverage);
-          if (b.coverage > 0) expect(s!.worst, `P=${p}`).toBe(b.worst);
-        }
-      }
-    }, 120_000);
-  }
-  it('every returned nudge reproduces (apply it, get a shiny seed) and and counts its changes from the baseline', () => {
+describe('coverage against brute force', () => {
+  // Brute force from checksumAt only: all outcomes, all 1440 variants.
+  const brute = (c: Character, p: number) =>
+    OUTCOMES.filter((o) => allVariants().some((v) => isShinySeed(checksumAt(applyVariant(withOutcome(c, o), v), p)))).length;
+  it('scoreWindow equals brute force', () => {
+    for (const c of CHARS) {
+      const lo = 9 * 3600 + 1234, hi = lo + 50;
+      const scored = new Map(finish(scoreWindow(c, lo, hi)).map((s) => [s.frames, s]));
+      for (let p = lo; p <= hi; p++) expect(scored.get(p)?.coverage ?? 0, `P=${p}`).toBe(brute(c, p));
+    }
+  }, 120_000);
+  it('every returned nudge reproduces (apply it, get a shiny seed) and its seed is the one reached', () => {
     let total = 0;
     for (const c of CHARS) {
-      const scored = finish(scoreWindow(c, T, 6 * 3600, 8 * 3600 + 3599));
+      const scored = finish(scoreWindow(c, 6 * 3600, 8 * 3600 + 3599));
       total += scored.length;
       for (const s of scored) s.nudges.forEach((n, i) => {
         if (!n) return;
-        expect(isShinySeed(checksumAt(applyVariant(withOutcome(c, OUTCOMES[i]!), n.variant), s.frames))).toBe(true);
-        expect(n.count).toBe(changeCount(T.baseline, n.variant));
+        const sum = checksumAt(applyVariant(withOutcome(c, OUTCOMES[i]!), n.variant), s.frames);
+        expect(isShinySeed(sum)).toBe(true);
+        expect(sum).toBe(n.seed);
       });
     }
     expect(total).toBeGreaterThan(0);
   });
-  it('a baseline that already hits returns zero changes', () => {
-    // R with the baseline options hits F500 at 8m02s27f only after the earlier identities; find a play time by search.
+  it('the nudge for a play time is the same whatever the starting options', () => {
     const zig = OUTCOMES[1]!;
-    const c = withOutcome({ ...R, frameType: 2 }, zig);
-    const t: Technique = { ...T, baseline: variantOf(c) };
-    const hits = finish(bestNudges(c, zig, t, 28000, 30000));
-    const zero = [...hits.values()].filter((n) => n.count === 0);
-    expect(zero.length).toBeGreaterThan(0);
-    for (const n of zero) {
-      expect(n.changes).toEqual([]);
-      expect(isShinySeed(checksumAt(c, n.frames))).toBe(true);
-    }
-    expect(bestNudgeAt(c, zig, t, 28947)).toMatchObject({ count: 0, changes: [], seed: 0xf500 });
+    const a = bestNudgeAt({ ...R, frameType: 2 }, zig, 28947), b = bestNudgeAt({ ...R, frameType: 15, sound: 'Mono' }, zig, 28947);
+    expect(a).not.toBeNull();
+    expect(a).toEqual(b);
+  });
+  it('START_OPTIONS are the options a new Run starts with', () => {
+    expect(START_OPTIONS).toMatchObject({ textSpeed: R.textSpeed, battleScene: R.battleScene, battleStyle: R.battleStyle, sound: R.sound, buttonMode: R.buttonMode, frameType: R.frameType });
   });
 });
 
 describe('ranking', () => {
-  const mk = (frames: number, coverage: number, worst: number): ScoredTarget => ({ frames, coverage, worst, nudges: [] });
-  it('orders coverage high, worst low, then earlier time, and filters by minimum coverage', () => {
-    const ranked = rankTargets([mk(50, 3, 1), mk(40, 5, 3), mk(30, 5, 1), mk(20, 5, 1), mk(10, 1, 0)], 3);
+  const mk = (frames: number, coverage: number): ScoredTarget => ({ frames, coverage, nudges: [] });
+  it('orders coverage high, then earlier time, and filters by minimum coverage', () => {
+    const ranked = rankTargets([mk(50, 3), mk(40, 5), mk(30, 5), mk(20, 5), mk(10, 1)], 3);
     expect(ranked.map((r) => r.frames)).toEqual([20, 30, 40, 50]);
   });
   it('is deterministic whatever the input order', () => {
-    const items = [mk(7, 4, 2), mk(3, 4, 2), mk(5, 6, 3), mk(9, 6, 1), mk(1, 2, 0)];
+    const items = [mk(7, 4), mk(3, 4), mk(5, 6), mk(9, 6), mk(1, 2)];
     const a = rankTargets(items).map((r) => r.frames);
     const b = rankTargets([...items].reverse()).map((r) => r.frames);
     expect(a).toEqual(b);
-    expect(a).toEqual([9, 5, 3, 7, 1]);
+    expect(a).toEqual([5, 9, 3, 7, 1]);
   });
   it('planTargets ranks a real window and honors the minimum coverage', () => {
     const t: Technique = { ...T, windowMinutes: [5, 5], minCoverage: 2 };
@@ -154,7 +134,7 @@ describe('ranking', () => {
     expect(ranked.every((r) => r.coverage >= 2 && r.frames >= 5 * 3600 && r.frames <= 5 * 3600 + 3599)).toBe(true);
     for (let i = 1; i < ranked.length; i++) {
       const a = ranked[i - 1]!, b = ranked[i]!;
-      expect(a.coverage > b.coverage || (a.coverage === b.coverage && (a.worst < b.worst || (a.worst === b.worst && a.frames < b.frames)))).toBe(true);
+      expect(a.coverage > b.coverage || (a.coverage === b.coverage && a.frames < b.frames)).toBe(true);
     }
   });
 });
@@ -164,9 +144,9 @@ describe('nearest play time with a nudge', () => {
     for (const c of CHARS) for (const o of [OUTCOMES[0]!, none]) {
       const p = 7 * 3600 + 500;
       const lead = p - 100;
-      const n = nearestNudgeTime(c, o, T, p, lead);
+      const n = nearestNudgeTime(c, o, p, lead);
       expect(n).not.toBeNull();
-      const has = (q: number) => q >= lead && q <= MAX_FRAMES && bestNudgeAt(c, o, T, q) !== null;
+      const has = (q: number) => q >= lead && q <= MAX_FRAMES && bestNudgeAt(c, o, q) !== null;
       let d = 0;
       while (!has(p - d) && !has(p + d)) d++;
       expect(Math.abs(n!.frames - p)).toBe(d);
@@ -176,15 +156,15 @@ describe('nearest play time with a nudge', () => {
   });
   it('never returns a time before notBefore, and prefers the earlier time on a tie', () => {
     const p = 7 * 3600;
-    const n = nearestNudgeTime(R, none, T, p, p + 50)!;
+    const n = nearestNudgeTime(R, none, p, p + 50)!;
     expect(n.frames).toBeGreaterThanOrEqual(p + 50);
-    const m = nearestNudgeTime(R, none, T, p, 0)!;
+    const m = nearestNudgeTime(R, none, p, 0)!;
     const other = Math.abs(m.frames - p);
-    const twin = bestNudgeAt(R, none, T, m.frames > p ? p - other : p + other);
+    const twin = bestNudgeAt(R, none, m.frames > p ? p - other : p + other);
     if (twin) expect(m.frames).toBeLessThan(p);
   });
   it('returns null when nothing is reachable', () => {
-    expect(nearestNudgeTime(R, none, T, 100, MAX_FRAMES + 5)).toBeNull();
+    expect(nearestNudgeTime(R, none, 100, MAX_FRAMES + 5)).toBeNull();
   });
 });
 
@@ -203,8 +183,8 @@ describe('the last play frame', () => {
   it('includes MAX_FRAMES itself when the range reaches past it', () => {
     // TID 231 has a one-change nudge at exactly 59:59:59 for "none seen" (found by scanning TIDs).
     const c = { ...R, tid: 231 };
-    const hits = finish(bestNudges(c, none, T, MAX_FRAMES - 10, MAX_FRAMES + 1000));
-    expect(bestNudgeAt(c, none, T, MAX_FRAMES)).not.toBeNull();
+    const hits = finish(bestNudges(c, none, MAX_FRAMES - 10, MAX_FRAMES + 1000));
+    expect(bestNudgeAt(c, none, MAX_FRAMES)).not.toBeNull();
     expect(hits.has(MAX_FRAMES)).toBe(true);
     expect(Math.max(...hits.keys())).toBe(MAX_FRAMES);
   });
@@ -214,18 +194,18 @@ describe('range ends', () => {
   it('includes play time 0 itself when the range starts below it', () => {
     // TID 2506 / SID 7518 has a shiny save at 00m 00s 00F with one change (Frame type to 16), found by scanning.
     const c = { ...R, tid: 2506, sid: 7518 };
-    expect(bestNudgeAt(c, none, T, 0)).not.toBeNull();
-    const hits = finish(bestNudges(c, none, T, -5, 10));
+    expect(bestNudgeAt(c, none, 0)).not.toBeNull();
+    const hits = finish(bestNudges(c, none, -5, 10));
     expect(hits.has(0)).toBe(true);
     expect(Math.min(...hits.keys())).toBe(0);
   });
 
   it('nearestNudgeTime reaches exactly maxDistance frames, and no further', () => {
     for (const p of [7 * 3600, 6 * 3600 + 1234, 9 * 3600 + 77]) {
-      const found = nearestNudgeTime(R, none, T, p, 0)!;
+      const found = nearestNudgeTime(R, none, p, 0)!;
       const d = Math.abs(found.frames - p);
-      expect(nearestNudgeTime(R, none, T, p, 0, d)?.frames).toBe(found.frames);
-      if (d > 0) expect(nearestNudgeTime(R, none, T, p, 0, d - 1)).toBeNull();
+      expect(nearestNudgeTime(R, none, p, 0, d)?.frames).toBe(found.frames);
+      if (d > 0) expect(nearestNudgeTime(R, none, p, 0, d - 1)).toBeNull();
     }
   });
 });

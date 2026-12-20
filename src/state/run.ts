@@ -5,7 +5,7 @@
 import { CHARSET } from '../core/charset';
 import { DEFAULT_CHARACTER, MAX_NAME_LENGTH, type Character, type Clock, type Gender, type Starter } from '../core/checksum';
 import { CLOCKS, STARTERS } from '../core/pathfinder';
-import { DEFAULT_TECHNIQUE } from '../core/planner';
+import { START_OPTIONS } from '../core/planner';
 import type { IdRow } from '../core/gen3';
 import { NOTHING_SEEN, type Seen } from '../core/nudge';
 import { offsetMs, type PlanConstants } from '../core/flowplan';
@@ -165,10 +165,10 @@ export function runReducer(s: RunState, a: RunAction): RunState {
   }
 }
 
-/** The Run character for the Calculator: the plan, the ids if known, and the technique's baseline options. */
+/** The Run character for the Calculator: the plan, the ids if known, and the Run's starting options. */
 export function runCharacter(s: RunState): Character {
   return {
-    ...DEFAULT_CHARACTER, ...DEFAULT_TECHNIQUE.baseline,
+    ...DEFAULT_CHARACTER, ...START_OPTIONS,
     name: s.plan.name, gender: s.plan.gender, starter: s.plan.starter, clock: s.plan.clock,
     tid: s.id?.tid ?? 0, sid: s.id?.sid ?? 0,
   };

@@ -39,7 +39,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const cue = useCueSettings(store);
   const settings = useSettings(store);
   const technique = props.technique ?? settings.technique;
-  const lastAim = useLastAim(store, run, technique);
+  const lastAim = useLastAim(store, run);
   // The live Run's ids when it has them, otherwise those of the last Run (kept after Start over and after a finished Run).
   const lastIds = useLastIds(store, run);
   const ids = run.id ?? lastIds;
@@ -61,9 +61,9 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       character: { ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0 }, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={{ ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0, ...technique.baseline }}
+    identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={{ ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0, ...(lastAim ? { ...lastAim.options, seenZigzagoon: lastAim.seen.zigzagoon, seenWurmple: lastAim.seen.wurmple, seenWingull: lastAim.seen.wingull } : {}) }}
       onAddLog={(found, aim) => {
-        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, technique, context()));
+        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim));
         log.replaceAll(r.attempts);
         return { attached: r.attached };
       }} />,

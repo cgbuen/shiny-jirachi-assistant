@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { App } from '../src/app';
 import { DEFAULT_PLAN } from '../src/core/flowplan';
 import { playTimeFrames } from '../src/core/checksum';
+import { DEFAULT_TECHNIQUE } from '../src/core/planner';
 import { targetForPlay } from '../src/core/scheduler';
 import { STORAGE_KEY, type KeyValueStore } from '../src/state/persist';
 import { fixedPlanRunner } from './support/fixed-plan';
@@ -26,8 +27,8 @@ describe('Settings tab', () => {
     const s = panel('settings');
     expect((s.getByLabelText('FPS') as HTMLInputElement).value).toBe(String(DEFAULT_PLAN.fps));
     expect((s.getByLabelText('Extra delay (ms)') as HTMLInputElement).value).toBe('9726');
-    expect((s.getByLabelText('Fast') as HTMLInputElement).checked).toBe(true);
-    expect(s.getByLabelText('Frame type').textContent).toBe('10');
+    expect(s.getByLabelText('Minimum coverage (of 8)').textContent).toBe(String(DEFAULT_TECHNIQUE.minCoverage));
+    expect(s.queryByText('Baseline options')).toBeNull();
     expect(s.queryByText(/arrive in Task/)).toBeNull();
   });
 
@@ -67,22 +68,17 @@ describe('Settings tab', () => {
     expect((store.dump().constants as { fps: number }).fps).toBe(59.8);
   });
 
-  it('technique defaults persist, and the planner uses them (window and baseline reach the Target list)', async () => {
+  it('technique defaults persist, and the planner uses them (window and minimum coverage reach the Target list)', async () => {
     const store = memoryStore();
     const fixed = fixedPlanRunner([playTimeFrames(8, 2, 27)]);
     mount(store, { planRunner: fixed.runner });
     goto('Settings');
     const s = panel('settings');
-    // R's own options, minimum coverage 1 and the window 8 to 8: the planner is given exactly these.
-    fireEvent.click(s.getByLabelText('Set'));
-    fireEvent.click(s.getByLabelText('L=A'));
-    for (let i = 0; i < 8; i++) fireEvent.click(s.getByLabelText('Decrease Frame type'));
+    // Minimum coverage 1 and the window 8 to 8: the planner is given exactly these.
     for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
-    expect(store.dump().technique).toMatchObject({
-      baseline: { frameType: 2, battleStyle: 'Set', buttonMode: 'L=A' }, minCoverage: 1, windowMinutes: [8, 8],
-    });
+    expect(store.dump().technique).toMatchObject({ minCoverage: 1, windowMinutes: [8, 8] });
     goto('Run');
     const run = panel('run');
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
@@ -97,7 +93,8 @@ describe('Settings tab', () => {
     expect(rows).toContain('08m 02s 27F');
     expect(rows.every((r) => r.startsWith('08m'))).toBe(true);
     expect(screen.getByTestId('path-banner').textContent).toContain('Window 8–8 min');
-    expect(fixed.jobs.at(-1)).toMatchObject({ lo: 8 * 3600, hi: 8 * 3600 + 3599, technique: { baseline: { frameType: 2, battleStyle: 'Set', buttonMode: 'L=A' }, minCoverage: 1 } });
+    expect(fixed.jobs.at(-1)).toMatchObject({ lo: 8 * 3600, hi: 8 * 3600 + 3599 });
+    expect(fixed.jobs.at(-1)).not.toHaveProperty('technique');
   });
 
   it('edits made back to back, before the page redraws, all stay', () => {
@@ -106,13 +103,15 @@ describe('Settings tab', () => {
     goto('Settings');
     const s = panel('settings');
     // Raw clicks, no redraw in between (a script, autofill or very fast input can do this).
-    (s.getByLabelText('Slow') as HTMLInputElement).click();
-    (s.getByLabelText('On') as HTMLInputElement).click();
-    (s.getByLabelText('Shift') as HTMLInputElement).click();
+    (s.getByLabelText('Decrease Minimum coverage (of 8)') as HTMLButtonElement).click();
+    const from = s.getByLabelText('Window from (min)') as HTMLInputElement;
+    from.value = '3';
+    from.dispatchEvent(new Event('input', { bubbles: true }));
+    const to = s.getByLabelText('Window to (min)') as HTMLInputElement;
+    to.value = '20';
+    to.dispatchEvent(new Event('input', { bubbles: true }));
     return Promise.resolve().then(() => new Promise((r) => setTimeout(r, 50))).then(() => {
-      expect(store.dump().technique).toMatchObject({
-        baseline: { textSpeed: 'Slow', battleScene: 'On', battleStyle: 'Shift' },
-      });
+      expect(store.dump().technique).toMatchObject({ minCoverage: DEFAULT_TECHNIQUE.minCoverage - 1, windowMinutes: [3, 20] });
     });
   });
 
@@ -150,13 +149,13 @@ describe('Settings tab', () => {
     type(s, 'Extra delay (ms)', '1000');
     type(s, 'Run beeps', '3');
     type(s, 'Cue flash length (ms)', '300');
-    fireEvent.click(s.getByLabelText('Slow'));
+    fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
     fireEvent.click(s.getByRole('button', { name: /Reset to defaults/ }));
     expect((store.dump().constants as { extraDelayMs: number }).extraDelayMs).toBe(1000); // not yet
     fireEvent.click(s.getByRole('button', { name: 'Yes, reset them' }));
     expect(store.dump().constants).toMatchObject({ extraDelayMs: 9726 });
     expect(store.dump().runCues).toMatchObject({ beeps: 5 });
-    expect(store.dump().technique).toMatchObject({ baseline: { textSpeed: 'Fast' } });
+    expect(store.dump().technique).toMatchObject({ minCoverage: DEFAULT_TECHNIQUE.minCoverage });
     expect(store.dump().cues).toMatchObject({ flashMs: 300 });
   });
 
@@ -183,10 +182,7 @@ describe('Settings reach the Run', () => {
     mount(store, { planRunner: fixedPlanRunner([playTimeFrames(8, 2, 27)]).runner });
     goto('Settings');
     const s = panel('settings');
-    // R's options for 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2 s apart (a 10 s span).
-    fireEvent.click(s.getByLabelText('Set'));
-    fireEvent.click(s.getByLabelText('L=A'));
-    for (let i = 0; i < 8; i++) fireEvent.click(s.getByLabelText('Decrease Frame type'));
+    // 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2 s apart (a 10 s span).
     for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');

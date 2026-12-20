@@ -54,7 +54,7 @@ export function Run(props: {
   const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
 
   if (s.armed) {
-    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} technique={technique} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
+    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
   }
 
   return (

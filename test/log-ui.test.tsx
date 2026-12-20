@@ -226,10 +226,7 @@ describe('hooks from Run and Identify', () => {
     vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { frameCb = f; return 1; });
     vi.stubGlobal('cancelAnimationFrame', () => { frameCb = null; });
   });
-  const TECH: Technique = {
-    ...DEFAULT_TECHNIQUE, baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
-    windowMinutes: [8, 8], minCoverage: 1,
-  };
+  const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 1 };
   const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
 
   async function armAndFinish(store: KeyValueStore) {
