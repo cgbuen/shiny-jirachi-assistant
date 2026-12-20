@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { cuesFor } from '../src/core/scheduler';
+import { DEFAULT_CUES } from '../src/cues/gating';
+import { CueRunner } from '../src/cues/render';
+import type { KeyValueStore } from '../src/state/persist';
+import { CueTest } from '../src/ui/cue-test';
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+function memoryStore(initial?: unknown): KeyValueStore & { raw: () => string | null } {
+  let v: string | null = initial === undefined ? null : JSON.stringify(initial);
+  return { getItem: () => v, setItem: (_k, s) => { v = s; }, raw: () => v };
+}
+const type = (label: RegExp | string, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } });
+
+describe('Cue test card', () => {
+  it('starts without a warning at 500 ms', () => {
+    render(<CueTest store={memoryStore()} reducedMotion={false} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('warns below 334 ms and keeps Start disabled until confirmed', () => {
+    render(<CueTest store={memoryStore()} reducedMotion={false} />);
+    type('Interval (ms)', '333');
+    expect(screen.getByRole('alert').textContent).toContain('334');
+    expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('I understand, flash anyway'));
+    expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
+    type('Interval (ms)', '334');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('needs no confirmation when "No flashing" is ticked', () => {
+    render(<CueTest store={memoryStore()} reducedMotion={false} />);
+    type('Interval (ms)', '100');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/No flashing/));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('defaults to no flashing under reduced motion, and says why', () => {
+    render(<CueTest store={memoryStore()} reducedMotion />);
+    expect((screen.getByLabelText(/No flashing/) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(/reduce motion/)).toBeTruthy();
+    type('Interval (ms)', '100');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('turning flashing back on under reduced motion is allowed and remembered', () => {
+    const store = memoryStore();
+    render(<CueTest store={store} reducedMotion />);
+    fireEvent.click(screen.getByLabelText(/No flashing/));
+    expect((screen.getByLabelText(/No flashing/) as HTMLInputElement).checked).toBe(false);
+    expect(JSON.parse(store.raw()!).cues.noFlash).toBe(false);
+  });
+
+  it('saves flash length and display delay, and loads them next time', () => {
+    const store = memoryStore();
+    const first = render(<CueTest store={store} reducedMotion={false} />);
+    type('Flash length (ms)', '200');
+    type('Display delay (ms)', '-35');
+    expect(JSON.parse(store.raw()!).cues).toMatchObject({ flashMs: 200, latencyMs: -35 });
+    first.unmount();
+    render(<CueTest store={store} reducedMotion={false} />);
+    expect((screen.getByLabelText('Flash length (ms)') as HTMLInputElement).value).toBe('200');
+    expect((screen.getByLabelText('Display delay (ms)') as HTMLInputElement).value).toBe('-35');
+  });
+
+  it('ignores damaged saved settings', () => {
+    render(<CueTest store={memoryStore({ cues: { flashMs: 'x', latencyMs: 1e9 } })} reducedMotion={false} />);
+    expect((screen.getByLabelText('Flash length (ms)') as HTMLInputElement).value).toBe(String(DEFAULT_CUES.flashMs));
+    expect((screen.getByLabelText('Display delay (ms)') as HTMLInputElement).value).toBe('1000');
+  });
+});
+
+describe('CueRunner panel', () => {
+  function fakeRaf() {
+    let cb: ((t: number) => void) | null = null;
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { cb = f; return 1; });
+    vi.stubGlobal('cancelAnimationFrame', () => { cb = null; });
+    return (t: number) => act(() => { const f = cb; cb = null; f?.(t); });
+  }
+  const run = { startedAt: 0, cues: cuesFor(1000, 500, 3), span: 1000 };
+
+  it('shows the sweep bar only while a run is going', () => {
+    fakeRaf();
+    const { container, rerender } = render(<CueRunner run={null} settings={DEFAULT_CUES} reducedMotion={false} />);
+    expect((container.querySelector('.cue-panel') as HTMLElement).hidden).toBe(true);
+    rerender(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false} />);
+    expect((container.querySelector('.cue-panel') as HTMLElement).hidden).toBe(false);
+    expect(container.querySelector('.sweep')).toBeTruthy();
+  });
+
+  it('flashes on a cue frame, uses another color for the final cue, and clears after the flash length', () => {
+    const frame = fakeRaf();
+    const { container } = render(<CueRunner run={run} settings={{ ...DEFAULT_CUES, flashMs: 100 }} reducedMotion={false} />);
+    const flash = () => { const p = container.querySelector('.cue-panel')!; return p.classList.contains('cue') || p.classList.contains('final') ? p : null; };
+    frame(0);   // cue at 0 (first)
+    expect(flash()?.className).toBe('cue-panel cue');
+    frame(50);
+    expect(flash()?.className).toBe('cue-panel cue');
+    frame(100);
+    expect(flash()).toBeNull();
+    frame(500);
+    expect(flash()?.className).toBe('cue-panel cue');
+    frame(1000);
+    expect(flash()?.className).toBe('cue-panel final');
+    frame(1100);
+    expect(flash()).toBeNull();
+  });
+
+  it('draws a tick per beep, with the last one marked final', () => {
+    const frame = fakeRaf();
+    const { container } = render(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false} />);
+    frame(0);
+    const ticks = container.querySelectorAll('.sweep-tick');
+    expect(ticks).toHaveLength(3);
+    expect(ticks[2]!.className).toContain('final');
+  });
+
+  it('never flashes with "No flashing", but still shows the bar', () => {
+    const frame = fakeRaf();
+    const { container } = render(<CueRunner run={run} settings={{ ...DEFAULT_CUES, noFlash: true }} reducedMotion={false} />);
+    frame(0); frame(500); frame(1000);
+    expect(container.querySelector('.cue-panel.cue, .cue-panel.final')).toBeNull();
+    expect(container.querySelectorAll('.sweep-tick')).toHaveLength(3);
+  });
+
+  it('does not flash under reduced motion by default', () => {
+    const frame = fakeRaf();
+    const { container } = render(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion />);
+    frame(0); frame(500);
+    expect(container.querySelector('.cue-panel.cue, .cue-panel.final')).toBeNull();
+  });
+
+  it('keeps its children inside the flashing panel and flashes nothing outside it', () => {
+    const frame = fakeRaf();
+    const { container } = render(<div id="page"><p id="outside">outside</p><CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false}><p id="inside">countdown</p></CueRunner></div>);
+    frame(0);
+    const panel = container.querySelector('.cue-panel')!;
+    expect(panel.classList.contains('cue')).toBe(true);
+    expect(panel.querySelector('#inside')).toBeTruthy();
+    expect(container.querySelector('#page')!.className).toBe('');
+    expect(document.body.className).toBe('');
+    expect(container.querySelector('.flash')).toBeNull();
+  });
+
+  it('reports each fired cue and the display period when the run ends', () => {
+    const frame = fakeRaf();
+    const fired: number[] = [];
+    const ends: number[] = [];
+    const { rerender } = render(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false} onFire={(f) => fired.push(f.index)} onEnd={(p) => ends.push(p)} />);
+    for (let t = 0; t <= 1000; t += 100) frame(t);
+    expect(fired).toEqual([0, 1, 2]);
+    rerender(<CueRunner run={null} settings={DEFAULT_CUES} reducedMotion={false} onEnd={(p) => ends.push(p)} />);
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toBeCloseTo(100, 6);
+  });
+});

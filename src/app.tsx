@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Calculator } from './ui/calculator';
+import { CueTest } from './ui/cue-test';
 import { workerRunner } from './worker/worker-runner';
 import type { Runner } from './worker/protocol';
 
@@ -8,7 +9,7 @@ const TABS = [
   { id: 'calculator', label: 'Calculator' },
   { id: 'identify', label: 'Identify', todo: 'The Jirachi identifier arrives in Tasks 16 to 18.' },
   { id: 'log', label: 'Log', todo: 'The attempt log arrives in Tasks 19 and 20.' },
-  { id: 'timers', label: 'Timers', todo: 'The manual timer and Practice arrive in Tasks 11 and 15.' },
+  { id: 'timers', label: 'Timers' },
   { id: 'settings', label: 'Settings', todo: 'Settings arrive in Task 14.' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -32,7 +33,7 @@ export function App(props: { runner?: Runner } = {}) {
       </div>
       {TABS.map((t) => (
         <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== tab} class="body">
-          {t.id === 'calculator' ? <Calculator runner={props.runner ?? workerRunner} /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
+          {t.id === 'calculator' ? <Calculator runner={props.runner ?? workerRunner} /> : t.id === 'timers' ? <><p class="mute">The manual timer arrives in Task 11 and Practice in Task 15.</p><CueTest /></> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
         </div>
       ))}
     </div>

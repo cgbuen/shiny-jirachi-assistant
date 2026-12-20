@@ -92,3 +92,14 @@ tr.sel td { background: var(--accent); color: var(--accent-ink); }
 .big-numbers .btn { padding: 3px 12px; font-size: 12px; margin: 0; }
 .bignum { display: block; font: 700 30px var(--mono); margin: 2px 0 6px; }
 details { margin-top: 8px; }
+
+/* Visual cues: only the panel flashes, never the page */
+.cue-panel { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 10px 0; min-height: 96px; background: var(--panel); }
+.cue-panel[hidden] { display: none; }
+.cue-panel.cue { background: #4f86c6; color: #fff; }
+.cue-panel.final { background: #d9822b; color: #fff; }
+.cue-panel.cue .mute, .cue-panel.final .mute { color: inherit; opacity: .85; }
+.sweep { position: relative; height: 22px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; margin: 10px 0 0; }
+.sweep-fill { position: absolute; inset: 0; background: var(--hi); transform-origin: left; transform: scaleX(0); }
+.sweep-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mute); }
+.sweep-tick.final { width: 4px; margin-left: -2px; background: var(--warn); }

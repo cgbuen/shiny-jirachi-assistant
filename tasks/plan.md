@@ -80,7 +80,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 
 ### Phase 3: Timer and Run screen
 - [x] T9 Core: scheduler (cue times, submit rules, reachability)
-- [ ] T10 Visual cue renderer
+- [x] T10 Visual cue renderer
 - [ ] T11 Timers tab: manual Fixed Offset timer (single row, no file I/O)
 - [ ] T12 Run screen part 1: Plan, Start, TID
 - [ ] T13 Run screen part 2: Target (coverage, alternatives) and Arm

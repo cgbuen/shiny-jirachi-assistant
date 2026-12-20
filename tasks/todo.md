@@ -202,7 +202,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 **Result:** `src/core/scheduler.ts` (cue times, Fixed cues, Variable Offset state machine with Submit/plus-minus/Undo rules, reachability, `earliestReachable` for the target search, next repeat) and 27 tests with a fake clock. Undo cancels the submission and its presses, as the native timer does. Plus/minus follows the native rule (more than span plus 50 ms ahead). 9 mutations caught.
 
-### [ ] Task 10: Visual cue renderer
+### [x] Task 10: Visual cue renderer
 **Description:** `requestAnimationFrame` engine that fires each cue on the display frame nearest its time, renders a flash and an optional sweep bar, with latency offset and photosensitivity rules.
 **Acceptance criteria:**
 - [ ] Pure selection function: for simulated frame times at 60, 120 and 30 Hz, the chosen frame is within half a frame of the target.
@@ -213,6 +213,8 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Dependencies:** Task 9
 **Files likely touched:** `src/cues/raf-engine.ts`, `src/cues/render.tsx`, `src/cues/gating.ts`, `test/cues.test.ts`
 **Scope:** M
+**Revised after review:** the flash is drawn on a panel, never the full page; the only modes are Panel flash (default) and Sweep bar only. The 7.2 ms figure in `tasks/spike.md` was measured with the earlier full-page flash. The scheduling is unchanged.
+**Result:** `src/cues/` (gating, raf-engine, sweep, render) plus a Cue test card on the Timers tab (interval, beeps, flash length, display delay, No flashing) that records the observed error per cue. 41 tests, 10 mutations caught. Real browser from `file://` (59.9 Hz display): 5 cues, error 1.5 to 2.0 ms (half a frame is 8.3 ms), cue and final flash both seen, no console messages. Display delay is defined as how late the flash reaches the eye, so a positive value draws it earlier. Capture card not measured yet (Task 21).
 
 ### [ ] Task 11: Timers tab: manual Fixed Offset timer
 **Description:** Single timer row with validation messages, countdown display, start/stop and cue via T10. No file save or load. The Practice sub-view arrives in Task 15.
@@ -256,7 +258,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Acceptance criteria:**
 - [ ] Ticking encounters updates the to-do list to the Task 5a nudge for the current P; a species ticked later changes the list and warns about items already marked done.
 - [ ] "No nudge" shows the nearest P' that is at least span + 3 s ahead and re-submits it (Undo restores); none offered when none exists.
-- [ ] Tab bar dimmed and disabled; the page background flashes only during the cue span; the sweep bar is visible in every armed state; the panel collapses in the cue span.
+- [ ] Tab bar dimmed and disabled; the countdown panel (not the page) flashes only during the cue span; the sweep bar is visible in every armed state; the panel collapses in the cue span.
 **Verification:**
 - [ ] Fake-clock tests of the panel and re-aim flow; manual end-to-end run in a real browser for R with a short offset.
 **Dependencies:** Tasks 5a, 10, 13
