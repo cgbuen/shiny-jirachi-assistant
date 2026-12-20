@@ -155,17 +155,18 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 **Result:** 142 tests pass (22 in `gen3`); typecheck, lint, build clean. `src/core/gen3.ts`: `idsAtFrame`, `searchGen3` (optional TID/SID, range clamped to 0..16,776,959, optional sort by closeness, unfiltered listing capped with a `truncated` flag). Golden `test/golden/deadbattery.json` (native table of the first 20,000 frames plus 12 searches including repeating TIDs and a 400,000-frame range; byte-identical on re-run). The driver is named `deadbattery.swift` because `gen3.swift` collides with the native `Gen3.swift` on a case-insensitive filesystem. A TID search to the engine limit (16.7 M frames) takes about 0.12 s in Node. Mutations (seed, TID/SID swap, skip count, range end, both sort keys, multiplier) each fail a test; the tie-break mutation first survived and a test was added.
 
-### [ ] Task 7a: Core: path finder (starter and clock)
-**Description:** For a known TID/SID, score the preferred starter and clock over the planning window and, if no reachable target meets the minimum coverage, rank the alternative starter and clock combinations (00:00 hidden unless enabled). The rival's starter follows the starter; name and gender are never varied.
+### [x] Task 7a: Core: path finder (starter and clock)
+**Description:** For a known TID/SID, score the preferred starter and clock over the planning window and, if no reachable target meets the minimum coverage, rank the alternative starter and clock combinations (all three clocks considered, 00:00 flagged as hard to set, per the owner decision in SPEC 5.4a). The rival's starter follows the starter; name and gender are never varied.
 **Acceptance criteria:**
-- [ ] Returns the preferred path when it meets the minimum coverage; otherwise the alternatives sorted by coverage, then worst, then earliest reachable target.
-- [ ] Rival's starter is derived (Mudkip gives Treecko, Torchic gives Mudkip, Treecko gives Torchic) and reflected in the seen word; reachability margin is cue span + 3 s.
-- [ ] Equals a brute-force evaluation for sampled characters; all three clocks are considered and 00:00 is flagged as hard to set.
+- [x] Returns the preferred path when it meets the minimum coverage; otherwise the alternatives sorted by coverage, then worst, then earliest reachable target.
+- [x] Rival's starter is derived (Mudkip gives Treecko, Torchic gives Mudkip, Treecko gives Torchic) and reflected in the seen word; reachability margin is cue span + 3 s.
+- [x] Equals a brute-force evaluation for sampled characters; all three clocks are considered and 00:00 is flagged as hard to set.
 **Verification:**
-- [ ] `npm test -- pathfinder`; measured time for the up to 9 starter and clock combinations over the window (recorded with Task 5a's timing).
+- [x] `npm test -- pathfinder`; measured time for the up to 9 starter and clock combinations over the window (recorded with Task 5a's timing).
 **Dependencies:** Tasks 5a, 7
 **Files likely touched:** `src/core/pathfinder.ts`, `test/pathfinder.test.ts`
 **Scope:** S
+**Result:** `src/core/pathfinder.ts` (`scoreCombo`, `findPath`, `rankOptions`, `windowFor`, `RIVAL_STARTER`). 155 tests pass in total (13 in `pathfinder`); typecheck, lint, build clean. Each combination equals an independent brute force (core checksum words and the shiny table only) on two characters and two windows, including a `notBefore` reachability limit. The caller works out `notBefore` (cue span plus 3 s ahead of now) in play frames. Alternatives are scored only when the preferred combination misses the minimum, so the usual cost is one scan. Timing in Node for R, 5 to 15 min: preferred only about 0.28 s, all nine combinations about 2.6 s (so run it as a generator in the worker with progress). Sort order: coverage high, worst low, clock easier, earlier best target, starter order. Nine mutations (rival map, clock order, both sort keys, reachability limit, preferred exclusion, minimum test twice, hard-clock flag) each fail a test. Note: with the default technique most windows reach coverage 8, so the alternatives list will rarely be needed.
 
 ### [ ] Task 8: Core: Frame/Offset plan and Fixed timer validation
 **Description:** Frame/Offset numbers (with bias), the Calculator's Frame/Offset box (moved here from Task 6: idFrame field, Copy buttons, timing-constants disclosure) and validation of the manual Fixed timer fields (no native timer-file support).
