@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { formatPlayTime } from '../core/checksum';
+import type { Attempt } from '../core/attemptlog';
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { RIVAL_STARTER } from '../core/pathfinder';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
@@ -36,7 +37,7 @@ function Step(props: { n: number; title: string; mode: Mode; summary?: Component
 /** The guided Run screen, first half: Plan, Start and TID (Target and Arm arrive in Task 13). */
 export function Run(props: {
   state: RunState; dispatch: (a: RunAction) => void; runner?: PlanRunner; technique?: Technique; plan?: PlanConstants; cues?: RunCues;
-  cue?: CueSettings; reducedMotion?: boolean;
+  cue?: CueSettings; reducedMotion?: boolean; onLog?: (a: Attempt) => void;
 }) {
   const { state: s, dispatch } = props;
   const technique = props.technique ?? DEFAULT_TECHNIQUE;
@@ -52,7 +53,7 @@ export function Run(props: {
   const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
 
   if (s.armed) {
-    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} technique={technique} cue={props.cue ?? DEFAULT_CUES} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
+    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} technique={technique} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
   }
 
   return (

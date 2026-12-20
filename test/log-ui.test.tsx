@@ -1,0 +1,322 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/app';
+import { LOG_FORMAT, serializeLog, type Attempt } from '../src/core/attemptlog';
+import { playTimeFrames, type Character } from '../src/core/checksum';
+import { DEFAULT_PLAN, frameFor, offsetMs } from '../src/core/flowplan';
+import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
+import { STORAGE_KEY, type KeyValueStore } from '../src/state/persist';
+import { targetForPlay } from '../src/core/scheduler';
+import { chunkedPlanRunner } from '../src/worker/plan-runner';
+
+const R: Character = {
+  name: '\uFF3A\uFF3A\uFF3A\uFF27\uFF27', gender: 'Boy', tid: 17070, sid: 2128, clock: 'XX:00', starter: 'Mudkip',
+  seenZigzagoon: false, seenWurmple: false, seenWingull: false,
+  textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2,
+};
+const P = playTimeFrames(8, 2, 27);
+const entry = (over: Partial<Attempt> = {}): Attempt => ({
+  id: 'e1', at: '2026-01-02T03:04:05.000Z', character: R, constants: DEFAULT_PLAN,
+  cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null }, idFrame: 4500,
+  aim: { frames: P, seed: 0xf500 }, outcome: { shiny: null, notes: '' }, identification: null, ...over,
+});
+
+const memoryStore = (seed?: unknown): KeyValueStore & { dump(): Record<string, unknown> } => {
+  let v: string | null = seed === undefined ? null : JSON.stringify(seed);
+  return { getItem: () => v, setItem: (_k, s) => { v = s; }, dump: () => (v === null ? {} : JSON.parse(v)) };
+};
+const withLog = (attempts: unknown[]) => memoryStore({ log: attempts });
+const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
+const goto = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+const mount = (store: KeyValueStore, extra: object = {}) => render(<App store={store} reducedMotion={false} {...extra} />);
+const banner = () => screen.getByTestId('model-banner').textContent!;
+const pill = () => document.querySelector('.titlebar .pill')!.textContent!;
+const rows = () => [...document.querySelectorAll('[data-testid=log-row]')] as HTMLElement[];
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe('Log tab', () => {
+  it('starts empty with the Unconfirmed banner and no entries', () => {
+    mount(memoryStore());
+    goto('Log');
+    expect(banner()).toContain('Model: Unconfirmed');
+    expect(banner()).toContain('has not been confirmed against the real game');
+    expect(pill()).toBe('Model: Unconfirmed');
+    expect(screen.getByTestId('empty')).toBeTruthy();
+    expect((panel('log').getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('lists saved entries newest first with the target, Frame / Offset and result', () => {
+    mount(withLog([entry(), entry({ id: 'e2', at: '2026-02-01T00:00:00.000Z', outcome: { shiny: false, notes: 'missed by 3' }, aim: null, identification: { candidates: 54, window: 20, supported: false, nearestSeed: 0x2354, nearestDistance: 9, level: 5 } })]));
+    goto('Log');
+    const r = rows();
+    expect(r).toHaveLength(2);
+    expect(r[0]!.textContent).toContain('Not shiny');
+    expect(r[0]!.textContent).toContain('missed by 3');
+    expect(r[0]!.textContent).toContain('54 candidates, 9 away');
+    expect(r[1]!.textContent).toContain('08m 02s 27F · F500');
+    expect(r[1]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
+    expect(r[1]!.textContent).toContain('pending');
+  });
+
+  it('shows no Frame / Offset when the idFrame was not known', () => {
+    mount(withLog([entry({ idFrame: null })]));
+    goto('Log');
+    expect(rows()[0]!.children[3]!.textContent).toBe('-');
+  });
+
+  it('editing the result to Shiny on a shiny aim moves the banner to Confirmed, and back', () => {
+    const store = withLog([entry()]);
+    mount(store);
+    goto('Log');
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'edit' }));
+    fireEvent.click(screen.getByLabelText('Shiny'));
+    fireEvent.input(screen.getByLabelText('Notes'), { target: { value: 'Salac!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByTestId('editor')).toBeNull();
+    expect(banner()).toContain('Model: Confirmed');
+    expect(pill()).toBe('Model: Confirmed');
+    expect(rows()[0]!.textContent).toContain('Salac!');
+    expect((store.dump().log as Attempt[])[0]!.outcome).toEqual({ shiny: true, notes: 'Salac!' });
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'edit' }));
+    fireEvent.click(screen.getByLabelText('Not shiny'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(banner()).toContain('Model: Unconfirmed');
+  });
+
+  it('Cancel leaves the entry alone', () => {
+    mount(withLog([entry()]));
+    goto('Log');
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'edit' }));
+    fireEvent.click(screen.getByLabelText('Shiny'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(rows()[0]!.textContent).toContain('pending');
+  });
+
+  it('delete asks first, and keeping cancels it', () => {
+    const store = withLog([entry(), entry({ id: 'e2' })]);
+    mount(store);
+    goto('Log');
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'delete' }));
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'keep' }));
+    expect(rows()).toHaveLength(2);
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'delete' }));
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'confirm delete' }));
+    expect(rows()).toHaveLength(1);
+    expect((store.dump().log as Attempt[])).toHaveLength(1);
+  });
+
+  describe('export and import', () => {
+    const importFile = async (text: string) => {
+      const input = screen.getByLabelText('Import file') as HTMLInputElement;
+      const file = new File([text], 'log.json', { type: 'application/json' });
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      await act(async () => { fireEvent.change(input); await new Promise((r) => setTimeout(r, 20)); });
+    };
+
+    it('Export builds the file from the log and offers it as a download', () => {
+      const blobs: Blob[] = [];
+      vi.stubGlobal('URL', { createObjectURL: (b: Blob) => { blobs.push(b); return 'blob:x'; }, revokeObjectURL: () => {} });
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      mount(withLog([entry()]));
+      goto('Log');
+      fireEvent.click(panel('log').getByRole('button', { name: 'Export JSON' }));
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(blobs).toHaveLength(1);
+      expect(screen.getByTestId('log-message').textContent).toBe('Exported 1 entry.');
+      return blobs[0]!.text().then((t) => expect(JSON.parse(t)).toMatchObject({ format: LOG_FORMAT, version: 1, attempts: [{ id: 'e1' }] }));
+    });
+
+    it('Import merges a file, and importing it again adds nothing', async () => {
+      const store = memoryStore();
+      mount(store);
+      goto('Log');
+      const file = serializeLog([entry(), entry({ id: 'e2', at: '2026-03-01T00:00:00.000Z' })]);
+      await importFile(file);
+      expect(screen.getByTestId('log-message').textContent).toBe('Imported 2 new entries.');
+      expect(rows()).toHaveLength(2);
+      expect((store.dump().log as Attempt[]).map((a) => a.id)).toEqual(['e1', 'e2']);
+      await importFile(file);
+      expect(screen.getByTestId('log-message').textContent).toBe('Imported 0 new entries, 2 already in the log.');
+      expect(rows()).toHaveLength(2);
+    });
+
+    it('a bad file is refused with a message and nothing changes', async () => {
+      const store = withLog([entry()]);
+      mount(store);
+      goto('Log');
+      const before = JSON.stringify(store.dump());
+      for (const text of ['nonsense', JSON.stringify({ format: LOG_FORMAT, version: 1, attempts: [{ id: 'x' }] })]) {
+        await importFile(text);
+        expect(screen.getByTestId('log-message').textContent).toMatch(/Nothing was changed\.$/);
+        expect(rows()).toHaveLength(1);
+      }
+      expect(JSON.stringify(store.dump())).toBe(before);
+    });
+  });
+
+  describe('storage problems', () => {
+    const junk = { id: 'old', what: 'is this' };
+    it('entries that cannot be read are kept, shown, exported before anything else, and survive a save', () => {
+      const store = withLog([entry(), junk]);
+      mount(store);
+      goto('Log');
+      expect(screen.getByTestId('unusable').textContent).toContain('1 saved entry could not be read');
+      expect(rows()).toHaveLength(1);
+      // A change to the log writes the unreadable entry back too.
+      fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'edit' }));
+      fireEvent.click(screen.getByLabelText('Not shiny'));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(store.dump().log).toEqual([expect.objectContaining({ id: 'e1' }), junk]);
+      // Discarding needs a second click.
+      fireEvent.click(screen.getByRole('button', { name: 'Discard…' }));
+      expect(store.dump().log).toHaveLength(2);
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, discard them' }));
+      expect(screen.queryByTestId('unusable')).toBeNull();
+      expect(store.dump().log).toEqual([expect.objectContaining({ id: 'e1' })]);
+    });
+
+    it('exports the unreadable entries as they are', async () => {
+      const blobs: Blob[] = [];
+      vi.stubGlobal('URL', { createObjectURL: (b: Blob) => { blobs.push(b); return 'blob:x'; }, revokeObjectURL: () => {} });
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      mount(withLog([junk]));
+      goto('Log');
+      fireEvent.click(screen.getByRole('button', { name: 'Export unreadable entries' }));
+      expect(JSON.parse(await blobs[0]!.text())).toEqual([junk]);
+    });
+
+    it('a save that fails says so, offers Export, and tags the title bar', async () => {
+      const store: KeyValueStore = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+      mount(store);
+      goto('Log');
+      expect(screen.queryByTestId('save-problem')).toBeNull();
+      // Any change to the log tries to save.
+      await act(async () => { fireEvent.change(screen.getByLabelText('Import file'), { target: { files: [new File([serializeLog([entry()])], 'a.json')] } }); await new Promise((r) => setTimeout(r, 20)); });
+      await waitFor(() => expect(screen.getByTestId('save-problem').textContent).toContain('could not be saved'));
+      expect(document.querySelector('.titlebar .tag.warn')!.textContent).toBe('log not saved');
+      expect(rows()).toHaveLength(1); // still there in memory, to export
+    });
+
+    it('unreadable storage is reported at once and is never overwritten', () => {
+      let v: string | null = '{not json';
+      const store: KeyValueStore = { getItem: () => v, setItem: (_k, s) => { v = s; } };
+      mount(store);
+      goto('Log');
+      expect(screen.getByTestId('save-problem').textContent).toContain('unreadable');
+      expect(v).toBe('{not json'); // untouched by loading
+      expect(STORAGE_KEY).toBeTruthy();
+    });
+  });
+
+  it('keeps the log across a reload', () => {
+    const store = memoryStore();
+    const a = mount(withLogStore(store));
+    function withLogStore(s: KeyValueStore) { s.setItem(STORAGE_KEY, JSON.stringify({ log: [entry()] })); return s; }
+    goto('Log');
+    expect(rows()).toHaveLength(1);
+    a.unmount();
+    mount(store);
+    goto('Log');
+    expect(rows()).toHaveLength(1);
+  });
+});
+
+describe('hooks from Run and Identify', () => {
+  let clock = 1000;
+  let frameCb: ((t: number) => void) | null = null;
+  beforeEach(() => {
+    clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    vi.stubGlobal('requestAnimationFrame', (f: (t: number) => void) => { frameCb = f; return 1; });
+    vi.stubGlobal('cancelAnimationFrame', () => { frameCb = null; });
+  });
+  const TECH: Technique = {
+    ...DEFAULT_TECHNIQUE, baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
+    nudgeLimit: 1, windowMinutes: [8, 8], minCoverage: 1,
+  };
+  const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
+
+  async function armAndFinish(store: KeyValueStore) {
+    render(<App store={store} planRunner={chunkedPlanRunner} technique={TECH} reducedMotion={false} />);
+    const run = panel('run');
+    for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
+    fireEvent.click(run.getByLabelText('Mudkip'));
+    fireEvent.click(run.getByText('Continue to Start →'));
+    fireEvent.click(run.getByRole('button', { name: 'Start' }));
+    type(run.getByLabelText('TID (read from the game)'), '17070');
+    type(run.getByLabelText('SID (optional)'), '2128');
+    fireEvent.click(run.getByText('Use frame 4500'));
+    await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
+    fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
+    fireEvent.click(run.getByText('Use this target'));
+    fireEvent.click(run.getByRole('button', { name: 'Arm' }));
+    // Run the clock past the target so the armed view reaches its Done card.
+    const T = targetForPlay(P, 4500, DEFAULT_PLAN);
+    clock = 1000 + T + 2000;
+    act(() => { const f = frameCb; frameCb = null; f?.(clock); });
+    await waitFor(() => expect(screen.getByTestId('done')).toBeTruthy());
+    return run;
+  }
+
+  it('Done offers Add to log, once, and the entry appears in the Log tab with the aim', async () => {
+    const store = memoryStore();
+    const run = await armAndFinish(store);
+    const add = run.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement;
+    fireEvent.click(add);
+    expect(add.disabled).toBe(true);
+    expect(add.textContent).toBe('Added to the log');
+    goto('Log');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]!.textContent).toContain('ＺＺＺＧＧ');
+    expect(rows()[0]!.textContent).toContain('08m 02s 27F');
+    expect(rows()[0]!.textContent).toContain('pending');
+    expect(rows()[0]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
+    const saved = (store.dump().log as Attempt[])[0]!;
+    expect(saved).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 }, cues: { interval: 500, beeps: 5 } });
+  });
+
+  it('an identification with the same aim attaches to that attempt, and a near result makes the banner Supported', async () => {
+    const store = memoryStore();
+    const run = await armAndFinish(store);
+    fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
+    const aim = (store.dump().log as Attempt[])[0]!.aim!;
+    // Enter the stats of the aimed seed itself so a candidate is at distance 0.
+    const { spreadOf } = await import('../src/core/jirachi');
+    const { statsAt, NO_EVS } = await import('../src/core/identify');
+    const { natureIndex } = await import('../src/core/natures');
+    const s = spreadOf(aim.seed);
+    run.getByRole('button', { name: 'Back to the Plan' }).click();
+    goto('Identify');
+    const id = panel('identify');
+    fireEvent.change(id.getByLabelText('Nature'), { target: { value: s.nature } });
+    type(id.getByLabelText('Level'), '50');
+    statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 50).forEach((v, i) => type(id.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
+    fireEvent.click(id.getByRole('button', { name: 'Add to log' }));
+    expect(id.getByText(/Added to the attempt with this aim/)).toBeTruthy();
+    const log = store.dump().log as Attempt[];
+    expect(log).toHaveLength(1); // attached, not a second entry
+    expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, level: 50 });
+    goto('Log');
+    expect(banner()).toContain('Model: Supported');
+    expect(rows()[0]!.textContent).toContain('near the aim');
+  });
+
+  it('an identification with no matching attempt becomes a new entry', () => {
+    const store = memoryStore();
+    mount(store);
+    goto('Identify');
+    const id = panel('identify');
+    fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    type(id.getByLabelText('Level'), '5');
+    ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
+    fireEvent.click(id.getByRole('button', { name: 'Add to log' }));
+    expect(id.getByText(/Added to the log as a new entry/)).toBeTruthy();
+    const log = store.dump().log as Attempt[];
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });
+    goto('Log');
+    expect(banner()).toContain('Model: Unconfirmed');
+  });
+});

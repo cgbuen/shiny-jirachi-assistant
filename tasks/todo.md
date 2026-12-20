@@ -351,16 +351,17 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 **Result:** `attemptlog.ts` (core only, no storage): the `Attempt` record (character, constants and cue snapshots, idFrame, aim, outcome with shiny yes/no/not yet, optional identification), `validateAttempt` (strict, returns a clean copy), `serializeLog` and `parseLog` (versioned file, one bad entry or a repeated id rejects the whole file with the entry number), `mergeLog` (existing entries win, importing twice changes nothing), `readStoredLog` (bad entries are set aside in `unusable`, never dropped), `modelStatus` and `MODEL_TEXT`, `newAttemptId`. Confirmed needs a shiny outcome on an attempt whose aim is one of the nine shiny seeds and beats Supported. Supported needs an identification with a candidate inside the window. 18 tests (445 total). 17 mutations, all caught after 2 boundary tests (frame type 0, id length 64 and 65).
 
-### [ ] Task 20: Log tab and hooks
+### [x] Task 20: Log tab and hooks
 **Description:** Log list with edit and delete, export and import, banner; "Done" on the Run screen and "Add to log" on Identify create prefilled entries.
 **Acceptance criteria:**
-- [ ] An attempt from Run and an identifier result both appear in the log; edit, delete, export, import work; banner changes as specified.
-- [ ] Storage failure or a corrupt log offers export first and never silently discards.
+- [x] An attempt from Run and an identifier result both appear in the log; edit, delete, export, import work; banner changes as specified.
+- [x] Storage failure or a corrupt log offers export first and never silently discards.
 **Verification:**
-- [ ] Component tests; manual round trip in a browser (save, reload, export, import).
+- [x] Component tests; manual round trip in a browser (save, reload, export, import).
 **Dependencies:** Tasks 13a, 18, 19
 **Files likely touched:** `src/ui/log.tsx`, `src/state/log.ts`, `src/ui/run-arm.tsx`, `src/ui/identify.tsx`, `test/log-ui.test.tsx`
 **Scope:** M
+**Result:** `ui/log.tsx`, `ui/use-log.ts`, `ui/download.ts`, `state/log.ts`. The Log tab has the model banner (also in the title bar), entries newest first (when, character, target and seed, Frame / Offset, result with notes, identification summary), edit of result and notes, delete with a second click, Export JSON (download), Copy JSON, and Import JSON (merge, existing entries win, a bad file changes nothing and says why). The Run's Done card has "Add to log" (once), which builds the entry from the armed character, the options the nudge asked for, constants, cues, idFrame and the aim. Identify's "Add to log" attaches to the newest attempt with the same aim and no identification, else adds a new entry. Storage: entries that cannot be read are kept and written back with the log, shown with a notice and an export before an explicit discard; a failed save or unreadable storage shows a notice with Export and a "log not saved" tag, and loading never overwrites unreadable storage. 26 new tests (471 total). 21 mutations, 20 caught and 1 got a test (idFrame unknown shows no Frame / Offset). Real browser from `file://`: Add to log on Identify, the entry in the Log tab, export captured, reload kept it, re-import added 0, an import with a new id added 1, a bad file was refused with the entry reason, delete worked, no console messages. I cleaned the test entries out of the profile. **Not tried in a browser:** the Done card (covered by a fake-clock test), a real download into the Downloads folder, and a real quota failure.
 
 ### Checkpoint 4: Feature complete
 - [ ] Identifier and log verified against spec criteria; all tests pass

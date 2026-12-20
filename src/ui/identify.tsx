@@ -9,6 +9,7 @@ import {
   MAX_OBSERVATIONS, emptyObservation, enteredObservations, parseIdentify, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
+import type { Identification } from '../core/attemptlog';
 import { copyText } from './clipboard';
 import { Card, Check, NumberField, Segmented } from './controls';
 
@@ -50,7 +51,11 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
 }
 
 /** The Identify tab: which seeds could have produced this Jirachi, and does the aimed seed fit. */
-export function Identify(props: { store?: KeyValueStore | undefined; character: Character; hasIds: boolean; lastAim: LastAim | null }) {
+export function Identify(props: {
+  store?: KeyValueStore | undefined; character: Character; hasIds: boolean; lastAim: LastAim | null;
+  /** Adds the result to the attempt log. `aim` is the Run's last aim when that is what was used. */
+  onAddLog?: (found: Identification, aim: LastAim | null) => { attached: boolean };
+}) {
   const store = props.store ?? browserStore();
   const [s, setS] = useState<IdentifyState>(() => parseIdentify(readAll(store).data[SECTION]));
   useEffect(() => { writeSection(store, SECTION, s); }, [s, store]);
@@ -93,6 +98,16 @@ export function Identify(props: { store?: KeyValueStore | undefined; character: 
   const copy = async () => {
     const lines = listed.map((c) => `${hex4(c.seed)} ${c.nature} ${c.berry} ${c.ivs.join('/')}`);
     setNote((await copyText(lines.join('\n'))) ? `Copied ${lines.length} candidates.` : 'Copy failed: select the table and copy by hand.');
+  };
+
+  const addToLog = () => {
+    if (!props.onAddLog) return;
+    const found: Identification = {
+      candidates: listed.length, window: s.window, supported: near?.supported ?? false,
+      nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null, level: entered[0]?.level ?? null,
+    };
+    const r = props.onAddLog(found, aimFromRun ? props.lastAim : null);
+    setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
   };
 
   return (
@@ -174,7 +189,7 @@ export function Identify(props: { store?: KeyValueStore | undefined; character: 
               <p class="mute small">Play times are for the Run's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options in Settings{props.hasIds ? '' : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
-                <button type="button" class="btn" disabled title="The attempt log arrives in Tasks 19 and 20">Add to log</button>
+                {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}
                 {note ? <span class="mute small" role="status">{note}</span> : null}
               </div>
             </>

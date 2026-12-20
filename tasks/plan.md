@@ -95,7 +95,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 - [x] T17 Core: stats, candidate search, near-target check
 - [x] T18 Identify tab
 - [x] T19 Core: attempt log and model status
-- [ ] T20 Log tab and hooks from Run and Identify
+- [x] T20 Log tab and hooks from Run and Identify
 
 **Checkpoint 4:** identifier reproduces 54 / 31 candidates and the level-10 stat lines; log round-trips; banner states match the spec.
 

@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
+import type { Attempt } from '../core/attemptlog';
+import { attemptFromRun } from '../state/log';
 import { formatPlayTime } from '../core/checksum';
 import { type PlanConstants } from '../core/flowplan';
 import { NUDGE_GUARD_MS, canAdjust, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
@@ -16,9 +18,12 @@ import { formatStopwatch } from './stopwatch';
  */
 export function ArmedView(props: {
   state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; technique: Technique; cue: CueSettings; reducedMotion?: boolean;
+  /** Adds an entry to the attempt log. */
+  onLog?: (a: Attempt) => void;
 }) {
   const { state: s, plan: k, dispatch } = props;
   const [done, setDone] = useState(false);
+  const [logged, setLogged] = useState(false);
   const left = useRef<HTMLSpanElement>(null);
   const spent = useRef<HTMLSpanElement>(null);
   const engine = s.engine!;
@@ -58,8 +63,16 @@ export function ArmedView(props: {
       {done ? (
         <div class="card" role="status" data-testid="done">
           <h3 style={{ marginTop: 0 }}>Done. Log this attempt</h3>
-          <p class="mute">Target {formatPlayTime(effective)}. The attempt log arrives in Task 19, which will open a prefilled entry here.</p>
-          <button type="button" class="btn primary" onClick={() => dispatch({ type: 'reset' })}>Back to the Plan</button>
+          <p class="mute">Target {formatPlayTime(effective)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi.</p>
+          <div class="row" style={{ alignItems: 'center' }}>
+            {props.onLog ? (
+              <button type="button" class="btn primary" disabled={logged} onClick={() => {
+                const a = attemptFromRun(s, props.technique, { plan: k, cue: props.cue, runCues: cues, now: Date.now() });
+                if (a) { props.onLog!(a); setLogged(true); }
+              }}>{logged ? 'Added to the log' : 'Add to log'}</button>
+            ) : null}
+            <button type="button" class="btn" onClick={() => dispatch({ type: 'reset' })}>Back to the Plan</button>
+          </div>
         </div>
       ) : (
         <>

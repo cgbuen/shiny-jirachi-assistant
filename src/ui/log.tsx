@@ -1,0 +1,138 @@
+import { Fragment } from 'preact';
+import { useRef, useState } from 'preact/hooks';
+import { MODEL_TEXT, MAX_NOTES, modelStatus, type Attempt } from '../core/attemptlog';
+import { formatPlayTime, hex4 } from '../core/checksum';
+import { frameFor, offsetMs } from '../core/flowplan';
+import { copyText } from './clipboard';
+import { Card, Segmented } from './controls';
+import { downloadText } from './download';
+import type { AttemptLog } from './use-log';
+
+type Result = 'pending' | 'shiny' | 'not';
+const toResult = (s: boolean | null): Result => (s === null ? 'pending' : s ? 'shiny' : 'not');
+const fromResult = (r: Result): boolean | null => (r === 'pending' ? null : r === 'shiny');
+const RESULT_TEXT: Record<Result, string> = { pending: 'pending', shiny: 'Shiny', not: 'Not shiny' };
+
+/** `File.text()` where it exists, otherwise a FileReader (older browsers and test environments). */
+const readFileText = (f: File): Promise<string> =>
+  typeof f.text === 'function' ? f.text() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(f); });
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)}.json`;
+
+function Editor(props: { attempt: Attempt; onSave: (outcome: Attempt['outcome']) => void; onCancel: () => void }) {
+  const [result, setResult] = useState<Result>(toResult(props.attempt.outcome.shiny));
+  const [notes, setNotes] = useState(props.attempt.outcome.notes);
+  return (
+    <div class="editor" data-testid="editor">
+      <Segmented<Result> label="Result" name={`result-${props.attempt.id}`} value={result} onChange={setResult}
+        options={[{ value: 'pending', label: 'Pending' }, { value: 'shiny', label: 'Shiny' }, { value: 'not', label: 'Not shiny' }]} />
+      <div class="field">
+        <label for={`notes-${props.attempt.id}`}>Notes</label>
+        <textarea id={`notes-${props.attempt.id}`} class="input" rows={3} style={{ width: '100%' }} maxLength={MAX_NOTES} value={notes} onInput={(e) => setNotes(e.currentTarget.value)} />
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" onClick={() => props.onSave({ shiny: fromResult(result), notes })}>Save</button>
+        <button type="button" class="btn" onClick={props.onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/** The Log tab: the banner, the list with edit and delete, export and import. */
+export function Log(props: { log: AttemptLog }) {
+  const { log } = props;
+  const status = modelStatus(log.attempts);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  const exportFile = () => setMessage(downloadText(fileName(), log.exportText())
+    ? { ok: true, text: `Exported ${log.attempts.length} ${log.attempts.length === 1 ? 'entry' : 'entries'}.` }
+    : { ok: false, text: 'The browser blocked the download. Use Copy JSON and paste it into a file.' });
+  const copyJson = async () => setMessage((await copyText(log.exportText())) ? { ok: true, text: 'Copied the log as JSON.' } : { ok: false, text: 'Copy failed.' });
+  const exportUnusable = () => downloadText('jirachi-unreadable-entries.json', JSON.stringify(log.unusable, null, 2));
+  const onFile = async (e: Event) => {
+    const input = e.currentTarget as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    let text: string;
+    try { text = await readFileText(f); } catch { setMessage({ ok: false, text: 'That file could not be read. Nothing was changed.' }); return; }
+    const r = log.importText(text);
+    setMessage({ ok: r.ok, text: r.message });
+  };
+
+  const sorted = [...log.attempts].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return (
+    <>
+      <div class={`notice status-${status.toLowerCase()}`} data-testid="model-banner" role="status">
+        <b>Model: {status}.</b> {MODEL_TEXT[status]}
+        <div class="mute small">Unconfirmed, then Supported (a logged result lay near its aim), then Confirmed (a shiny result aimed at a shiny seed).</div>
+      </div>
+      {log.saveProblem ? (
+        <div class="notice" role="alert" data-testid="save-problem">{log.saveProblem} <button type="button" class="btn" onClick={exportFile}>Export JSON</button></div>
+      ) : null}
+      {log.unusable.length > 0 ? (
+        <div class="notice" role="alert" data-testid="unusable">
+          {log.unusable.length} saved {log.unusable.length === 1 ? 'entry' : 'entries'} could not be read and {log.unusable.length === 1 ? 'is' : 'are'} being kept as they are. Export {log.unusable.length === 1 ? 'it' : 'them'} before doing anything else.
+          <div class="row" style={{ marginTop: 6 }}>
+            <button type="button" class="btn" onClick={exportUnusable}>Export unreadable entries</button>
+            {confirmDiscard
+              ? <><button type="button" class="btn danger" onClick={() => { log.discardUnusable(); setConfirmDiscard(false); }}>Yes, discard them</button><button type="button" class="btn" onClick={() => setConfirmDiscard(false)}>Cancel</button></>
+              : <button type="button" class="btn" onClick={() => setConfirmDiscard(true)}>Discard…</button>}
+          </div>
+        </div>
+      ) : null}
+      <Card title="Attempt log">
+        <div class="row" style={{ alignItems: 'center' }}>
+          <button type="button" class="btn" onClick={exportFile} disabled={log.attempts.length === 0}>Export JSON</button>
+          <button type="button" class="btn" onClick={copyJson} disabled={log.attempts.length === 0}>Copy JSON</button>
+          <button type="button" class="btn" onClick={() => file.current?.click()}>Import JSON</button>
+          <input ref={file} type="file" accept="application/json,.json" hidden aria-label="Import file" onChange={onFile} />
+          <span class="mute small">Export is the backup: the log lives only in this browser.</span>
+        </div>
+        {message ? <p class={message.ok ? 'mute' : 'notice'} role="status" data-testid="log-message">{message.text}</p> : null}
+        {sorted.length === 0 ? <p class="mute" data-testid="empty">No attempts yet. Finish a Run, or use "Add to log" on the Identify tab.</p> : (
+          <div class="table-wrap">
+            <table data-testid="log-table">
+              <thead><tr><th>When</th><th>Character</th><th>Target</th><th class="m">Frame / Offset</th><th>Result</th><th>Identified</th><th /></tr></thead>
+              <tbody>
+                {sorted.map((a) => {
+                  const r = toResult(a.outcome.shiny);
+                  return (
+                    <Fragment key={a.id}>
+                      <tr data-testid="log-row">
+                        <td class="mute">{when(a.at)}</td>
+                        <td>{a.character.name || '(no name)'}<div class="mute small">{a.character.starter} · {a.character.clock}</div></td>
+                        <td class="m">{a.aim ? `${formatPlayTime(a.aim.frames)} · ${hex4(a.aim.seed)}` : '-'}</td>
+                        <td class="m">{a.aim && a.idFrame !== null ? `${frameFor(a.idFrame, a.constants)} / ${offsetMs(a.aim.frames, a.constants)}` : '-'}</td>
+                        <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small">{a.outcome.notes}</div> : null}</td>
+                        <td class="small">{a.identification ? `${a.identification.candidates} candidates, ${a.identification.supported ? 'near the aim' : a.identification.nearestDistance === null ? 'no nearest' : `${a.identification.nearestDistance} away`}` : '-'}</td>
+                        <td>
+                          <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
+                          {' · '}
+                          {deleting === a.id
+                            ? <><button type="button" class="btn link" onClick={() => { log.remove(a.id); setDeleting(null); setEditing(null); }}>confirm delete</button> <button type="button" class="btn link" onClick={() => setDeleting(null)}>keep</button></>
+                            : <button type="button" class="btn link" onClick={() => setDeleting(a.id)}>delete</button>}
+                        </td>
+                      </tr>
+                      {editing === a.id ? (
+                        <tr key={`${a.id}-edit`}><td colSpan={7}>
+                          <Editor attempt={a} onCancel={() => setEditing(null)}
+                            onSave={(outcome) => { log.update(a.id, (x) => ({ ...x, outcome })); setEditing(null); }} />
+                        </td></tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
