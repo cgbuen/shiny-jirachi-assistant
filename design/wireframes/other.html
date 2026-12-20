@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wireframe: Identify, Log, Timers, Settings</title><link rel="stylesheet" href="wire.css"></head><body>
+<div class="wrap">
+<p><a href="index.html">← all wireframes</a></p>
+<h1>Identify, Log, Timers, Settings (rough)</h1>
+<p class="mute">Lower-fidelity: field lists and structure, not final visual detail. Same chrome as the other tabs.</p>
+
+<h2>Identify</h2>
+<div class="app">
+  <div class="titlebar"><span class="brand">Jirachi Toolkit</span><span class="sp"></span><span class="pill">Model: Unconfirmed</span></div>
+  <div class="tabs"><span class="tab">Run</span><span class="tab">Calculator</span><span class="tab on">Identify</span><span class="tab">Log</span><span class="tab">Timers</span><span class="tab">Settings</span></div>
+  <div class="body"><div class="two">
+    <div>
+      <div class="card"><h3>Observation 1 <span class="btn" style="padding:2px 10px;font-size:12px">+ add second observation</span></h3>
+        <div class="row"><div class="field"><label>Level</label><span class="input" style="min-width:50px">5</span></div>
+          <div class="field"><label>Nature</label><span class="input">Mild</span></div></div>
+        <div class="row">
+          <div class="field"><label>HP</label><span class="input" style="min-width:56px">26</span></div>
+          <div class="field"><label>Atk</label><span class="input" style="min-width:56px">15</span></div>
+          <div class="field"><label>Def</label><span class="input" style="min-width:56px">13</span></div>
+          <div class="field"><label>SpA</label><span class="input" style="min-width:56px">17</span></div>
+          <div class="field"><label>SpD</label><span class="input" style="min-width:56px">15</span></div>
+          <div class="field"><label>Spe</label><span class="input" style="min-width:56px">15</span></div>
+        </div>
+        <div class="mute" style="font-size:12px;margin-top:6px">EVs (all 0 by default)</div>
+        <div class="row"><div class="field"><label>HP</label><span class="input" style="min-width:56px">0</span></div><div class="field"><label>Atk</label><span class="input" style="min-width:56px">0</span></div><div class="field"><label>Def</label><span class="input" style="min-width:56px">0</span></div><div class="field"><label>SpA</label><span class="input" style="min-width:56px">0</span></div><div class="field"><label>SpD</label><span class="input" style="min-width:56px">0</span></div><div class="field"><label>Spe</label><span class="input" style="min-width:56px">0</span></div></div>
+        <div style="margin-top:10px"><div class="mute" style="font-size:12px">Held berry <span class="tag warn" style="margin-left:6px">rule unverified</span></div><div class="row" style="margin-top:4px"><span class="chk"><i class="rad"></i>Any</span><span class="chk"><i class="rad on"></i>Salac</span><span class="chk"><i class="rad"></i>Ganlon</span></div></div>
+      </div>
+      <div class="card"><h3>Aimed seed</h3>
+        <div class="row"><div class="field"><label>Seed (defaults to the last armed target)</label><span class="input">F500</span></div>
+          <div class="field"><label>Near window (frames)</label><span class="input" style="min-width:60px">20</span></div></div>
+        <div class="mute" style="font-size:13px">Is F500 among the candidates? <span class="tag bad">no</span> · Chance a given miss lands on one of the candidates: <b>3.4%</b> (54 candidates × 41 / 65,536); <b>1.9%</b> for the 31 Salac ones.</div>
+      </div>
+    </div>
+    <div class="card"><h3><span>Candidates: <span class="mono">54</span> · Salac: <span class="mono">31</span></span></h3>
+      <table>
+        <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th>Play time for this character</th></tr>
+        <tr><td class="m">1720</td><td>Mild</td><td>Salac</td><td>—</td><td class="m">8m36s58f</td></tr>
+        <tr><td class="m">1C0C</td><td>Mild</td><td>Salac</td><td>—</td><td class="m">8m41s38f</td></tr>
+        <tr><td class="m">1F18</td><td>Mild</td><td>Salac</td><td>—</td><td class="m">8m44s50f</td></tr>
+        <tr class="grey"><td colspan="5" class="mute" style="text-align:center">… list continues; next to each: level-10 stat line to check the next observation</td></tr>
+      </table>
+      <div class="row" style="margin-top:10px"><span class="btn">Add to log</span><span class="btn">Copy</span></div>
+    </div>
+  </div></div>
+</div>
+
+<h2>Log</h2>
+<div class="app">
+  <div class="titlebar"><span class="brand">Jirachi Toolkit</span><span class="sp"></span><span class="pill">Model: Unconfirmed</span></div>
+  <div class="tabs"><span class="tab">Run</span><span class="tab">Calculator</span><span class="tab">Identify</span><span class="tab on">Log</span><span class="tab">Timers</span><span class="tab">Settings</span></div>
+  <div class="body">
+    <div class="note"><b>Banner:</b> Unconfirmed → Supported (a near-target match was logged) → Confirmed (a shiny result aimed at a shiny seed).</div>
+    <div class="row" style="margin-bottom:10px"><span class="btn">Export JSON</span><span class="btn">Import JSON</span><span class="sp" style="flex:1"></span><span class="mute" style="font-size:13px">Export is the backup: storage lives only in this browser.</span></div>
+    <table>
+      <tr><th>When</th><th>Character</th><th>Target</th><th class="m">Frame / Offset</th><th>Result</th><th></th></tr>
+      <tr><td class="mute">today 14:05</td><td>ＺＺＺＧＧ</td><td class="m">8m02s27f · F500</td><td class="m">4413 / 494042</td><td><span class="tag">pending</span></td><td><span class="edit" style="color:var(--accent)">edit</span> · delete</td></tr>
+      <tr><td class="mute">today 13:30</td><td>ＺＺＺＧＧ</td><td class="m">8m02s24f · F4FD</td><td class="m">4413 / 494042</td><td>Missed: 3 frames early</td><td><span style="color:var(--accent)">edit</span> · delete</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>Timers (manual timer and Practice)</h2>
+<div class="app">
+  <div class="titlebar"><span class="brand">Jirachi Toolkit</span><span class="sp"></span><span class="pill">Model: Unconfirmed</span></div>
+  <div class="tabs"><span class="tab">Run</span><span class="tab">Calculator</span><span class="tab">Identify</span><span class="tab">Log</span><span class="tab on">Timers</span><span class="tab">Settings</span></div>
+  <div class="body">
+    <div class="seg" style="margin-bottom:14px"><span class="on">Manual timer (Fixed Offset)</span><span>Practice</span></div>
+    <div class="row">
+      <div class="field"><label>Offset(s) ms, slash separated</label><span class="input" style="min-width:260px">567928/73886/249918</span></div>
+      <div class="field"><label>Interval (ms)</label><span class="input" style="min-width:80px">500</span></div>
+      <div class="field"><label>Beeps</label><span class="input" style="min-width:60px">5</span></div>
+    </div>
+    <div class="mute" style="font-size:13px;margin-bottom:10px">Validation errors show under the field they belong to.</div>
+    <div class="row"><span class="btn primary">Start</span><span class="btn">Stop</span></div>
+    <div class="card" style="margin-top:14px;text-align:center"><div class="mute">Countdown</div><div class="mono" style="font-size:56px;font-weight:700">567.928</div>
+      <div class="sweep" style="margin-top:12px"><div class="fill" style="width:0"></div><span class="end"></span></div></div>
+    <p class="mute" style="font-size:13px">A simple countdown with cues, for testing the cue settings and as a fallback; the three fields are remembered. The live run happens on the Run tab. Practice runs a 5 s timer; you press Space on the final cue and see mean, SD and a suggested bias.</p>
+  </div>
+</div>
+
+<h2>Settings</h2>
+<div class="app">
+  <div class="titlebar"><span class="brand">Jirachi Toolkit</span><span class="sp"></span><span class="pill">Model: Unconfirmed</span></div>
+  <div class="tabs"><span class="tab">Run</span><span class="tab">Calculator</span><span class="tab">Identify</span><span class="tab">Log</span><span class="tab">Timers</span><span class="tab on">Settings</span></div>
+  <div class="body"><div class="two">
+    <div class="card"><h3>Timing constants</h3>
+      <div class="row"><div class="field"><label>FPS</label><span class="input">59.7275</span></div><div class="field"><label>ID frame adjustment</label><span class="input">−87</span></div></div>
+      <div class="row"><div class="field"><label>Final frame adjustment</label><span class="input">−20</span></div><div class="field"><label>Extra delay (ms)</label><span class="input">9726</span></div><div class="field"><label>Bias (frames)</label><span class="input">0</span></div></div>
+      <span class="btn">Restore defaults</span>
+    </div>
+    <div class="card"><h3>Technique defaults</h3>
+      <div class="mute" style="font-size:13px;margin-bottom:8px">Baseline options at the start of every run. The Nudge changes them as needed at the end.</div>
+      <table>
+        <tr><th>Option</th><th>Baseline</th><th>Nudge may change</th></tr>
+        <tr><td>Text speed</td><td class="m">Fast</td><td><span class="chk"><i class="on"></i></span></td></tr>
+        <tr><td>Battle scene</td><td class="m">Off</td><td><span class="chk"><i class="on"></i></span></td></tr>
+        <tr><td>Battle style</td><td class="m">Set</td><td><span class="chk"><i class="on"></i></span></td></tr>
+        <tr><td>Sound</td><td class="m">Stereo</td><td><span class="chk"><i class="on"></i></span></td></tr>
+        <tr><td>Button mode</td><td class="m">L=A</td><td><span class="chk"><i class="on"></i></span></td></tr>
+        <tr><td>Frame type</td><td class="m">10</td><td><span class="chk"><i class="on"></i></span></td></tr>
+      </table>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label>Nudge limit (changes)</label><span class="input" style="min-width:60px">3</span></div>
+        <div class="field"><label>Minimum coverage (of 8)</label><span class="input" style="min-width:60px">4</span></div>
+        <div class="field"><label>Planning window (min)</label><span class="input" style="min-width:90px">5 – 15</span></div>
+      </div>
+      
+    </div>
+    <div class="card"><h3>Cue</h3>
+      <div class="row"><div class="field"><label>Interval (ms)</label><span class="input">500</span></div><div class="field"><label>Beeps</label><span class="input" style="min-width:60px">5</span></div><div class="field"><label>Flash length (ms)</label><span class="input" style="min-width:80px">120</span></div></div>
+      <div class="row"><div class="field"><label>Cue latency (ms, signed)</label><span class="input">0</span></div><div class="field"><label>Flash color</label><span class="pill">● amber</span></div><div class="field"><label>Final cue color</label><span class="pill" style="color:var(--cue-final)">● pink</span></div></div>
+      <span class="chk"><i></i>No flashing (sweep bar only)</span>
+      <div class="note"><b>Warning shown when interval &lt; 334 ms:</b> more than three flashes per second can be unsafe for people sensitive to flashing. Requires explicit confirmation.</div>
+      <div class="mute" style="font-size:12px">Known limits box: keep the page visible; keys work only with focus; Safari Low Power Mode may cap drawing at 30 fps.</div>
+    </div>
+  </div></div>
+</div>
+</div>
+<script>
+(function(){var h=document.documentElement,b=document.createElement('button');b.textContent='Toggle light/dark';b.style.cssText='position:fixed;right:14px;bottom:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer';b.onclick=function(){var d=h.getAttribute('data-theme')==='dark'||(!h.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);h.setAttribute('data-theme',d?'light':'dark')};document.body.appendChild(b)})();
+</script>
+</body></html>

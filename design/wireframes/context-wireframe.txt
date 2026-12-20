@@ -1,0 +1,14 @@
+1. name and gender are chosen by player before tid/sid generation (thus maybe these should appear before the run step as a "plan" step?)
+2. room clock time is set just after tid/sid generation, and can't be changed. with a dead battery, the clock doesn't move. the clock starts at 10:00. trying to set 00:00 exactly is not easy for a human to do precisely, so it seems like the XX:00 is the best option (don't have to do anything other than proceed), followed by XX:01-59 (a slight d-pad nudge).
+3. choosing starter is the next action, which cannot be changed. mudkip is a preferred choice because of the ease of a later event (having to defeat rival trainer's starter, as mudkip's base stats give it a general advantage over treecko's). torchic could also be considered a preferred choice because it's the default (i.e. can mash A button to get through it quickly, rather than using d-pad to choose mudkip or treecko)
+4. rival trainer selects the one with a type advantage against you (trainer mudkip => rival treecko, trainer torchic => rival mudkip, trainer treecko => rival torchic)
+5. the first battle with your starter is a battle against a poochyena.
+6. thus your pokemon, rival pokemon, and poochyena are always going to be seen.
+7. seeing them once means you've seen them period, i.e. you cannot uncheck them
+8. in progressing, player has to walk through required grass patches that can trigger other pokemon encounters. these cannot really be chosen. (the only "choice" that you can make is seeing all of them, by having enough encounters). the technique i have been using just assumes that you will have 3 encounters.
+9. the player must defeat the rival by this point.
+10. after defeating the rival, there are optional grass patches.
+11. "receiving the pokedex" is the final event before you can finally get a jirachi distribution (e.g. the optimal point of saving that these timers are all for).
+12. at any point after tid/sid gets generated, user can change the game options (text speed, battle scene, etc.)
+
+one thought i had is that a "plan" step that would come before the "run" step, which could have name and gender (which are locked in after run), as well as preferred starter and room clock time (which can be changed) at the character phase. after name/gender/tid/sid are plugged in, it could help find a path for your preferred starter/clock time, and if there are no good paths, offer options for alternative starters/clock time.

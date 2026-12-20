@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wireframe: Calculator</title><link rel="stylesheet" href="wire.css"></head><body>
+<div class="wrap">
+<p><a href="index.html">← all wireframes</a></p>
+<h1>Calculator tab (what-if and post-mortem; not used during a live run)</h1>
+<p class="mute">Replaces the old Character and Targets tabs. It has its own working copy of a character, so editing here never changes an armed plan. Values: reference character R at 8m02s27f.</p>
+<div class="app">
+  <div class="titlebar"><span class="brand">Jirachi Toolkit</span><span class="sp"></span><span class="pill">Model: Unconfirmed</span></div>
+  <div class="tabs"><span class="tab">Run</span><span class="tab on">Calculator</span><span class="tab">Identify</span><span class="tab">Log</span><span class="tab">Timers</span><span class="tab">Settings</span></div>
+  <div class="body">
+    <div class="note" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:0"><span><b>Working copy</b> (separate from the character on the Run tab)</span><span class="sp" style="flex:1"></span><span class="btn">Load from Run</span><span class="btn">Use in Run</span><span class="btn">Reset</span></div>
+  </div>
+  <div class="body" style="padding-top:0"><div class="body"><div class="two">
+    <div>
+      <div class="card"><h3>Name <span class="mute" style="font-weight:400;font-size:12px">7 characters max</span></h3>
+        <div class="namebox">ＺＺＺＧＧ&nbsp;&nbsp;</div> <span class="btn" style="padding:4px 10px">⌫</span> <span class="btn" style="padding:4px 10px">Clear</span>
+        <div class="keys" style="margin-top:8px">
+          <span>Ａ</span><span>Ｂ</span><span>Ｃ</span><span>Ｄ</span><span>Ｅ</span><span>Ｆ</span><span>Ｇ</span><span>Ｈ</span><span>Ｉ</span><span>Ｊ</span><span>Ｋ</span><span>Ｌ</span><span>Ｍ</span>
+          <span>Ｎ</span><span>Ｏ</span><span>Ｐ</span><span>Ｑ</span><span>Ｒ</span><span>Ｓ</span><span>Ｔ</span><span>Ｕ</span><span>Ｖ</span><span>Ｗ</span><span>Ｘ</span><span>Ｙ</span><span>Ｚ</span>
+          <span>ａ</span><span>ｂ</span><span>ｃ</span><span>ｄ</span><span>ｅ</span><span>ｆ</span><span>ｇ</span><span>ｈ</span><span>ｉ</span><span>ｊ</span><span>ｋ</span><span>ｌ</span><span>ｍ</span>
+          <span>…</span><span>0-9</span><span>! ?</span><span>…</span>
+        </div>
+        <p class="mute" style="font-size:12px;margin:6px 0 0">All 76 characters of the game's table; the keypad is the only way to enter the name.</p>
+      </div>
+      <div class="card"><h3>Identity</h3>
+        <div class="row">
+          <div class="field"><label>Gender</label><span class="seg"><span class="on">Boy</span><span>Girl</span></span></div>
+          <div class="field"><label>TID</label><span class="input">17070</span></div>
+          <div class="field"><label>SID</label><span class="input">2128</span></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Starter</label><span class="seg"><span>Treecko</span><span>Torchic</span><span class="on">Mudkip</span></span></div>
+          <div class="field"><label>Room clock</label><span class="seg"><span class="on">XX:00 (no change)</span><span>XX:01-59 (nudge)</span><span>00:00</span></span></div>
+        </div>
+        <div><span class="mute" style="font-size:12px">Seen Pokémon</span><br>
+          <span class="chk"><i class="on"></i>Zigzagoon</span><span class="chk"><i></i>Wurmple</span><span class="chk"><i></i>Wingull</span>
+          <span class="mute" style="font-size:12px">· seen starters are derived from the starter</span></div>
+      </div>
+      <div class="card"><h3>Options</h3>
+        <div class="row">
+          <div class="field"><label>Text speed</label><span class="seg"><span>Slow</span><span>Mid</span><span class="on">Fast</span></span></div>
+          <div class="field"><label>Battle scene</label><span class="seg"><span class="on">Off</span><span>On</span></span></div>
+          <div class="field"><label>Battle style</label><span class="seg"><span class="on">Set</span><span>Shift</span></span></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Sound</label><span class="seg"><span>Mono</span><span class="on">Stereo</span></span></div>
+          <div class="field"><label>Button mode</label><span class="seg"><span>Normal</span><span>LR</span><span class="on">L=A</span></span></div>
+          <div class="field"><label>Frame type</label><span class="input" style="min-width:60px">2</span></div>
+        </div>
+      </div>
+      <div class="card"><h3>Play time</h3>
+        <div class="row">
+          <div class="field"><label>Minutes</label><span class="input" style="min-width:60px">8</span></div>
+          <div class="field"><label>Seconds</label><span class="input" style="min-width:60px">02</span></div>
+          <div class="field"><label>Frames</label><span class="input" style="min-width:60px">27</span></div>
+          <span class="mute" style="padding-bottom:12px">= 28,947 frames (max 215,999)</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card"><div class="checksum"><small>Checksum at 8m02s27f · seed for the Jirachi</small>F500 <span class="tag ok" style="font-size:14px;vertical-align:middle">shiny seed</span></div>
+        <p class="mute" style="margin:10px 0 0;font-size:13px">One of the 9 shiny seeds. See "Find play times" below for every match.</p></div>
+      <div class="card"><h3>Results around this play time <span class="mute" style="font-weight:400;font-size:12px">range ±<span class="mono">&nbsp;60&nbsp;</span> frames (max 9999)</span></h3>
+        <div class="row" style="margin-bottom:8px">
+          <div class="field" style="margin:0"><label>Find in</label><span class="seg"><span>Time</span><span>Shift</span><span class="on">Checksum</span></span></div>
+          <span class="input" style="min-width:110px">F4FD</span>
+          <span class="btn">◀ Prev</span><span class="btn">Next ▶</span>
+          <span class="sp" style="flex:1"></span>
+          <span class="btn">Copy selected</span>
+        </div>
+        <table>
+          <tr><th>Play time</th><th class="m">Shift</th><th class="m">Checksum</th></tr>
+          <tr class="sel"><td class="m">8m02s24f</td><td class="m">−3</td><td class="m">F4FD</td></tr>
+          <tr><td class="m">8m02s25f</td><td class="m">−2</td><td class="m">F4FE</td></tr>
+          <tr><td class="m">8m02s26f</td><td class="m">−1</td><td class="m">F4FF</td></tr>
+          <tr class="hi"><td class="m">8m02s27f</td><td class="m">0</td><td class="m">F500</td></tr>
+          <tr><td class="m">8m02s28f</td><td class="m">+1</td><td class="m">F501</td></tr>
+          <tr class="grey"><td colspan="3" class="mute" style="text-align:center">… 121 rows in all (clamped to 0 and 215,999); the found row is selected</td></tr>
+        </table>
+      </div>
+    </div>
+  </div></div>
+  <div class="card" style="margin-top:6px"><h3>Find play times for this character <span class="mute" style="font-weight:400;font-size:12px">plain target finder (the Run tab uses the planner list instead)</span></h3>
+    <div class="card"><h3>Search</h3>
+      <div class="row">
+        <div class="field"><label>From (minutes)</label><span class="input" style="min-width:60px">5</span></div>
+        <div class="field"><label>To (minutes)</label><span class="input" style="min-width:60px">8</span></div>
+        <span class="chk" style="padding-bottom:12px"><i class="on"></i>Tune options (try the 1,440 option combinations)</span>
+        <span class="btn primary">Find targets</span>
+        <span class="btn">Clear</span>
+      </div>
+      <div style="margin-top:6px"><span class="tag ok">done in 0.31 s</span> <span class="mute" style="font-size:13px">1,572 matches. Showing the first 500 (fewest option changes first, then earliest).</span></div>
+      <div style="height:6px;background:var(--grey);border-radius:3px;margin-top:8px"><div style="width:100%;height:100%;background:var(--ok);border-radius:3px"></div></div>
+      <p class="mute" style="font-size:12px;margin:6px 0 0">While searching: progress bar and a Cancel button; the page stays responsive.</p>
+    </div>
+
+    <div class="two">
+      <div class="card"><h3>Matches</h3>
+        <table>
+          <tr><th>Play time</th><th>Option changes</th><th class="m">Seed</th></tr>
+          <tr><td class="m">5m02s30f</td><td>none</td><td class="m">F500</td></tr>
+          <tr><td class="m">6m02s29f</td><td>none</td><td class="m">F500</td></tr>
+          <tr><td class="m">7m02s28f</td><td>none</td><td class="m">F500</td></tr>
+          <tr class="sel"><td class="m">8m02s27f</td><td>none</td><td class="m">F500</td></tr>
+          <tr><td class="m">5m02s06f</td><td>Frame type → 5</td><td class="m">F500</td></tr>
+          <tr><td class="m">5m02s05f</td><td>Frame type → 6</td><td class="m">F500</td></tr>
+          <tr class="grey"><td colspan="3" class="mute" style="text-align:center">… scrolls; 500 rows</td></tr>
+        </table>
+        <div class="row" style="margin-top:10px"><span class="btn">Copy list</span></div>
+      </div>
+
+      <div>
+        <div class="card"><h3>Selected: 8m02s27f</h3>
+          <div class="mute" style="font-size:13px">Seed F500 · no option changes</div>
+          <div class="row" style="margin-top:10px">
+            <span class="btn primary">Use this target (set character)</span>
+          </div>
+        </div>
+        <div class="card"><h3>Frame and Offset for the timer</h3>
+          <div class="row">
+            <div class="field"><label>idFrame (from TID lookup)</label><span class="input">4500</span></div>
+          </div>
+          <div class="row" style="gap:36px;margin-top:6px">
+            <div><div class="mute" style="font-size:12px">Frame</div><div class="mono" style="font-size:30px;font-weight:700">4413</div><span class="btn" style="padding:3px 10px;font-size:12px">Copy</span></div>
+            <div><div class="mute" style="font-size:12px">Offset (ms)</div><div class="mono" style="font-size:30px;font-weight:700">494042</div><span class="btn" style="padding:3px 10px;font-size:12px">Copy</span></div>
+          </div>
+          <details style="margin-top:12px" open><summary class="mute">Timing constants (edit in Settings)</summary>
+            <div class="mono mute" style="font-size:13px;margin-top:6px">FPS 59.7275 · ID frame adjustment −87 · final frame adjustment −20 · extra delay 9726 ms · bias 0 frames</div>
+          </details>
+        </div>
+      </div>
+    </div>
+</div>
+  <div class="card"><h3>The nine shiny seeds</h3><p class="mute" style="margin-top:0;font-size:13px">Every search and plan in the app aims at these. Natures and IVs are checked against the spreads file; the berry rule is unverified.</p><table><tr><th class="m">Seed</th><th>Nature</th><th class="m">IVs HP/Atk/Def/SpA/SpD/Spe</th><th>Berry <span class="tag warn">unverified</span></th></tr><tr><td class="m">353D</td><td>Bashful</td><td class="m">24/3/30/12/16/11</td><td>Ganlon</td></tr><tr><td class="m">3D60</td><td>Timid</td><td class="m">15/28/29/3/0/7</td><td>Salac</td></tr><tr><td class="m">7236</td><td>Lonely</td><td class="m">31/23/26/29/18/5</td><td>Salac</td></tr><tr><td class="m">7360</td><td>Serious</td><td class="m">29/10/31/25/23/21</td><td>Ganlon</td></tr><tr><td class="m">9359</td><td>Hasty</td><td class="m">3/12/12/7/11/9</td><td>Ganlon</td></tr><tr><td class="m">A030</td><td>Naughty</td><td class="m">21/31/31/18/24/19</td><td>Ganlon</td></tr><tr><td class="m">CF37</td><td>Jolly</td><td class="m">11/8/6/14/5/20</td><td>Salac</td></tr><tr><td class="m">ECDD</td><td>Docile</td><td class="m">19/7/10/19/10/16</td><td>Ganlon</td></tr><tr><td class="m">F500</td><td>Careful</td><td class="m">10/0/10/10/26/12</td><td>Salac</td></tr></table></div>
+  </div>
+</div>
+</div>
+<script>
+(function(){var h=document.documentElement,b=document.createElement('button');b.textContent='Toggle light/dark';b.style.cssText='position:fixed;right:14px;bottom:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer';b.onclick=function(){var d=h.getAttribute('data-theme')==='dark'||(!h.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);h.setAttribute('data-theme',d?'light':'dark')};document.body.appendChild(b)})();
+</script>
+</body></html>

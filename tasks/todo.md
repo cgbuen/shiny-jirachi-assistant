@@ -1,0 +1,375 @@
+# Task List: Jirachi Toolkit (web app)
+
+Plan: [`plan.md`](plan.md). Spec: [`../SPEC.md`](../SPEC.md). Reference character **R**: name `ＺＺＺＧＧ`, boy, TID 17070, SID 2128, XX:00, Mudkip, Zigzagoon seen, options Fast / scene Off / Set / Stereo / L=A / frame type 2.
+
+Every task also clears the standing bar: `npm test`, `npm run typecheck` and `npm run lint` pass; no weakened or removed tests; oracle cited in comments for formulas and constants. Sizes: S = 1-2 files, M = 3-5 files.
+
+---
+
+## Phase 0: Foundation and unknowns
+
+### [x] Task 0: Scaffold and single-file build
+**Description:** Create the project skeleton: TypeScript strict, Vite, Preact, Vitest, lint, and a build that inlines everything into `dist/index.html`.
+**Acceptance criteria:**
+- [x] `npm install`, `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` all exist and succeed (one trivial passing test).
+- [x] `dist/index.html` contains no `src=`/`href=` to external files and shows a placeholder header.
+**Verification:**
+- [x] `npm run build && grep -E '(src|href)="[^#]' dist/index.html` finds only inline data.
+- [x] Open `dist/index.html` from `file://` in a browser; the network panel shows zero requests.
+**Dependencies:** None
+**Files likely touched:** `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/app.tsx`
+**Scope:** M
+
+### [ ] Task 1: Spike: `file://` behavior in the owner's browser
+**Description:** A throwaway page, built with the T0 setup, answers three unknowns and records them in `tasks/spike.md`. It is not shipped.
+**Acceptance criteria:**
+- [ ] Recorded: does an inline Blob worker run from `file://` (Chrome and the owner's browser)?
+- [ ] Recorded: does `localStorage` persist across reload, and after copying the file to another folder?
+- [ ] Recorded: refresh rate and the largest gap between a scheduled cue time and the `requestAnimationFrame` timestamp it was fired on, over at least 60 s, with the tab visible and the page on its own monitor.
+- [ ] A decision for T6 (worker or chunked) and for persistence (local file or local-server mode) is written down.
+**Verification:**
+- [ ] Results reproduced by running the spike page in a real browser (DevTools or manual); the owner runs it once on the real machine.
+**Dependencies:** Task 0
+**Files likely touched:** `spike/index.html`, `spike/main.ts`, `tasks/spike.md`
+**Scope:** S
+
+### [ ] Task 2: Golden tooling (Swift driver)
+**Description:** A script compiles the native Swift sources unmodified together with a small driver and writes deterministic JSON to `test/golden/`. First output: checksum vectors.
+**Acceptance criteria:**
+- [ ] `npm run gen-golden` regenerates `test/golden/checksum.json`; running it twice gives identical files.
+- [ ] The file contains named vectors (R at 8m02s27f = F500, 8m02s24f = F4FD; `Ｊａｙ` default = 25D9) plus at least 500 pseudo-random characters × times with fixed seeds.
+- [ ] The tool prints a clear error if `swiftc` is missing and does not touch the native source folders.
+**Verification:**
+- [ ] Run twice; `diff` is empty. `git`-style check: native source folders unchanged.
+**Dependencies:** Task 0
+**Files likely touched:** `tools/golden/gen.sh`, `tools/golden/checksum.swift`, `package.json`, `test/golden/checksum.json`
+**Scope:** M
+
+### [ ] Task 3: Core: checksum and name table
+**Description:** Port the checksum words, fold, results rows and the 76-character name table, with wrapping 32-bit helpers.
+**Acceptance criteria:**
+- [ ] Every golden vector matches exactly; the three named vectors pass.
+- [ ] Charset has 76 entries generated from the Swift table (no hand-typed codes); name word handles lengths 0 to 7.
+- [ ] Results rows: `2*range+1` rows clamped to 0 and 215,999; shift column correct.
+**Verification:**
+- [ ] `npm test -- checksum`; boundary tests (TID/SID 0 and 65535, frame type 1 and 20, play time 0 and 215,999).
+**Dependencies:** Task 2
+**Files likely touched:** `src/core/u32.ts`, `src/core/charset.ts`, `src/core/checksum.ts`, `tools/gen-charset.sh`, `test/checksum.test.ts`
+**Scope:** M
+
+---
+
+## Phase 1: Calculator
+
+### [x] Task 3a (approved by the owner): Wireframes (owner approval gate for UI)
+**Description:** Static HTML mockups in `design/wireframes/` (no app code). Draft 4 is written: Run with all five stepper steps (Plan, Start, TID, Target, Arm), the Target step with coverage and the no-good-path alternatives (all three clocks), the armed view with the Nudge panel and the cue states, the merged Calculator, and rough Identify/Log/Timers/Settings (including the technique defaults). Decided by the owner so far: tabs (no accordion), Character and Targets merged into a Calculator with its own working copy, stepper inside Run, sweep bar always shown, armed view keeps the tabs dimmed, Plan holds only name/gender/starter/clock, encounters and options are not in Plan.
+**Acceptance criteria:**
+- [x] Mockups exist for every screen in the spec (rough boxes allowed for Identify, Log, Timers, Settings).
+- [x] Each page viewable at 1280 px in light and dark; Run also checked at about 600 px.
+- [x] Values marked as placeholders (coverage, option changes, alternatives) are marked in the mockups.
+- [x] The owner has approved the layout or listed changes; remaining decisions are written into SPEC.md section 5.1/5.4a.
+**Verification:**
+- [x] Open each page in a real browser (screenshots reviewed); owner review.
+**Dependencies:** None (can run alongside Tasks 0 to 3); blocks Tasks 4, 6, 12, 13, 13a
+**Files likely touched:** `design/wireframes/*.html`, `design/wireframes/wire.css`, `SPEC.md`
+**Scope:** M
+
+### [ ] Task 4: Calculator tab (working copy, checksum, results table)
+**Description:** Vertical slice of the first half of the Calculator screen: its own working copy of a character (name keypad, gender, TID/SID, starter, clock, seen Pokémon, options, play time), the big live checksum, the results table with find and copy, state persisted. Buttons "Load from Run", "Use in Run" (refused while armed) and "Reset". The name keypad and field components are built to be reused by the Run Plan step.
+**Acceptance criteria:**
+- [ ] Entering R shows F500 at 8m02s27f and F4FD at 8m02s24f.
+- [ ] Number fields clamp to their ranges; seen starters are derived and read-only; reload restores the working copy; clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00.
+- [ ] Results table: range (default 60, max 9999), shift-0 row highlighted, find forward and back with wrap, copy selected rows as tab-separated text.
+- [ ] Editing the working copy never changes the Run character.
+**Verification:**
+- [ ] Component tests for the keypad, fields and table; `npm run build` and a manual check in a browser for R.
+**Dependencies:** Tasks 3, 3a
+**Files likely touched:** `src/ui/calculator.tsx`, `src/ui/name-keypad.tsx`, `src/ui/results-table.tsx`, `src/state/workingcopy.ts`, `test/calculator.test.tsx`
+**Scope:** M
+
+### Checkpoint 1: Calculator
+- [ ] All tests, typecheck, lint, build pass
+- [ ] R verified in the real page; zero network requests; persistence works from the chosen file location (T1 result)
+- [ ] **Review with owner before proceeding**
+
+---
+
+## Phase 2: Targets and numbers
+
+### [ ] Task 5: Core: shiny seeds and target search
+**Description:** Wishmaker PID and shiny rule, the nine seeds computed at load, the target search, the 1440 option variants, ordering and limit.
+**Acceptance criteria:**
+- [ ] Seeds equal `353D 3D60 7236 7360 9359 A030 CF37 ECDD F500`.
+- [ ] R, current options, 0 to 15 min: 16 matches (first 0m02s35f, last 15m02s20f, spacing 3599); 0 to 12 min: 13.
+- [ ] R, tuned, 5 to 8 min: 1,572 matches, first four are the no-change F500 rows, next is `05m02s06f` `Frame type → 5`; R, tuned, 0 to 59 min: 11,232.
+- [ ] Matches brute force over all frames (several characters) and over all 1440 variants on a short window; each result reproduces when applied; range ends inclusive.
+**Verification:**
+- [ ] `npm test -- shiny`; golden file from Swift; the five native mutations (threshold, PID halves, sort key, range ends, sign) each fail a test.
+**Dependencies:** Task 3
+**Files likely touched:** `src/core/shiny.ts`, `tools/golden/shiny.swift`, `test/golden/shiny.json`, `test/shiny.test.ts`
+**Scope:** M
+
+### [ ] Task 5a: Core: outcome coverage and nudge
+**Description:** The planner core for SPEC 5.4a: the 8 encounter outcomes, the baseline options (from the technique defaults), the nudge for a play time and outcome (all allowed option variants, fewest changes from baseline), coverage and worst-case for a play time, the ranked target list over a window, and the nearest P' search for an outcome.
+**Acceptance criteria:**
+- [ ] Exact identities hold for several characters: adding Zigzagoon equals frame type +8 steps (frame types up to 12), adding Wurmple equals Sound Mono to Stereo.
+- [ ] `coverage(P)` and `worst(P)` equal a brute force over all 8 outcomes and all 1440 variants for sampled characters and play times; each returned nudge reproduces (apply it, get a shiny seed); a baseline that already hits returns zero changes.
+- [ ] Ranking is coverage high, then worst low, then earlier time, then a stable key; deterministic on ties; per-option "may change" restrictions are honored.
+- [ ] `P'` search returns the nearest play time (at least a given minimum lead ahead) with a nudge for the outcome, or none.
+**Verification:**
+- [ ] `npm test -- planner`; golden values from a small Swift check using the native `ShinyTargets` code where it applies; mutations (outcome constants, baseline compare, rank order) each fail a test.
+- [ ] Timing: a 5 to 15 minute window search is measured (target under 3 s in the browser) and recorded.
+**Dependencies:** Task 5
+**Files likely touched:** `src/core/planner.ts`, `test/planner.test.ts`, `tools/golden/planner.swift`, `test/golden/planner.json`
+**Scope:** M
+
+### [ ] Task 6: Calculator: plain target finder and shiny-seed table
+**Description:** The second half of the Calculator screen, over the Task 5 core and the strategy chosen in Task 1: min/max minutes, tune toggle, progress and Cancel, first 500 plus total, "Use this target" (copies play time and options into the working copy), the Frame/Offset box (idFrame field, Copy buttons, timing-constants disclosure), and the table of the nine shiny seeds (nature, IVs, berry marked unverified).
+**Acceptance criteria:**
+- [ ] Reference counts from Task 5 shown in the UI; status line as in the native app ("N matches, showing the first 500...").
+- [ ] Full-range tuned search under 3 s and the page stays responsive (no main-thread stall over 100 ms measured during the search).
+- [ ] The seed table equals the nine seeds with nature and IVs from `Jirachi_Spreads.txt` (test reads it read-only).
+**Verification:**
+- [ ] Tests for the state; measured stall and time in a real browser; manual check of R.
+**Dependencies:** Tasks 4, 5, 1
+**Files likely touched:** `src/ui/target-finder.tsx`, `src/ui/seed-table.tsx`, `src/worker/targets.worker.ts` or `src/core/chunked-search.ts`, `src/state/targets.ts`, `test/target-finder.test.tsx`
+**Scope:** M
+
+### [ ] Task 7: Core: Gen III dead-battery lookup
+**Description:** PokeRng from seed 0x5A0, frame to TID/SID, search by TID and/or SID over a range.
+**Acceptance criteria:**
+- [ ] TID 17070 gives frame 4500, SID 2128; frame 4413 gives TID 15456, SID 42066.
+- [ ] Returns every match in range (a TID can repeat); optional sort by closeness to an approximate frame; golden over the first 20,000 frames equals Swift.
+**Verification:**
+- [ ] `npm test -- gen3`; golden JSON.
+**Dependencies:** Task 3 (u32 helpers)
+**Files likely touched:** `src/core/gen3.ts`, `tools/golden/gen3.swift`, `test/golden/gen3.json`, `test/gen3.test.ts`
+**Scope:** S
+
+### [ ] Task 7a: Core: path finder (starter and clock)
+**Description:** For a known TID/SID, score the preferred starter and clock over the planning window and, if no reachable target meets the minimum coverage, rank the alternative starter and clock combinations (00:00 hidden unless enabled). The rival's starter follows the starter; name and gender are never varied.
+**Acceptance criteria:**
+- [ ] Returns the preferred path when it meets the minimum coverage; otherwise the alternatives sorted by coverage, then worst, then earliest reachable target.
+- [ ] Rival's starter is derived (Mudkip gives Treecko, Torchic gives Mudkip, Treecko gives Torchic) and reflected in the seen word; reachability margin is cue span + 3 s.
+- [ ] Equals a brute-force evaluation for sampled characters; all three clocks are considered and 00:00 is flagged as hard to set.
+**Verification:**
+- [ ] `npm test -- pathfinder`; measured time for the up to 9 starter and clock combinations over the window (recorded with Task 5a's timing).
+**Dependencies:** Tasks 5a, 7
+**Files likely touched:** `src/core/pathfinder.ts`, `test/pathfinder.test.ts`
+**Scope:** S
+
+### [ ] Task 8: Core: Frame/Offset plan and Fixed timer validation
+**Description:** Frame/Offset numbers (with bias) and validation of the manual Fixed timer fields (no native timer-file support).
+**Acceptance criteria:**
+- [ ] `idFrame` 4500 and R at 28,947 frames gives Frame 4413, Offset 494,042; 9m02s26f offset differs by 60,256 or 60,257 ms.
+- [ ] Validation gives a specific error per field for a table of inputs (limits, `interval*(beeps-1)`, malformed numbers, sorting of offsets).
+**Verification:**
+- [ ] `npm test -- flowplan timerspec`; the Frame/Offset numbers come from the golden/known values above.
+**Dependencies:** Task 3
+**Files likely touched:** `src/core/flowplan.ts`, `src/core/timerspec.ts`, `test/flowplan.test.ts`, `test/timerspec.test.ts`
+**Scope:** M
+
+### Checkpoint 2: Core and Targets
+- [ ] All core modules golden-tested; mutation spot-checks on T5 and T5a pass; planner timing recorded
+- [ ] Calculator target finder reference counts and timing verified in a browser
+- [ ] **Review with owner before proceeding**
+
+---
+
+## Phase 3: Timer and Run screen
+
+### [ ] Task 9: Core: scheduler
+**Description:** Pure functions over an injected clock: cue times for the Fixed timer and the Variable Offset engine, Submit enable rules, ± frame, Undo, remaining time, reachability with margin (cue span plus 3 s).
+**Acceptance criteria:**
+- [ ] Fixed: j-th cue at `offset - j*interval`; the last cue exactly at the offset.
+- [ ] Variable: target `= start + frame/fps*1000 + offset + adjusted`; Submit enabled only while running, not already submitted, and the target at least `interval*(beeps-1)` ahead; ± moves one frame (`1000/fps` ms); Undo restores.
+- [ ] Reachability: a target closer than span + margin is flagged with a reason; "next target" is +3599 frames when the same seed repeats.
+**Verification:**
+- [ ] `npm test -- scheduler` with a fake clock; edge cases at exact thresholds.
+**Dependencies:** Task 8
+**Files likely touched:** `src/core/scheduler.ts`, `test/scheduler.test.ts`
+**Scope:** S
+
+### [ ] Task 10: Visual cue renderer
+**Description:** `requestAnimationFrame` engine that fires each cue on the display frame nearest its time, renders a flash and an optional sweep bar, with latency offset and photosensitivity rules.
+**Acceptance criteria:**
+- [ ] Pure selection function: for simulated frame times at 60, 120 and 30 Hz, the chosen frame is within half a frame of the target.
+- [ ] Final cue has a distinct color; flash length configurable (default 120 ms); latency offset signed; "no flashing" switch.
+- [ ] Interval below 334 ms triggers a warning and explicit confirmation; `prefers-reduced-motion` defaults to the sweep bar.
+**Verification:**
+- [ ] Unit tests for selection and gating; real-browser run recording the observed error per cue (feeds T21's device checklist).
+**Dependencies:** Task 9
+**Files likely touched:** `src/cues/raf-engine.ts`, `src/cues/render.tsx`, `src/cues/gating.ts`, `test/cues.test.ts`
+**Scope:** M
+
+### [ ] Task 11: Timers tab: manual Fixed Offset timer
+**Description:** Single timer row with validation messages, countdown display, start/stop and cue via T10. No file save or load. The Practice sub-view arrives in Task 15.
+**Acceptance criteria:**
+- [ ] `567928/73886/249918`, interval 500, beeps 5 is accepted; the last cue of each offset coincides with it.
+- [ ] Errors shown per field exactly as T8 defines; Start disabled while invalid.
+- [ ] The three fields persist with the other settings; no save or load buttons.
+**Verification:**
+- [ ] Component tests; manual run with a 5 s timer in a real browser.
+**Dependencies:** Tasks 8, 9, 10
+**Files likely touched:** `src/ui/timers-fixed.tsx`, `src/state/timer.ts`, `test/timers-fixed.test.tsx`
+**Scope:** M
+
+### [ ] Task 12: Run screen, part 1: Plan, Start, TID
+**Description:** The stepper shell and its first three steps. Plan (name keypad, gender, starter, clock only, with the lock rules), Start (stopwatch), and TID (Gen III lookup panel that sets `idFrame` and the SID and locks name and gender). A finished step collapses to a summary; later steps stay locked; the Plan row stays visible.
+**Acceptance criteria:**
+- [ ] Plan holds only name, gender, starter and clock; the rival's starter is shown as derived; the clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00 in that order.
+- [ ] Start begins a stopwatch only on a click. TID 17070 lists frame 4500 with SID 2128; several matches are all shown; picking one sets `idFrame`.
+- [ ] After the TID is entered, name and gender show a lock and cannot be edited; starter and clock remain editable until arming.
+**Verification:**
+- [ ] Component tests for the step states and locks; manual check in a browser.
+**Dependencies:** Tasks 3a, 4 (name keypad component), 7, 10
+**Files likely touched:** `src/ui/run.tsx`, `src/ui/plan-step.tsx`, `src/ui/lookup-panel.tsx`, `src/state/run.ts`, `test/run-steps.test.tsx`
+**Scope:** M
+
+### [ ] Task 13: Run screen, part 2: Target step and Arm
+**Description:** The Target step (coverage-ranked list, per-outcome detail, "too close" greying, next target, the no-good-path banner with alternatives that update the Plan) and the Arm step (Frame/Offset, plus and minus frame, Undo, Arm).
+**Acceptance criteria:**
+- [ ] For R with `idFrame` 4500 and the 8m02s27f target: Frame 4413, Offset 494042 shown and used.
+- [ ] The list uses Task 5a ranking; targets within span + 3 s of the elapsed time are greyed with the reason; "next target" moves +3599 frames.
+- [ ] When the preferred path is not good (Task 7a), the banner and alternatives appear; picking one updates the Plan (and the rival's starter) and refreshes the list.
+- [ ] Nothing arms by itself; Arm switches to the armed view.
+**Verification:**
+- [ ] Fake-clock tests for the Target and Arm flow; manual run in a real browser.
+**Dependencies:** Tasks 5a, 6, 7a, 8, 9, 12
+**Files likely touched:** `src/ui/run-target.tsx`, `src/ui/run-arm.tsx`, `src/state/run.ts`, `test/run-target.test.tsx`
+**Scope:** M
+
+### [ ] Task 13a: Armed view and Nudge panel
+**Description:** The armed screen: dimmed tab bar with Abort, time remaining, elapsed, sweep bar (always shown), plus and minus frame and Undo, read-only character line, and the Nudge panel (species checkboxes, option-change to-do list with done ticks, P' re-aim with re-submit, collapse to one line in the cue span). Ends with the "Done, log this attempt" prompt.
+**Acceptance criteria:**
+- [ ] Ticking encounters updates the to-do list to the Task 5a nudge for the current P; a species ticked later changes the list and warns about items already marked done.
+- [ ] "No nudge" shows the nearest P' that is at least span + 3 s ahead and re-submits it (Undo restores); none offered when none exists.
+- [ ] Tab bar dimmed and disabled; the page background flashes only during the cue span; the sweep bar is visible in every armed state; the panel collapses in the cue span.
+**Verification:**
+- [ ] Fake-clock tests of the panel and re-aim flow; manual end-to-end run in a real browser for R with a short offset.
+**Dependencies:** Tasks 5a, 10, 13
+**Files likely touched:** `src/ui/armed-view.tsx`, `src/ui/nudge-panel.tsx`, `src/state/run.ts`, `test/nudge-panel.test.tsx`
+**Scope:** M
+
+### [ ] Task 14: Settings
+**Description:** Editable constants (defaults -87, -20, 9726, FPS 59.7275, bias), cue settings, the technique defaults (baseline options Fast/Off/Set/Stereo/L=A/frame 10, per-option nudge permission, nudge limit, minimum coverage, planning window).
+**Acceptance criteria:**
+- [ ] Constants persist and change Frame/Offset live; FPS is a plain positive number.
+- [ ] Technique defaults persist and are used by the planner (changing the baseline changes the nudge output).
+**Verification:**
+- [ ] Tests for persistence; manual check.
+**Dependencies:** Task 13a
+**Files likely touched:** `src/ui/settings.tsx`, `src/state/settings.ts`, `test/settings.test.tsx`
+**Scope:** M
+
+### [ ] Task 15: Practice mode and bias
+**Description:** 5 s practice timer; records presses against cue targets; reports mean, SD and bias in ms and frames; "Apply bias" feeds `biasFrames`.
+**Acceptance criteria:**
+- [ ] Stats functions correct on known inputs; bias in frames equals `ms / (1000/59.7275)`.
+- [ ] Apply bias changes the offset by the expected number of ms.
+**Verification:**
+- [ ] `npm test -- practice`; owner runs a 10-press practice on the real setup and the result is recorded.
+**Dependencies:** Tasks 10, 14
+**Files likely touched:** `src/core/practice.ts`, `src/ui/practice.tsx`, `test/practice.test.ts`
+**Scope:** S
+
+### Checkpoint 3: Timer and Run
+- [ ] End-to-end Run flow works for R in a real browser (plan, start, TID 17070, target, arm, nudge, countdown, cue, done)
+- [ ] Fake-clock tests cover every timer rule; cue error measurement recorded
+- [ ] **Review with owner; device checklist begins on the owner's capture setup**
+
+---
+
+## Phase 4: Identifier and log
+
+### [ ] Task 16: Core: Jirachi generation and nature table
+**Description:** From a seed: PID, nature, IVs, held berry (optional rule), shiny; the standard 25-nature table.
+**Acceptance criteria:**
+- [ ] For all 65,536 seeds, PID, IVs and nature equal `Jirachi_Spreads.txt` (0 differences); seed 2354 gives PID B1CB01F5, IVs 31/3/11/25/11/17, Mild.
+- [ ] Nature table matches the game (Adamant +Atk -SpA, Naughty +Atk -SpD, Mild +SpA -Def, and all others).
+**Verification:**
+- [ ] `npm test -- identify`; the test reads the spreads file read-only and checks a recorded digest.
+**Dependencies:** Task 3
+**Files likely touched:** `src/core/identify.ts`, `src/core/natures.ts`, `tools/golden/spreads-digest.sh`, `test/identify-gen.test.ts`
+**Scope:** S
+
+### [ ] Task 17: Core: stats, candidate search, near-target check
+**Description:** Stat formulas with EVs and nature, observations (one or two), candidate search over all seeds, near-target check with luck percentage, play times per candidate for a character.
+**Acceptance criteria:**
+- [ ] Level 5, Mild, 26/15/13/17/15/15, EVs 0: 54 candidates, 31 with Salac; 2354 is among the 54 and is not Salac.
+- [ ] At level 10 the seeds 02F9, 1720, 1911, 1C0C, 1F18 give the five distinct stat lines listed in the spec; a second observation keeps only seeds matching both.
+- [ ] Luck chance = `candidates * (2*window+1) / 65536` (about 3.4% for 54, window 20); play times per candidate equal `shinyTargets`-style checksum matches for R.
+**Verification:**
+- [ ] `npm test -- identify`; property: a seed's own stats at level L find that seed; mutation spot-checks on the stat formula and nature table.
+**Dependencies:** Task 16
+**Files likely touched:** `src/core/identify.ts`, `test/identify-search.test.ts`
+**Scope:** S
+
+### [ ] Task 18: Identify tab
+**Description:** UI for observations (level, six stats, EVs, nature, optional berry), aimed seed and window, candidate list, near-target status, play times per candidate, "Add to log".
+**Acceptance criteria:**
+- [ ] The 54 / 31 result reproduced in the UI; berry filter labelled "unverified"; status shows the luck percentage.
+- [ ] Aimed seed defaults to the last armed target.
+**Verification:**
+- [ ] Component tests; manual check with the real Jirachi stats.
+**Dependencies:** Tasks 6, 17
+**Files likely touched:** `src/ui/identify.tsx`, `src/state/identify.ts`, `test/identify-ui.test.tsx`
+**Scope:** M
+
+### [ ] Task 19: Core: attempt log and model status
+**Description:** Attempt record type, validation, JSON export/import, banner state derivation.
+**Acceptance criteria:**
+- [ ] Round trip (serialize, parse) is lossless; invalid files are rejected with a message and never overwrite existing data.
+- [ ] Banner: Unconfirmed (none), Supported (at least one near-target match), Confirmed (a shiny result aimed at a shiny seed).
+**Verification:**
+- [ ] `npm test -- attemptlog`
+**Dependencies:** Task 3
+**Files likely touched:** `src/core/attemptlog.ts`, `test/attemptlog.test.ts`
+**Scope:** S
+
+### [ ] Task 20: Log tab and hooks
+**Description:** Log list with edit and delete, export and import, banner; "Done" on the Run screen and "Add to log" on Identify create prefilled entries.
+**Acceptance criteria:**
+- [ ] An attempt from Run and an identifier result both appear in the log; edit, delete, export, import work; banner changes as specified.
+- [ ] Storage failure or a corrupt log offers export first and never silently discards.
+**Verification:**
+- [ ] Component tests; manual round trip in a browser (save, reload, export, import).
+**Dependencies:** Tasks 13a, 18, 19
+**Files likely touched:** `src/ui/log.tsx`, `src/state/log.ts`, `src/ui/run-arm.tsx`, `src/ui/identify.tsx`, `test/log-ui.test.tsx`
+**Scope:** M
+
+### Checkpoint 4: Feature complete
+- [ ] Identifier and log verified against spec criteria; all tests pass
+- [ ] **Review with owner before hardening**
+
+---
+
+## Phase 5: Hardening and sign-off
+
+### [ ] Task 21: Hardening
+**Description:** Run the mutation list from the spec on the core, keyboard and accessibility pass, bundle-size and zero-network checks, and write the device checklist document.
+**Acceptance criteria:**
+- [ ] Each listed mutation fails at least one test (equivalent mutants noted); results recorded in `tasks/mutation.md`.
+- [ ] Every control reachable by keyboard; readable in light and dark themes.
+- [ ] `dist/index.html` under 500 KB, zero network requests (DevTools), opens from `file://`.
+- [ ] `tasks/device-checklist.md` lists the measurements the owner must run (cue error with the capture setup, practice results) and records any done.
+**Verification:**
+- [ ] `npm run build`, DevTools network panel, size check, manual keyboard pass.
+**Dependencies:** Tasks 15, 20
+**Files likely touched:** `tasks/mutation.md`, `tasks/device-checklist.md`, small fixes across `src/ui/*`
+**Scope:** M
+
+### [ ] Task 22: Final verification and README
+**Description:** Walk every success criterion in the spec, mark each met, unmet or unverified; write a short README with build, open and usage instructions and the known limits.
+**Acceptance criteria:**
+- [ ] A table of every spec success criterion with status and evidence (test name or measurement).
+- [ ] README covers run from `file://`, local-server fallback, regenerating golden data, known limits (visible tab, no hotkeys, unconfirmed model).
+**Verification:**
+- [ ] All commands in the spec's section 3 run clean; owner review.
+**Dependencies:** Task 21
+**Files likely touched:** `README.md`, `tasks/verification.md`
+**Scope:** S
+
+### Checkpoint: Complete
+- [ ] All acceptance criteria met or explicitly recorded as unmet or unverified
+- [ ] Ready for owner review
