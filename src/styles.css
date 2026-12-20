@@ -139,3 +139,7 @@ tr.grey td { color: var(--mute); background: var(--grey); }
 .armed-view .remain { font-size: 64px; }
 tr[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
 tbody tr[aria-selected] { cursor: pointer; }
+.card.nudge { margin-top: 14px; }
+.card.nudge.bad { border-color: var(--warn); }
+.pill.warn { color: var(--warn); border-color: var(--warn); }
+.nudge-line { display: inline-block; margin-top: 12px; }

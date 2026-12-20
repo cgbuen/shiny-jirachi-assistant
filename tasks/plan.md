@@ -84,7 +84,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 - [x] T11 Timers tab: manual Fixed Offset timer (single row, no file I/O)
 - [x] T12 Run screen part 1: Plan, Start, TID
 - [x] T13 Run screen part 2: Target (coverage, alternatives) and Arm
-- [ ] T13a Armed view and Nudge panel, done prompt
+- [x] T13a Armed view and Nudge panel, done prompt (nudge-panel.tsx, armed-view.tsx, nudge.ts, armed reducer actions)
 - [ ] T14 Settings (constants, cue, technique defaults)
 - [ ] T15 Practice mode and bias
 

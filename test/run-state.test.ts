@@ -209,3 +209,67 @@ describe('Run character and saved plan', () => {
     expect(parsePlan({ name: 'ＺＺＺＺＺＺＺ' }).name).toBe('ＺＺＺＺＺＺＺ');
   });
 });
+
+describe('armed nudge actions', () => {
+  const K = DEFAULT_PLAN;
+  const armed = (): RunState => run(started(), { type: 'pickId', row: ROW }, { type: 'pickTarget', frames: P }, ARM(1000));
+  const NOW = 1000 + 10_000;
+
+  it('seen and markDone only act while armed, and markDone toggles without duplicates', () => {
+    const idle = run(started(), { type: 'seen', patch: { wurmple: true } }, { type: 'markDone', key: 'a=1', done: true });
+    expect(idle.seen.wurmple).toBe(false);
+    expect(idle.doneItems).toEqual([]);
+    const s = run(armed(), { type: 'seen', patch: { wurmple: true } }, { type: 'markDone', key: 'a=1', done: true }, { type: 'markDone', key: 'a=1', done: true });
+    expect(s.seen).toMatchObject({ wurmple: true, zigzagoon: false });
+    expect(s.doneItems).toEqual(['a=1']);
+    expect(run(s, { type: 'markDone', key: 'a=1', done: false }).doneItems).toEqual([]);
+  });
+
+  it('armedAdjust moves the target one frame, records history, and Undo restores it', () => {
+    const a = armed();
+    const b = run(a, { type: 'armedAdjust', delta: 1, now: NOW, k: K });
+    expect(b.engine!.adjusted).toBe(1);
+    expect(b.history).toEqual([{ target: P, adjusted: 0 }]);
+    const c = run(b, { type: 'armedAdjust', delta: -1, now: NOW, k: K }, { type: 'armedAdjust', delta: -1, now: NOW, k: K });
+    expect(c.engine!.adjusted).toBe(-1);
+    const d = run(c, { type: 'undo', now: NOW, k: K });
+    expect(d.engine!.adjusted).toBe(0);
+    expect(d.history).toHaveLength(2);
+    expect(run(a, { type: 'undo', now: NOW, k: K })).toBe(a);
+  });
+
+  it('armedAdjust and undo are refused inside the guard before the cue span', () => {
+    const b = run(armed(), { type: 'armedAdjust', delta: 1, now: NOW, k: K });
+    const late = T_MS + 1000 - 100; // 100 ms before the target, well inside the cue span
+    const c = run(b, { type: 'armedAdjust', delta: 1, now: late, k: K });
+    expect(c.engine!.adjusted).toBe(1);
+    expect(c.armError).not.toBeNull();
+    const d = run(b, { type: 'undo', now: late, k: K });
+    expect(d.engine!.adjusted).toBe(1);
+    expect(d.armError).toBe('too close');
+  });
+
+  it('reaim moves to a new play time with no adjustment and Undo goes back', () => {
+    const a = armed();
+    const b = run(a, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'reaim', frames: P + 600, now: NOW, k: K });
+    expect(b.target).toBe(P + 600);
+    expect(b.engine!.adjusted).toBe(0);
+    expect(b.history).toHaveLength(3);
+    const c = run(b, { type: 'undo', now: NOW, k: K });
+    expect(c.target).toBe(P);
+    expect(c.engine!.adjusted).toBe(2);
+  });
+
+  it('reaim is refused when the new time is already too close', () => {
+    const a = armed();
+    const b = run(a, { type: 'reaim', frames: P + 30, now: 1000 + T_MS - 1000, k: K }); // half a second later, 1 s before the old target
+    expect(b.target).toBe(P);
+    expect(b.armError).not.toBeNull();
+  });
+
+  it('abort clears the nudge state', () => {
+    const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'markDone', key: 'x=1', done: true }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'abort' });
+    expect(s).toMatchObject({ doneItems: [], history: [] });
+    expect(s.seen).toEqual({ zigzagoon: false, wurmple: false, wingull: false });
+  });
+});

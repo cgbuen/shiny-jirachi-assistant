@@ -26,7 +26,7 @@ export const withOutcome = (c: Character, o: Outcome): Character =>
   ({ ...c, seenZigzagoon: o.zigzagoon, seenWurmple: o.wurmple, seenWingull: o.wingull });
 
 export type OptionKey = keyof OptionVariant;
-const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'battleStyle', 'sound', 'buttonMode', 'frameType'];
+export const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'battleStyle', 'sound', 'buttonMode', 'frameType'];
 
 /** The owner's routine (SPEC 5.4a), all editable in Settings. */
 export interface Technique {
@@ -126,6 +126,8 @@ export function bestNudgeAt(c: Character, o: Outcome, t: Technique, frames: numb
  */
 export function nearestNudgeTime(
   c: Character, o: Outcome, t: Technique, frames: number, notBefore: number, maxChanges: number = t.nudgeLimit,
+  /** Give up beyond this many frames either side (keeps the page responsive when nothing is near). */
+  maxDistance: number = MAX_FRAMES,
 ): Nudge | null {
   const oc = withOutcome(c, o);
   const allowed = allowedVariants(t, maxChanges);
@@ -148,7 +150,7 @@ export function nearestNudgeTime(
     return best;
   };
   const start = clampInt(frames, 0, MAX_FRAMES);
-  for (let d = 0; d <= MAX_FRAMES; d++) {
+  for (let d = 0; d <= maxDistance; d++) {
     const early = d === 0 ? null : hitsAt(start - d);
     if (early) return early;
     const late = hitsAt(start + d);

@@ -7,7 +7,12 @@ import { DEFAULT_CHARACTER, MAX_NAME_LENGTH, type Character, type Clock, type Ge
 import { CLOCKS, STARTERS } from '../core/pathfinder';
 import { DEFAULT_TECHNIQUE } from '../core/planner';
 import type { IdRow } from '../core/gen3';
-import { RUN_MARGIN_MS, cueSpan, start as startEngine, submit, targetMs, remaining, type VariableConfig, type VariableState } from '../core/scheduler';
+import { NOTHING_SEEN, type Seen } from '../core/nudge';
+import { offsetMs, type PlanConstants } from '../core/flowplan';
+import {
+  NUDGE_GUARD_MS, RUN_MARGIN_MS, adjust as adjustEngine, cueSpan, remaining, start as startEngine, submit, targetMs,
+  type VariableConfig, type VariableState,
+} from '../core/scheduler';
 
 export interface RunPlan { name: string; gender: Gender; starter: Starter; clock: Clock }
 export type RunStep = 'plan' | 'start' | 'tid' | 'target' | 'arm';
@@ -33,6 +38,12 @@ export interface RunState {
   engine: VariableState | null;
   /** Why the last Arm press was refused. */
   armError: string | null;
+  /** Species met so far, as ticked in the Nudge panel (armed view). */
+  seen: Seen;
+  /** Nudge changes marked "set in the game". */
+  doneItems: string[];
+  /** Earlier targets and adjustments, newest last, for Undo in the armed view. */
+  history: Array<{ target: number; adjusted: number }>;
 }
 
 /** Plus and minus can move the target by this many frames at most (5 s). */
@@ -41,11 +52,14 @@ export const MAX_ADJUST = 300;
 /** The cue group of a Run: beeps and interval (made editable in Settings, Task 14). */
 export const RUN_CUES = { interval: 500, beeps: 5 } as const;
 
+/** The engine settings for a play-time target. */
+export const cfgFor = (target: number, k: PlanConstants): VariableConfig => variableConfig(offsetMs(target, k), k.fps);
+
 export const variableConfig = (offsetMs: number, fps: number, cues: { interval: number; beeps: number } = RUN_CUES): VariableConfig =>
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, adjust: 0, engine: null, armError: null });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, adjust: 0, engine: null, armError: null, seen: NOTHING_SEEN, doneItems: [], history: [] });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -59,6 +73,11 @@ export type RunAction =
   | { type: 'adjust'; delta: 1 | -1 }
   | { type: 'resetAdjust' }
   | { type: 'arm'; now: number; frame: number; cfg: VariableConfig }
+  | { type: 'seen'; patch: Partial<Seen> }
+  | { type: 'markDone'; key: string; done: boolean }
+  | { type: 'armedAdjust'; delta: 1 | -1; now: number; k: PlanConstants }
+  | { type: 'reaim'; frames: number; now: number; k: PlanConstants }
+  | { type: 'undo'; now: number; k: PlanConstants }
   | { type: 'abort' }
   | { type: 'reset' };
 
@@ -113,7 +132,33 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     }
     case 'abort':
       // The console is still running, so the stopwatch and TID stay. Pick a new target.
-      return s.armed ? { ...s, armed: false, engine: null, target: null, adjust: 0, armError: null, step: 'target' } : s;
+      return s.armed ? { ...s, armed: false, engine: null, target: null, adjust: 0, armError: null, step: 'target', seen: NOTHING_SEEN, doneItems: [], history: [] } : s;
+    case 'seen':
+      return s.armed ? { ...s, seen: { ...s.seen, ...a.patch } } : s;
+    case 'markDone':
+      return s.armed ? { ...s, doneItems: a.done ? [...new Set([...s.doneItems, a.key])] : s.doneItems.filter((x) => x !== a.key) } : s;
+    case 'armedAdjust': {
+      if (!s.armed || s.engine === null || s.target === null) return s;
+      const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k), a.now);
+      if (!r.ok) return { ...s, armError: r.reason };
+      return { ...s, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
+    }
+    case 'reaim': {
+      if (!s.armed || s.engine === null || s.engine.frame === null || s.target === null || s.startedAt === null) return s;
+      const r = submit(startEngine(s.startedAt), s.engine.frame, cfgFor(a.frames, a.k), a.now, RUN_MARGIN_MS);
+      if (!r.ok) return { ...s, armError: r.reason };
+      return { ...s, target: a.frames, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
+    }
+    case 'undo': {
+      const prev = s.history[s.history.length - 1];
+      if (!s.armed || s.engine === null || prev === undefined) return s;
+      const cfg = cfgFor(prev.target, a.k);
+      const restored: VariableState = { ...s.engine, adjusted: prev.adjusted };
+      const left = remaining(restored, cfg, a.now);
+      // Do not step back into a target whose cue span has already begun.
+      if (left === null || left <= cueSpan(cfg.interval, cfg.beeps) + NUDGE_GUARD_MS) return { ...s, armError: 'too close' };
+      return { ...s, target: prev.target, engine: restored, armError: null, history: s.history.slice(0, -1) };
+    }
     case 'reset':
       return initialRun(s.plan);
   }

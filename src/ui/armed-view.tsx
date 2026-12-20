@@ -1,52 +1,81 @@
-import { useRef, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { formatPlayTime } from '../core/checksum';
-import { offsetMs, type PlanConstants } from '../core/flowplan';
-import { cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
+import { type PlanConstants } from '../core/flowplan';
+import { NUDGE_GUARD_MS, canAdjust, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
+import type { Technique } from '../core/planner';
 import type { CueSettings } from '../cues/gating';
 import { CueRunner } from '../cues/render';
-import { RUN_CUES, variableConfig, type RunAction, type RunState } from '../state/run';
+import { SWEEP_LEAD_MS } from '../cues/sweep';
+import { RUN_CUES, cfgFor, type RunAction, type RunState } from '../state/run';
+import { NudgePanel } from './nudge-panel';
 import { formatStopwatch } from './stopwatch';
 
 /**
- * The armed view, first version: Abort, time remaining (large), elapsed, target and the cue panel with the
- * sweep bar. Plus and minus, Undo, the Nudge panel and the log prompt arrive in Task 13a.
+ * The armed view (SPEC 5.6): Abort, time remaining, the cue panel with the sweep bar, plus and minus one
+ * frame with Undo, and the Nudge panel, which shrinks to one line once the final cue span is near.
  */
-export function ArmedView(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cue: CueSettings; reducedMotion?: boolean }) {
-  const { state: s, plan: k } = props;
+export function ArmedView(props: {
+  state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; technique: Technique; cue: CueSettings; reducedMotion?: boolean;
+}) {
+  const { state: s, plan: k, dispatch } = props;
   const [done, setDone] = useState(false);
   const left = useRef<HTMLSpanElement>(null);
   const spent = useRef<HTMLSpanElement>(null);
   const engine = s.engine!;
-  const cfg = variableConfig(offsetMs(s.target!, k), k.fps);
-  const run = done ? null : { startedAt: engine.startedAt!, cues: variableCues(engine, cfg), span: cueSpan(RUN_CUES.interval, RUN_CUES.beeps) };
+  const cfg = cfgFor(s.target!, k);
+  const span = cueSpan(RUN_CUES.interval, RUN_CUES.beeps);
+  const live = (now: number) => ({
+    collapsed: (remaining(engine, cfg, now) ?? 0) <= span + SWEEP_LEAD_MS,
+    adjustable: canAdjust(engine, cfg, now),
+  });
+  const [flags, setFlags] = useState(() => live(performance.now()));
+
+  const run = useMemo(
+    () => (done ? null : { startedAt: engine.startedAt!, cues: variableCues(engine, cfg), span }),
+    [done, engine.startedAt, engine.frame, engine.adjusted, s.target],
+  );
 
   const tick = (ms: number) => {
     const now = engine.startedAt! + ms;
     const r = remaining(engine, cfg, now)!;
     if (left.current) left.current.textContent = (Math.max(0, r) / 1000).toFixed(3);
     if (spent.current) spent.current.textContent = formatStopwatch(elapsed(engine, now));
+    const f = live(now);
+    if (f.collapsed !== flags.collapsed || f.adjustable !== flags.adjustable) setFlags(f);
     if (r < -(props.cue.flashMs + 600)) setDone(true);
   };
 
+  const now = () => performance.now();
+  const effective = s.target! + engine.adjusted;
   return (
     <div class="armed-view" data-testid="armed">
       <div class="row run-bar">
         <span class="pill">ARMED</span>
-        <button type="button" class="btn danger" onClick={() => props.dispatch({ type: 'abort' })}>Abort</button>
+        <button type="button" class="btn danger" onClick={() => dispatch({ type: 'abort' })}>Abort</button>
       </div>
       <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>
       {done ? (
-        <div class="card" role="status">
-          <h3 style={{ marginTop: 0 }}>Target time reached</h3>
-          <p class="mute">The log prompt arrives in Task 19.</p>
-          <button type="button" class="btn primary" onClick={() => props.dispatch({ type: 'reset' })}>Back to the Plan</button>
+        <div class="card" role="status" data-testid="done">
+          <h3 style={{ marginTop: 0 }}>Done. Log this attempt</h3>
+          <p class="mute">Target {formatPlayTime(effective)}. The attempt log arrives in Task 19, which will open a prefilled entry here.</p>
+          <button type="button" class="btn primary" onClick={() => dispatch({ type: 'reset' })}>Back to the Plan</button>
         </div>
       ) : (
-        <CueRunner run={run} settings={props.cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} onTick={tick}>
-          <div class="mute">Time remaining</div>
-          <div class="bignum remain"><span ref={left} data-testid="remaining">{(((remaining(engine, cfg, performance.now()) ?? 0) / 1000)).toFixed(3)}</span> <small>s</small></div>
-          <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, performance.now()))}</span> · target {formatPlayTime(s.target!)}</div>
-        </CueRunner>
+        <>
+          <CueRunner run={run} settings={props.cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} onTick={tick}>
+            <div class="mute">Time remaining</div>
+            <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
+            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target <span data-testid="armed-target">{formatPlayTime(effective)}{engine.adjusted !== 0 ? ` (${engine.adjusted > 0 ? '+' : ''}${engine.adjusted} frames)` : ''}</span></div>
+          </CueRunner>
+          <div class="row adjust" style={{ alignItems: 'center', marginTop: 8 }}>
+            <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: -1, now: now(), k })}>−1 frame</button>
+            <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: 1, now: now(), k })}>+1 frame</button>
+            <button type="button" class="btn" disabled={s.history.length === 0 || !flags.adjustable} onClick={() => dispatch({ type: 'undo', now: now(), k })}>Undo</button>
+            {!flags.adjustable ? <span class="mute small">Locked: the cue span is about to start ({NUDGE_GUARD_MS} ms guard).</span> : null}
+            {s.armError ? <span class="notice" role="alert">Refused: {s.armError}.</span> : null}
+          </div>
+          <NudgePanel state={s} dispatch={dispatch} technique={props.technique} plan={k} collapsed={flags.collapsed} canChange={flags.adjustable} />
+        </>
       )}
     </div>
   );

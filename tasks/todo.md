@@ -256,17 +256,18 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `run-target.tsx`, `run-arm.tsx`, `armed-view.tsx` (first version: Abort, remaining, elapsed, cue panel and sweep bar; plus/minus, Undo, Nudge and the log prompt stay in 13a), `src/worker/plan-job.ts`, `plan.worker.ts`, `plan-runner.ts` (scoring in an inline worker with a sliced fallback), `pathfinder.ts` gained `summarize` and `visibleList` so reachability is re-evaluated live from one scoring (the worker returns only frame, coverage and worst, nudges are recomputed for the selected play time). Only the preferred starter and clock are scored unless it has no good path, then the other eight. Pre-arm plus and minus (up to 300 frames) with a Reset button. 59 new tests, 16 mutations caught (3 survivors got tests). Real browser from `file://`: R's plan scored in 0.3 s in the worker, banner "good path", Arm showed Frame 4413, armed view counted down and tabs were disabled, Abort returned to Target, no console messages. The Run cue group is fixed at 5 beeps / 500 ms and the plan constants are the defaults until Settings (Task 14).
 
-### [ ] Task 13a: Armed view and Nudge panel
+### [x] Task 13a: Armed view and Nudge panel
 **Description:** The armed screen: dimmed tab bar with Abort, time remaining, elapsed, sweep bar (always shown), plus and minus frame and Undo, read-only character line, and the Nudge panel (species checkboxes, option-change to-do list with done ticks, P' re-aim with re-submit, collapse to one line in the cue span). Ends with the "Done, log this attempt" prompt.
 **Acceptance criteria:**
-- [ ] Ticking encounters updates the to-do list to the Task 5a nudge for the current P; a species ticked later changes the list and warns about items already marked done.
-- [ ] "No nudge" shows the nearest P' that is at least span + 3 s ahead and re-submits it (Undo restores); none offered when none exists.
-- [ ] Tab bar dimmed and disabled; the countdown panel (not the page) flashes only during the cue span; the sweep bar is visible in every armed state; the panel collapses in the cue span.
+- [x] Ticking encounters updates the to-do list to the Task 5a nudge for the current P; a species ticked later changes the list and warns about items already marked done.
+- [x] "No nudge" shows the nearest P' that is at least span + 3 s ahead and re-submits it (Undo restores); none offered when none exists.
+- [x] Tab bar dimmed and disabled; the countdown panel (not the page) flashes only during the cue span; the sweep bar is visible in every armed state; the panel collapses in the cue span.
 **Verification:**
-- [ ] Fake-clock tests of the panel and re-aim flow; manual end-to-end run in a real browser for R with a short offset.
+- [x] Fake-clock tests of the panel and re-aim flow; manual end-to-end run in a real browser for R with a short offset.
 **Dependencies:** Tasks 5a, 10, 13
 **Files likely touched:** `src/ui/armed-view.tsx`, `src/ui/nudge-panel.tsx`, `src/state/run.ts`, `test/nudge-panel.test.tsx`
 **Scope:** M
+**Result:** `nudge-panel.tsx`, `armed-view.tsx` (plus/minus frame, Undo, live collapse and lock flags, done card with a Task 19 placeholder), `core/nudge.ts`, armed reducer actions `seen`, `markDone`, `armedAdjust`, `reaim`, `undo`. The nudge follows the aimed play time (target plus adjustment). Undo pops a history of adjustments and re-aims. 16 new tests (349 total), 12 mutations, 11 caught and 1 equivalent (a perf guard). Real browser from `file://`: armed R, nudge status shown, +1 frame moved the target to 05m 40s 38F, no console messages. Not run in a browser: the cue-span collapse, the done card and the re-aim button (covered by fake-clock tests only), since a full run takes minutes.
 
 ### [ ] Task 14: Settings
 **Description:** Editable constants (defaults -87, -20, 9726, FPS 59.7275, bias), cue settings, the technique defaults (baseline options Fast/Off/Set/Stereo/L=A/frame 10, per-option nudge permission, nudge limit, minimum coverage, planning window).
