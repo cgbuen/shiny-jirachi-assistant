@@ -33,16 +33,16 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
         <div class="field">
           <label for={`${id}-nature`}>Nature</label>
           <select id={`${id}-nature`} class="input" value={o.nature} onChange={(e) => props.onChange({ nature: e.currentTarget.value })}>
-            <option value="">Not sure</option>
+            <option value="" disabled>Choose…</option>
             {NATURES.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
       </div>
-      <div class="mute small">Stats as shown in the game (leave 0 until entered)</div>
+      <div class="group-title">Stats <span class="mute">as shown in the game (leave 0 until entered)</span></div>
       <div class="row">
         {STAT_NAMES.map((s, i) => <NumberField key={s} label={s} id={`${id}-stat-${s}`} narrow value={o.stats[i]!} min={0} max={999} onChange={(v) => setAt('stats', i, v)} />)}
       </div>
-      <div class="mute small">EVs (0 unless you trained it)</div>
+      <div class="group-title">EVs <span class="mute">0 unless you trained it</span></div>
       <div class="row">
         {STAT_NAMES.map((s, i) => <NumberField key={s} label={`${s} EV`} id={`${id}-ev-${s}`} narrow value={o.evs[i]!} min={0} max={255} onChange={(v) => setAt('evs', i, v)} />)}
       </div>
@@ -66,7 +66,12 @@ export function Identify(props: {
 
   const entered = useMemo(() => enteredObservations(s), [s.observations]);
   const problem = useMemo(() => {
-    for (const [i, o] of entered.entries()) { const p = validateObservation(o as Observation); if (p) return `Observation ${i + 1}: ${p}`; }
+    for (const [i, o] of entered.entries()) {
+      const p = validateObservation(o as Observation);
+      if (p) return `Observation ${i + 1}: ${p}`;
+      // The nature is on the Pokémon's summary screen, so it is always known and always required.
+      if (o.nature === undefined) return `Observation ${i + 1}: Choose the nature (shown on the summary screen).`;
+    }
     return null;
   }, [entered]);
 
@@ -118,7 +123,7 @@ export function Identify(props: {
             {...(i > 0 ? { onRemove: () => set({ observations: s.observations.filter((_, j) => j !== i) }) } : {})} />
         ))}
         {s.observations.length < MAX_OBSERVATIONS ? (
-          <button type="button" class="btn" onClick={() => set({ observations: [...s.observations, { ...emptyObservation(), level: Math.min(100, s.previewLevel) }] })}>+ add a second observation (same Jirachi, another level)</button>
+          <button type="button" class="btn" onClick={() => set({ observations: [...s.observations, { ...emptyObservation(), level: Math.min(100, s.previewLevel), nature: s.observations[0]?.nature ?? '' }] })}>+ add a second observation (same Jirachi, another level)</button>
         ) : null}
         <Card title="Held berry">
           <Segmented<'any' | Berry> label="Keep only" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
@@ -158,7 +163,7 @@ export function Identify(props: {
                   {' '}<span data-testid="luck">Chance that a miss lands on one of the {listed.length} candidates by luck: <b>{pct(near.luck)}</b> ({listed.length} × {2 * near.window + 1} / 65,536).</span>
                 </p>
               ) : null}
-              {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
+              {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small hint">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
               <div class="row">
                 <NumberField label="Show stats at level" id="id-preview" narrow value={s.previewLevel} min={1} max={100} onChange={(previewLevel) => set({ previewLevel })} />
                 <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} />

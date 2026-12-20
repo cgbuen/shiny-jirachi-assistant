@@ -100,7 +100,17 @@ describe('Identify tab', () => {
     type(obs(1).getByLabelText('HP'), '26');
     expect(screen.getByRole('alert').textContent).toMatch(/Observation 1: Every stat/); // the other five are still 0
     ['Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s) => type(obs(1).getByLabelText(s), '1'));
+    expect(screen.getByRole('alert').textContent).toMatch(/Observation 1: Choose the nature/); // stats are fine, nature is required
+    expect(screen.queryByTestId('none')).toBeNull();
+    fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: 'Hardy' } });
     expect(screen.getByTestId('none').textContent).toMatch(/No seed gives these stats/);
+  });
+
+  it('prefills the second observation with the first one\'s nature', () => {
+    mount();
+    fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: 'Mild' } });
+    fireEvent.click(screen.getByRole('button', { name: /add a second observation/ }));
+    expect((obs(2).getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
   });
 
   describe('near-target check', () => {
