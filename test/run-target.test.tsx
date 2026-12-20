@@ -107,7 +107,8 @@ describe('Target step', () => {
     await waitFor(() => expect(targets().some((tr) => tr.className.includes('grey'))).toBe(true), { timeout: 5000 });
     const grey = targets().find((tr) => tr.className.includes('grey'))!;
     expect(grey.textContent).toContain('too close');
-    expect(grey.textContent).toContain('needs 5.0 s (span 2.0 s + 3.0 s)');
+    expect(grey.getAttribute('title')).toContain('needs 5.0 s (span 2.0 s + 3.0 s)');
+    expect([...document.querySelectorAll('[data-testid=targets] thead th')].map((th) => th.textContent)).not.toContain('Status');
     fireEvent.click(grey);
     expect((run().getByText('Use this target') as HTMLButtonElement).disabled).toBe(true);
     expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0 s needed/);
@@ -167,9 +168,14 @@ describe('no good path', () => {
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     expect(screen.getByTestId('path-banner').textContent).toContain('no good path');
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
-    expect(alts).toHaveLength(8); // every other starter and clock, never name or gender
-    expect(alts.map((tr) => `${cell(tr, 0)}|${cell(tr, 1)}`)).not.toContain('Mudkip|XX:00 (no change)');
-    expect(alts.some((tr) => cell(tr, 4).length > 1 && tr.textContent!.includes('hard to set exactly'))).toBe(true);
+    expect(alts).toHaveLength(9); // every starter and clock, never name or gender
+    const current = alts.filter((tr) => tr.getAttribute('aria-current') === 'true');
+    expect(current).toHaveLength(1); // the current choice is shown, highlighted, with no Use button
+    expect(`${cell(current[0]!, 0)}|${cell(current[0]!, 1)}`).toBe('Mudkip|XX:00 (no change)');
+    expect(current[0]!.classList.contains('sel')).toBe(true);
+    expect(within(current[0] as HTMLElement).queryByRole('button')).toBeNull();
+    expect(current[0]!.querySelector('button')).toBeNull(); // nothing to press on the current row
+    expect(alts.some((tr) => tr.textContent!.includes('hard to set exactly'))).toBe(true);
     const torchic = alts.find((tr) => cell(tr, 0) === 'Torchic' && cell(tr, 1) === 'XX:00 (no change)')!;
     fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
     expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
@@ -179,15 +185,19 @@ describe('no good path', () => {
     expect(run().getByTestId('rival').textContent).toContain('Rival takes Mudkip');
   });
 
-  it('ranks alternatives by coverage, then worst case (never an alternative equal to the preference)', async () => {
+  it('ranks the options by coverage, then worst case, with the current choice among them', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
-    const keys = alts.map((tr) => [Number(cell(tr, 2).split(' / ')[0]), Number(cell(tr, 3)) || 0]);
-    for (let i = 1; i < keys.length; i++) {
-      const [c0 = 0, w0 = 0] = keys[i - 1]!, [c1 = 0, w1 = 0] = keys[i]!;
-      expect(c0 > c1 || (c0 === c1 && (w0 <= w1 || c1 === 0))).toBe(true);
+    const cov = alts.map((tr) => Number(cell(tr, 2).split(' / ')[0]));
+    expect(cov).toEqual([...cov].sort((a, b) => b - a)); // best coverage first
+    const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
+    for (const tr of alts) {
+      const seeds = cell(tr, 4);
+      if (seeds === '-') continue;
+      for (const sd of seeds.split(', ')) expect(shiny).toContain(sd);
     }
+    expect(document.querySelector('[data-testid=alternatives] thead')!.textContent).not.toContain('Worst');
   });
 });
 

@@ -33,14 +33,13 @@ export function NudgePanel(props: {
     const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, props.cues.interval, props.cues.beeps, k);
     return notBefore === null ? null : nearestNudgeTime(character, outcome, t, P, notBefore, t.nudgeLimit, REAIM_RADIUS);
   }, [nudge, character, outcome, t, P, s.armError]);
-  const allDone = items.every((i) => s.doneItems.includes(i.key));
-  const stale = s.doneItems.filter((key) => !items.some((i) => i.key === key));
+  const allDone = rows.every((r) => s.doneItems.includes(r.key));
+  const stale = s.doneItems.filter((key) => !rows.some((r) => r.key === key));
 
   if (props.collapsed) {
     return (
       <p class={`pill nudge-line ${nudge && allDone && stale.length === 0 ? '' : 'warn'}`} data-testid="nudge-line">
-        {nudge === null ? 'Nudge: none for what you met' : items.length === 0 ? 'Nudge: no changes needed'
-          : `Nudge: ${items.map((i) => `${i.option} ${i.from} → ${i.to}`).join(', ')} · ${allDone ? 'set ✓' : 'NOT SET'}`}
+        {nudge === null ? 'Nudge: none for what you met' : `Nudge: ${items.length === 0 ? 'baseline options' : items.map((i) => `${i.option} ${i.from} → ${i.to}`).join(', ')} · ${allDone ? 'all set ✓' : 'NOT SET'}`}
       </p>
     );
   }
@@ -58,14 +57,13 @@ export function NudgePanel(props: {
 
       {nudge ? (
         <>
-          <span class="tag ok" data-testid="nudge-status">nudge exists at {formatPlayTime(P)} · {nudge.count} {nudge.count === 1 ? 'change' : 'changes'}</span>
           <table>
             <thead><tr><th>Game option</th><th class="m">Set to</th><th>Done</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.option}>
                   <td>{r.option}</td><td class="m">{r.value}</td>
-                  <td>{r.changed ? <input type="checkbox" aria-label={`${r.option} set in the game`} checked={s.doneItems.includes(r.key)} onChange={(e) => dispatch({ type: 'markDone', key: r.key, done: e.currentTarget.checked })} /> : null}</td>
+                  <td><input type="checkbox" aria-label={`${r.option} set in the game`} checked={s.doneItems.includes(r.key)} onChange={(e) => dispatch({ type: 'markDone', key: r.key, done: e.currentTarget.checked })} /></td>
                 </tr>
               ))}
             </tbody>

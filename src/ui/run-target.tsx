@@ -78,7 +78,7 @@ export function TargetStep(props: {
   const next = selected === null ? null : nextRepeat(selected);
 
   const alternatives = needAll && STARTERS.every((st) => CLOCKS.every((c) => rows[comboKey(st, c)] !== undefined))
-    ? rankOptions(STARTERS.flatMap((st) => CLOCKS.filter((c) => st !== s.plan.starter || c !== s.plan.clock).map((c) => summarize(st, c, rows[comboKey(st, c)]!, t, nb))))
+    ? rankOptions(STARTERS.flatMap((st) => CLOCKS.map((c) => summarize(st, c, rows[comboKey(st, c)]!, t, nb))))
     : null;
 
   return (
@@ -89,10 +89,10 @@ export function TargetStep(props: {
 
       {pref ? (
         <div class={`card path ${pref.meetsMinimum ? 'good' : 'bad'}`} data-testid="path-banner">
-          <b>Path for {s.plan.starter} · {s.plan.clock}</b>
+          <b>Paths for {s.plan.starter} · {s.plan.clock}</b>
           {pref.meetsMinimum
-            ? <><span class="tag ok">good path</span>
-            <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes, worst case {pref.worst} option {pref.worst === 1 ? 'change' : 'changes'}. Window {t.windowMinutes[0]}–{t.windowMinutes[1]} min.</span></>
+            ? <><span class="tag ok">good paths</span>
+            <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes. Window {t.windowMinutes[0]}–{t.windowMinutes[1]} min.</span></>
             : <><span class="tag warn">no good path</span>
             <span class="mute small">no reachable target reaches the minimum coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]} min. Name and gender are fixed, so only starter and clock are offered:</span></>}
         </div>
@@ -100,39 +100,43 @@ export function TargetStep(props: {
 
       {needAll && alternatives === null && !error ? <p class="mute">Scoring the other starter and clock combinations…</p> : null}
       {alternatives ? (
-        <div class="table-wrap alt-wrap" tabIndex={0} aria-label="Alternatives">
+        <div class="table-wrap alt-wrap" tabIndex={0} aria-label="Starter and clock options">
           <table data-testid="alternatives">
-            <thead><tr><th>Starter</th><th>Clock</th><th class="m">Best coverage</th><th class="m">Worst</th><th class="m">Best target</th><th>Note</th><th /></tr></thead>
+            <thead><tr><th>Starter</th><th>Clock</th><th class="m">Best coverage</th><th class="m">Best play time</th><th class="m">Shiny seeds reached</th><th>Note</th><th /></tr></thead>
             <tbody>
-              {alternatives.map((o) => (
-                <tr key={comboKey(o.starter, o.clock)}>
+              {alternatives.map((o) => {
+                const current = o.starter === s.plan.starter && o.clock === s.plan.clock;
+                return (
+                <tr key={comboKey(o.starter, o.clock)} class={current ? 'sel' : ''} aria-current={current ? 'true' : undefined}>
                   <td>{o.starter}</td><td>{CLOCK_LABEL[o.clock]}</td>
-                  <td class="m">{o.coverage} / 8</td><td class="m">{o.coverage === 0 ? '-' : o.worst}</td>
+                  <td class="m">{o.coverage} / 8</td>
                   <td class="m">{o.best ? formatPlayTime(o.best.frames) : '-'}</td>
+                  <td class="m">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
                   <td>{[o.hardClock ? 'hard to set exactly' : '', o.meetsMinimum ? '' : 'below minimum coverage', o.starter === 'Torchic' ? 'mash A' : ''].filter(Boolean).join(', ')}</td>
-                  <td><button type="button" class="btn link" onClick={() => dispatch({ type: 'plan', patch: { starter: o.starter, clock: o.clock } })}>Use</button></td>
+                  <td>{current ? <span class="btn link spacer" aria-hidden="true">Use</span> : <button type="button" class="btn link" onClick={() => dispatch({ type: 'plan', patch: { starter: o.starter, clock: o.clock } })}>Use</button>}</td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
-          <p class="mute small">Using an alternative updates the Plan (the rival's starter follows). Your preference was {s.plan.starter} · {CLOCK_LABEL[s.plan.clock]}. The list below is for the current choice.</p>
         </div>
       ) : null}
+      {alternatives ? <p class="mute small">The highlighted row is your current choice, and the list below is for it. Using another row updates the Plan (the rival's starter follows).</p> : null}
 
       {prefRows ? (
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th>Status</th></tr></thead>
+              <thead><tr><th>Play time</th><th class="m" title="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time.">Shiny seeds reached</th><th class="m">Coverage</th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
                   return (
                     <tr key={row.frames} class={[reachable ? '' : 'grey', selected === row.frames ? 'sel' : ''].join(' ').trim()}
-                      {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
+                      {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}
+                      title={reachable ? undefined : `Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}>
                       <td class="m">{formatPlayTime(row.frames)}</td><td class="m">{row.seeds.map(hex4).join(', ')}</td><td class="m">{row.coverage} / 8</td>
-                      <td class="m">{secs(r.leadMs)}</td>
-                      <td>{reachable ? <span class="tag ok">reachable</span> : <><span class="tag bad">too close</span> needs {secs(r.neededMs)} (span {secs(span)} + {secs(RUN_MARGIN_MS)})</>}</td>
+                      <td class="m">{secs(r.leadMs)}{reachable ? null : <> <span class="tag bad">too close</span></>}</td>
                     </tr>
                   );
                 })}

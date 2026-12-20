@@ -5,6 +5,7 @@ import { App } from '../src/app';
 import { formatPlayTime, playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
 import { nudgeItems } from '../src/core/nudge';
+import type { OptionVariant } from '../src/core/shiny';
 import { runCharacter, initialRun } from '../src/state/run';
 import type { KeyValueStore } from '../src/state/persist';
 import { chunkedPlanRunner } from '../src/worker/plan-runner';
@@ -44,6 +45,8 @@ async function armed() {
   fireEvent.click(run().getByRole('button', { name: 'Arm' }));
 }
 const tick = (name: string) => fireEvent.click(run().getByLabelText(name));
+const values = () => [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')].map((tr) => tr.children[1]!.textContent);
+const variantValues = (v: OptionVariant) => [v.textSpeed, v.battleScene, v.battleStyle, v.sound, v.buttonMode, v.frameType].map(String);
 const status = () => screen.getByTestId('nudge-status').textContent!;
 
 describe('Nudge panel', () => {
@@ -58,7 +61,7 @@ describe('Nudge panel', () => {
     const key = (z: boolean, w: boolean, g: boolean) => OUTCOMES.findIndex((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g);
     const expectFor = (z: boolean, w: boolean, g: boolean) => {
       const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, TECH, P);
-      if (n) expect(status()).toContain(`${n.count} ${n.count === 1 ? 'change' : 'changes'}`);
+      if (n) { expect(screen.queryByTestId('nudge-status')).toBeNull(); expect(values()).toEqual(variantValues(n.variant)); }
       else expect(status()).toContain('no nudge');
     };
     expectFor(false, false, false);
@@ -92,12 +95,12 @@ describe('Nudge panel', () => {
     expect(screen.getByTestId('stale-warning').textContent).toContain('already marked');
   });
 
-  it('lists every game option with its value, and only the changed ones get a Done box', async () => {
+  it('lists every game option with its value and a Done box', async () => {
     await armed();
     const rows = [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')];
     expect(rows.map((tr) => tr.children[0]!.textContent)).toEqual(['Text speed', 'Battle scene', 'Battle style', 'Sound', 'Button mode', 'Frame type']);
     for (const tr of rows) expect(tr.children[1]!.textContent).not.toBe('');
-    expect(document.querySelectorAll('[data-testid=nudge-panel] table tbody input[type=checkbox]').length).toBeLessThanOrEqual(rows.length);
+    expect(document.querySelectorAll('[data-testid=nudge-panel] table tbody input[type=checkbox]').length).toBe(6);
   });
 
   it('with no nudge, offers the nearest play time and re-submits it, and Undo restores the old one', async () => {
@@ -111,7 +114,7 @@ describe('Nudge panel', () => {
     const before = screen.getByTestId('armed-target').textContent;
     fireEvent.click(run().getByRole('button', { name: /Re-submit for/ }));
     expect(screen.getByTestId('armed-target').textContent).not.toBe(before);
-    expect(status()).toContain('nudge exists');
+    expect(screen.queryByTestId('nudge-status')).toBeNull(); // a nudge exists again: the table is back
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));
     expect(screen.getByTestId('armed-target').textContent).toBe(before);
   });
@@ -121,7 +124,9 @@ describe('Nudge panel', () => {
     const before = screen.getByTestId('armed-target').textContent;
     fireEvent.click(run().getByRole('button', { name: '+1 frame' }));
     expect(screen.getByTestId('armed-target').textContent).toContain('+1 frames');
-    expect(status()).toContain(formatPlayTime(P + 1)); // the nudge follows the play time actually aimed at
+    const n = bestNudgeAt(R, OUTCOMES[7]!, TECH, P + 1); // the nudge follows the play time actually aimed at
+    if (n) expect(values()).toEqual(variantValues(n.variant));
+    else expect(status()).toContain(formatPlayTime(P + 1));
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));
     expect(screen.getByTestId('armed-target').textContent).toBe(before);
     expect((run().getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
