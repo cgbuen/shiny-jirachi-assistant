@@ -34,7 +34,7 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void }) {
   const err = (v: number | null | 'bad', what: string) => (v === 'bad' ? <small class="err">{what}</small> : null);
 
   return (
-    <div>
+    <div class="stack">
       <div class="row">
         <div class="field">
           <label for="lk-tid">TID (read from the game)</label>

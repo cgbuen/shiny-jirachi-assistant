@@ -20,13 +20,13 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
   const ok = lead >= needed;
   const cfg = variableConfig(offset, k.fps, props.cues);
   return (
-    <div>
+    <div class="stack">
       <div class="row arm-numbers">
         <div><div class="mute small">Frame (submitted)</div><output class="bignum" aria-label="Frame">{frame}</output><div class="mute small">frame {s.id.frame} {k.idFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.idFrameAdjustment)}</div></div>
         <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
         <div><div class="mute small">Timer target</div><output class="bignum" aria-label="Timer target">{formatStopwatch(targetMs, true)}</output><div class="mute small" data-testid="from-now">{lead >= 0 ? `${secs(lead)} from now` : `${secs(-lead)} ago`}</div></div>
       </div>
-      <p class="mute small arm-target">Target play time {formatPlayTime(s.target)}.</p>
+      <p class="mute small">Target play time {formatPlayTime(s.target)}.</p>
       <div class="row adjust">
         <span class="mute">Adjust frame</span>
         <button type="button" class="btn" aria-label="Minus one frame" disabled={s.adjust <= -MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: -1 })}>−</button>

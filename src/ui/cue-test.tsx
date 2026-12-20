@@ -78,7 +78,7 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
           : <button type="button" class="btn primary" disabled={!canStart} onClick={startRun}>Start cue test</button>}
       </div>
       <CueRunner run={run} settings={settings} reducedMotion={reduced} onFire={(f) => setObserved((o) => [...o, f])} onEnd={setPeriodMs}>
-        <p class="mute" style={{ margin: 0 }}>Cue panel: this box flashes on each cue ({flashing ? 'orange on the final cue' : 'flashing is off, watch the sweep bar'}).</p>
+        <p class="mute">Cue panel: this box flashes on each cue ({flashing ? 'orange on the final cue' : 'flashing is off, watch the sweep bar'}).</p>
       </CueRunner>
       {observed.length > 0 && (
         <div class="cue-results">

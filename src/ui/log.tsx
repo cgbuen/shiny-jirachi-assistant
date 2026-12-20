@@ -78,7 +78,7 @@ export function Log(props: { log: AttemptLog }) {
       {log.unusable.length > 0 ? (
         <div class="notice" role="alert" data-testid="unusable">
           {log.unusable.length} saved {log.unusable.length === 1 ? 'entry' : 'entries'} could not be read and {log.unusable.length === 1 ? 'is' : 'are'} being kept as they are. Export {log.unusable.length === 1 ? 'it' : 'them'} before doing anything else.
-          <div class="row" style={{ marginTop: 6 }}>
+          <div class="row">
             <button type="button" class="btn" onClick={exportUnusable}>Export unreadable entries</button>
             {confirmDiscard
               ? <><button type="button" class="btn danger" onClick={() => { log.discardUnusable(); setConfirmDiscard(false); }}>Yes, discard them</button><button type="button" class="btn" onClick={() => setConfirmDiscard(false)}>Cancel</button></>
@@ -87,7 +87,7 @@ export function Log(props: { log: AttemptLog }) {
         </div>
       ) : null}
       <Card title="Attempt log">
-        <div class="row" style={{ alignItems: 'center' }}>
+        <div class="row center">
           <button type="button" class="btn" onClick={exportFile} disabled={log.attempts.length === 0}>Export JSON</button>
           <button type="button" class="btn" onClick={copyJson} disabled={log.attempts.length === 0}>Copy JSON</button>
           <button type="button" class="btn" onClick={() => file.current?.click()}>Import JSON</button>

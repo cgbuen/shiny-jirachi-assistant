@@ -114,7 +114,7 @@ export function Practice(props: {
           {stats.sdMs !== null && Math.abs(bias.ms) < stats.sdMs / Math.sqrt(stats.n) ? (
             <p class="mute small">The mean is within the noise of {stats.n} presses (SD / √n = {fmt(stats.sdMs / Math.sqrt(stats.n))} ms). More presses give a steadier suggestion.</p>
           ) : null}
-          <div class="row" style={{ alignItems: 'center' }}>
+          <div class="row center">
             <button type="button" class="btn primary" disabled={running} onClick={() => props.onApplyBias(roundBias(bias.frames))}>Apply bias</button>
             <button type="button" class="btn" disabled={props.plan.biasFrames === 0} onClick={() => props.onApplyBias(0)}>Reset bias to 0</button>
             <span class="mute small">Replaces the bias in Settings. It is added to every Offset.</span>

@@ -88,8 +88,8 @@ export function TargetStep(props: {
     : null;
 
   return (
-    <div>
-      <p class="mute" style={{ marginTop: 0 }}>Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000} s ahead are greyed.</p>
+    <div class="stack">
+      <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000} s ahead are greyed.</p>
       {error ? <p class="notice" role="alert">Planning failed: {error}</p> : null}
       {progress ? <progress max={progress.total} value={progress.done} aria-label="Planning progress" /> : null}
 
@@ -148,7 +148,7 @@ export function TargetStep(props: {
       ) : null}
 
       {selected !== null && nudges ? (
-        <div class="card" style={{ marginTop: 12 }} data-testid="detail">
+        <div class="card" data-testid="detail">
           <h3>Selected {formatPlayTime(selected)}: what you would set for each outcome
             <span class="mute small"> · covers {coverage} of 8, worst {worst}</span></h3>
           <p class="mute small">Baseline: {t.baseline.textSpeed} · {t.baseline.battleScene} · {t.baseline.battleStyle} · {t.baseline.sound} · {t.baseline.buttonMode} · frame {t.baseline.frameType}</p>

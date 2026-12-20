@@ -132,7 +132,7 @@ export function Settings(props: { settings: AppSettings; cue: [CueSettings, (pat
       <Card title="Reset">
         <p class="mute">Restores the timing constants, technique defaults and Run cue group. Flash length, display delay and the flashing choice are kept.</p>
         {confirmReset ? (
-          <div class="row" style={{ alignItems: 'center' }}>
+          <div class="row center">
             <button type="button" class="btn danger" onClick={() => { s.resetAll(); setConfirmReset(false); }}>Yes, reset them</button>
             <button type="button" class="btn" onClick={() => setConfirmReset(false)}>Cancel</button>
           </div>

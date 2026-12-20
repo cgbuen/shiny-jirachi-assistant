@@ -29,7 +29,7 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
   const setAt = (key: 'stats' | 'evs', i: number, v: number) => props.onChange((cur) => ({ [key]: setSix(cur[key], i, v) }));
   return (
     <fieldset class="card obs" aria-label={`Observation ${props.n}`}>
-      <h3 style={{ marginTop: 0 }}>Observation {props.n}{props.onRemove ? <button type="button" class="btn link" onClick={props.onRemove}>remove</button> : null}</h3>
+      <h3>Observation {props.n}{props.onRemove ? <button type="button" class="btn link" onClick={props.onRemove}>remove</button> : null}</h3>
       <div class="row">
         <NumberField label="Level" id={`${id}-level`} narrow value={o.level} min={1} max={100} onChange={(level) => props.onChange({ level })} />
         <div class="field">
@@ -175,7 +175,7 @@ export function Identify(props: {
                   {' '}<span data-testid="luck">Chance that a miss lands on one of the {listed.length} candidates by luck: <b>{pct(near.luck)}</b> ({listed.length} × {2 * near.window + 1} / 65,536).</span>
                 </p>
               ) : null}
-              {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small hint">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
+              {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
               <div class="row">
                 <NumberField label="Show stats at level" id="id-preview" narrow value={s.previewLevel} min={1} max={100} onChange={(previewLevel) => set({ previewLevel })} />
                 <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} />
@@ -204,7 +204,7 @@ export function Identify(props: {
                 </table>
               </div>
               <p class="mute small">Play times are for the Run's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options in Settings{props.hasIds ? `, TID ${props.character.tid} SID ${props.character.sid}` : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
-              <div class="row actions">
+              <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}
                 {note ? <span class="mute small" role="status">{note}</span> : null}

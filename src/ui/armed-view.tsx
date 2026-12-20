@@ -62,9 +62,9 @@ export function ArmedView(props: {
       <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>
       {done ? (
         <div class="card" role="status" data-testid="done">
-          <h3 style={{ marginTop: 0 }}>Done. Log this attempt</h3>
+          <h3>Done. Log this attempt</h3>
           <p class="mute">Target {formatPlayTime(effective)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi.</p>
-          <div class="row" style={{ alignItems: 'center' }}>
+          <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {
                 const a = attemptFromRun(s, props.technique, { plan: k, cue: props.cue, runCues: cues, now: Date.now() });
@@ -81,7 +81,7 @@ export function ArmedView(props: {
             <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
             <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target <span data-testid="armed-target">{formatPlayTime(effective)}{engine.adjusted !== 0 ? ` (${engine.adjusted > 0 ? '+' : ''}${engine.adjusted} frames)` : ''}</span></div>
           </CueRunner>
-          <div class="row adjust" style={{ alignItems: 'center', marginTop: 8 }}>
+          <div class="row adjust">
             <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: -1, now: now(), k, cues })}>−1 frame</button>
             <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: 1, now: now(), k, cues })}>+1 frame</button>
             <button type="button" class="btn" disabled={s.history.length === 0 || !flags.adjustable} onClick={() => dispatch({ type: 'undo', now: now(), k, cues })}>Undo</button>

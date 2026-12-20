@@ -94,9 +94,11 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
           </div>
           <fieldset class="field">
             <legend>Seen Pokémon</legend>
-            <Check label="Zigzagoon" checked={c.seenZigzagoon} onChange={(seenZigzagoon) => set({ seenZigzagoon })} />
-            <Check label="Wurmple" checked={c.seenWurmple} onChange={(seenWurmple) => set({ seenWurmple })} />
-            <Check label="Wingull" checked={c.seenWingull} onChange={(seenWingull) => set({ seenWingull })} />
+            <div class="check-grid">
+              <Check label="Zigzagoon" checked={c.seenZigzagoon} onChange={(seenZigzagoon) => set({ seenZigzagoon })} />
+              <Check label="Wurmple" checked={c.seenWurmple} onChange={(seenWurmple) => set({ seenWurmple })} />
+              <Check label="Wingull" checked={c.seenWingull} onChange={(seenWingull) => set({ seenWingull })} />
+            </div>
             <p class="mute small">Always seen, not editable: {SEEN_NOTE[c.starter]} (from the starter) and Poochyena.</p>
           </fieldset>
         </Card>

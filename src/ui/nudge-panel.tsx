@@ -54,11 +54,11 @@ export function NudgePanel(props: {
         <Check label="Wurmple" checked={s.seen.wurmple} onChange={(v) => dispatch({ type: 'seen', patch: { wurmple: v } })} />
         <Check label="Wingull" checked={s.seen.wingull} onChange={(v) => dispatch({ type: 'seen', patch: { wingull: v } })} />
       </div>
-      <p class="mute small seen-note">Poochyena and the rival's starter are always seen, so they are not listed.</p>
+      <p class="mute small">Poochyena and the rival's starter are always seen, so they are not listed.</p>
 
       {nudge ? (
         <>
-          <span class="tag ok status-tag" data-testid="nudge-status">nudge exists at {formatPlayTime(P)} · {nudge.count} {nudge.count === 1 ? 'change' : 'changes'}</span>
+          <span class="tag ok" data-testid="nudge-status">nudge exists at {formatPlayTime(P)} · {nudge.count} {nudge.count === 1 ? 'change' : 'changes'}</span>
           {items.length === 0 ? <p>No option changes needed: the baseline already lands on a shiny seed.</p> : (
             <table>
               <thead><tr><th>Set in the game's options</th><th class="m">From</th><th class="m">To</th><th>Done</th></tr></thead>
@@ -72,11 +72,11 @@ export function NudgePanel(props: {
               </tbody>
             </table>
           )}
-          <p class="mute small" style={{ marginBottom: 0 }}>Everything else stays at the baseline: {t.baseline.textSpeed} · scene {t.baseline.battleScene} · {t.baseline.battleStyle} · {t.baseline.sound} · {t.baseline.buttonMode}. If you meet another species later, this list changes.</p>
+          <p class="mute small">Everything else stays at the baseline: {t.baseline.textSpeed} · scene {t.baseline.battleScene} · {t.baseline.battleStyle} · {t.baseline.sound} · {t.baseline.buttonMode}. If you meet another species later, this list changes.</p>
         </>
       ) : (
         <>
-          <span class="tag warn status-tag" data-testid="nudge-status">no nudge at {formatPlayTime(P)} for these encounters</span>
+          <span class="tag warn" data-testid="nudge-status">no nudge at {formatPlayTime(P)} for these encounters</span>
           {near ? (
             <>
               <table>
@@ -91,7 +91,7 @@ export function NudgePanel(props: {
                   </tr>
                 </tbody>
               </table>
-              <div class="row" style={{ marginTop: 10, alignItems: 'center' }}>
+              <div class="row center">
                 <button type="button" class="btn primary" disabled={!props.canChange} onClick={() => dispatch({ type: 'reaim', frames: near.frames, now: performance.now(), k, cues: props.cues })}>
                   Re-submit for {formatPlayTime(near.frames)}
                 </button>

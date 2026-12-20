@@ -68,7 +68,7 @@ export function Run(props: {
       </Step>
 
       <Step n={2} title="Start" mode={mode('start')} summary={running ? <>running <span class="mono" data-testid="stopwatch">{formatStopwatch(elapsed)}</span></> : 'ready'}>
-        <p class="mute" style={{ marginTop: 0 }}>Press Start at the moment you power on the console. The stopwatch runs until the end. Nothing starts by itself.</p>
+        <p class="mute">Press Start at the moment you power on the console. The stopwatch runs until the end. Nothing starts by itself.</p>
         <button type="button" class="btn primary big" disabled={!planReady(p)} onClick={() => dispatch({ type: 'start', now: performance.now() })}>Start</button>
         <span class="stopwatch mono mute"> 0:00.0</span>
         <p class="mute small">Practice the press first: Timers, then Practice. Cue latency and bias: Settings.</p>
@@ -77,7 +77,7 @@ export function Run(props: {
       <Step n={3} title="TID" mode={mode('tid')}
         summary={s.id ? `TID ${s.id.tid} · SID ${s.id.sid} · frame ${s.id.frame}` : 'enter the TID'}
         edit={(s.step === 'target' || s.step === 'arm') && !s.armed ? { label: 'change', onClick: () => dispatch({ type: 'changeId' }) } : undefined}>
-        <p class="mute" style={{ marginTop: 0 }}>Stopwatch <span class="mono" data-testid="stopwatch-tid">{formatStopwatch(elapsed)}</span>. Picking a frame sets the frame and SID, and locks name and gender in the Plan.</p>
+        <p class="mute">Stopwatch <span class="mono" data-testid="stopwatch-tid">{formatStopwatch(elapsed)}</span>. Picking a frame sets the frame and SID, and locks name and gender in the Plan.</p>
         <LookupPanel onPick={(row) => dispatch({ type: 'pickId', row })} />
       </Step>
 
