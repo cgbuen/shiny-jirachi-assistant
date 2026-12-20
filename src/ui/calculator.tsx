@@ -26,7 +26,16 @@ const SEEN_NOTE: Record<Starter, string> = {
   Treecko: 'Treecko and Torchic', Torchic: 'Torchic and Mudkip', Mudkip: 'Treecko and Mudkip',
 };
 
-export function Calculator(props: { store?: KeyValueStore | undefined; runner?: Runner }) {
+/** What the Run tab offers the Calculator. */
+export interface RunLink {
+  character: Character;
+  idFrame: number | null;
+  /** Why "Use in Run" is unavailable, or null. */
+  useBlocked: string | null;
+  onUse: (c: Character) => void;
+}
+
+export function Calculator(props: { store?: KeyValueStore | undefined; runner?: Runner; run?: RunLink }) {
   const store = props.store ?? browserStore();
   const [initial] = useState(() => {
     const loaded = readAll(store);
@@ -52,6 +61,23 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
     <div class="two">
       <div>
         {initial.problem ? <p class="notice" role="alert">{initial.problem} Defaults are shown.</p> : null}
+        {props.run ? (
+          <div class="notice working-copy">
+            <span><b>Working copy</b> (separate from the character on the Run tab)</span>
+            <span class="sp" />
+            <button type="button" class="btn" onClick={() => {
+              const r = props.run!;
+              // The TID and SID are only the Run's once a frame has been picked.
+              const { tid, sid, ...rest } = r.character;
+              setState((s) => ({
+                ...s, character: { ...s.character, ...rest, ...(r.idFrame === null ? {} : { tid, sid }) }, idFrame: r.idFrame ?? s.idFrame,
+              }));
+            }}>Load from Run</button>
+            <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter and clock to the Run plan'}
+              onClick={() => props.run!.onUse(c)}>Use in Run</button>
+            {props.run.useBlocked ? <small class="mute">{props.run.useBlocked}</small> : null}
+          </div>
+        ) : null}
         <Card title="Name" aside="7 characters max">
           <NameKeypad name={c.name} onChange={(name) => set({ name })} />
         </Card>

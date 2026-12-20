@@ -229,7 +229,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `src/ui/timers.tsx` (sub-view: Manual timer, Practice placeholder), `timers-fixed.tsx`, `use-cue-settings.ts` (cue settings shared by the timer and the Cue test card, whose fields are now labelled Test interval and Test beeps), `src/state/timer.ts`. Countdown in the cue panel, fields locked while running, ends 600 ms plus flash length after the last offset, warns if the tab was hidden during a run, confirmation re-asked after any field change. 17 new tests, 9 mutations caught (one survivor fixed with a test). Real browser: 1999 gives the T8 error text and disables Start, a 5 s run flashed cue then final and counted down from 5.000, no console messages.
 
-### [ ] Task 12: Run screen, part 1: Plan, Start, TID
+### [x] Task 12: Run screen, part 1: Plan, Start, TID
 **Description:** The stepper shell and its first three steps. Plan (name keypad, gender, starter, clock only, with the lock rules), Start (stopwatch), and TID (Gen III lookup panel that sets `idFrame` and the SID and locks name and gender). A finished step collapses to a summary; later steps stay locked; the Plan row stays visible.
 **Acceptance criteria:**
 - [ ] Plan holds only name, gender, starter and clock; the rival's starter is shown as derived; the clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00 in that order.
@@ -240,6 +240,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Dependencies:** Tasks 3a, 4 (name keypad component), 7, 10
 **Files likely touched:** `src/ui/run.tsx`, `src/ui/plan-step.tsx`, `src/ui/lookup-panel.tsx`, `src/state/run.ts`, `test/run-steps.test.tsx`
 **Scope:** M
+**Result:** `src/state/run.ts` (pure reducer with the lock rules), `use-run.ts`, `run.tsx`, `plan-step.tsx`, `lookup-panel.tsx`, `stopwatch.ts`. Run is now the first tab. Only the plan is saved: a reload starts a fresh attempt (the stopwatch cannot survive it). Also added the Calculator's "Load from Run" and "Use in Run" buttons (Use in Run is disabled once the TID exists, with the reason). 36 new tests, 13 mutations caught (2 equivalent: the step already implies them). One survivor exposed a real gap, now fixed: Start was enabled if the name was cleared while the Plan was reopened. Real browser from `file://`: TID 17070 lists 224 frames in 58 ms, with SID 2128 it lists frame 4500 only, the stopwatch shows nothing until Start is clicked, no console messages. Target and Arm are placeholders until Task 13.
 
 ### [ ] Task 13: Run screen, part 2: Target step and Arm
 **Description:** The Target step (coverage-ranked list, per-outcome detail, "too close" greying, next target, the no-good-path banner with alternatives that update the Plan) and the Arm step (Frame/Offset, plus and minus frame, Undo, Arm).

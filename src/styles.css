@@ -105,3 +105,24 @@ details { margin-top: 8px; }
 .sweep-tick.final { width: 4px; margin-left: -2px; background: var(--warn); }
 .err { display: block; color: var(--warn); font-size: 12px; max-width: 360px; margin-top: 3px; }
 .cue-panel .bignum { font-size: 56px; }
+
+/* Run stepper */
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.run-bar { justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.step { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.step.locked { opacity: .55; }
+.step.active { border-color: var(--accent); }
+.step-head { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.step-head h3 { margin: 0; font-size: 15px; }
+.step-head .n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); display: inline-grid; place-items: center; font: 600 13px var(--mono); }
+.step.active .n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.step.done .n { color: var(--ok); border-color: var(--ok); }
+.step-head .sum { color: var(--mute); flex: 1; font-size: 13px; }
+.step-body { padding: 4px 14px 14px; }
+.btn.link { margin: 0; padding: 3px 10px; font-size: 13px; }
+.btn.big { font-size: 18px; padding: 12px 34px; margin-right: 10px; }
+.lockline { margin: 4px 0 10px; }
+.field .lbl { font-size: 12px; color: var(--mute); }
+.working-copy { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.working-copy .btn { margin: 0; }
+.working-copy .sp { flex: 1; }
