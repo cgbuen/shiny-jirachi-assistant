@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Calculator } from './ui/calculator';
+import { workerRunner } from './worker/worker-runner';
+import type { Runner } from './worker/protocol';
 
 const TABS = [
   { id: 'run', label: 'Run', todo: 'The guided run screen arrives in Tasks 12 to 13a.' },
@@ -11,7 +13,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-export function App() {
+export function App(props: { runner?: Runner } = {}) {
   // Starts on the Calculator until the Run tab exists (Task 12).
   const [tab, setTab] = useState<TabId>('calculator');
   return (
@@ -30,7 +32,7 @@ export function App() {
       </div>
       {TABS.map((t) => (
         <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== tab} class="body">
-          {t.id === 'calculator' ? <Calculator /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
+          {t.id === 'calculator' ? <Calculator runner={props.runner ?? workerRunner} /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
         </div>
       ))}
     </div>

@@ -129,17 +129,19 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `src/core/planner.ts` (outcomes, technique defaults, `bestNudges`/`bestNudgeAt`, `nearestNudgeTime`, `scoreWindow`, `rankTargets`, `planTargets`); shared inner loop `scanVariant` now in `shiny.ts`. 28 planner tests; golden `test/golden/planner.json` (native best nudge per play time for 14 random characters, byte-identical on re-run). Only variants within the nudge limit are scored, so a play time with no nudge inside the limit is simply not covered. A tie between equally near play times picks the earlier. Wingull is +32 after the fold only when the 32-bit sum does not wrap (tested that way). Timing: `planTargets` for R over 5 to 15 min takes about 0.28 s in Node (975 targets at coverage 4 or more); browser timing is still to be measured. Mutations (outcome order, outcome flags, change count, limit compare, both rank keys, best-nudge compare, may-change filter) each fail tests.
 
-### [ ] Task 6: Calculator: plain target finder and shiny-seed table
-**Description:** The second half of the Calculator screen, over the Task 5 core and the strategy chosen in Task 1: min/max minutes, tune toggle, progress and Cancel, first 500 plus total, "Use this target" (copies play time and options into the working copy), the Frame/Offset box (idFrame field, Copy buttons, timing-constants disclosure), and the table of the nine shiny seeds (nature, IVs, berry marked unverified).
+### [x] Task 6: Calculator: plain target finder and shiny-seed table
+**Description:** The second half of the Calculator screen, over the Task 5 core and the strategy chosen in Task 1: min/max minutes, tune toggle, progress and Cancel, first 500 plus total, "Use this target" (copies play time and options into the working copy), and the table of the nine shiny seeds (nature, IVs, berry marked unverified).
 **Acceptance criteria:**
-- [ ] Reference counts from Task 5 shown in the UI; status line as in the native app ("N matches, showing the first 500...").
-- [ ] Full-range tuned search under 3 s and the page stays responsive (no main-thread stall over 100 ms measured during the search).
-- [ ] The seed table equals the nine seeds with nature and IVs from `Jirachi_Spreads.txt` (test reads it read-only).
+- [x] Reference counts from Task 5 shown in the UI; status line as in the native app ("N matches, showing the first 500...").
+- [x] Full-range tuned search under 3 s and the page stays responsive (no main-thread stall over 100 ms measured during the search).
+- [x] The seed table equals the nine seeds with nature and IVs from `Jirachi_Spreads.txt` (test reads it read-only).
 **Verification:**
-- [ ] Tests for the state; measured stall and time in a real browser; manual check of R.
+- [x] Tests for the state; measured stall and time in a real browser; manual check of R.
 **Dependencies:** Tasks 4, 5, 1
 **Files likely touched:** `src/ui/target-finder.tsx`, `src/ui/seed-table.tsx`, `src/worker/targets.worker.ts` or `src/core/chunked-search.ts`, `src/state/targets.ts`, `test/target-finder.test.tsx`
 **Scope:** M
+**Deferred:** the Frame/Offset box (idFrame field, Copy buttons, timing-constants disclosure) moves to Task 8, since it needs the flowplan core and the plan constants; it will be added to the Calculator there.
+**Result:** 120 tests pass; typecheck, lint, build clean. Search runs in an inline worker (`src/worker/`, `?worker&inline`), with the same generator on the main thread in 8 ms slices as fallback (also used by tests). In `dist/index.html` from `file://` (Chrome): R 0 to 15 min untuned gives 16 matches (first 00m 02s 35F, last 15m 02s 20F); R tuned 0 to 59 min gives 11,232 matches in 0.31 s with the first 500 listed, progress bar shown, longest animation-frame gap 17 ms (one frame), no long tasks, one blob request for the worker, no console messages. The seed table (nature, IVs, berry marked unverified) is computed by `src/core/jirachi.ts` and checked against all 65,536 lines of `Jirachi_Spreads.txt` (read-only) plus the nine rows in SPEC. The big checksum now shows a "shiny seed" tag. Finder inputs (from, to, tune) persist; results do not. Defaults are 0 to 15 min with tuning off (the reference counts).
 
 ### [ ] Task 7: Core: Gen III dead-battery lookup
 **Description:** PokeRng from seed 0x5A0, frame to TID/SID, search by TID and/or SID over a range.
@@ -165,7 +167,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** S
 
 ### [ ] Task 8: Core: Frame/Offset plan and Fixed timer validation
-**Description:** Frame/Offset numbers (with bias) and validation of the manual Fixed timer fields (no native timer-file support).
+**Description:** Frame/Offset numbers (with bias), the Calculator's Frame/Offset box (moved here from Task 6: idFrame field, Copy buttons, timing-constants disclosure) and validation of the manual Fixed timer fields (no native timer-file support).
 **Acceptance criteria:**
 - [ ] `idFrame` 4500 and R at 28,947 frames gives Frame 4413, Offset 494,042; 9m02s26f offset differs by 60,256 or 60,257 ms.
 - [ ] Validation gives a specific error per field for a table of inputs (limits, `interval*(beeps-1)`, malformed numbers, sorting of offsets).

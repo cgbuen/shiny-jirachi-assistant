@@ -12,12 +12,21 @@ export interface CalculatorState {
   frames: number;
   /** Results table: rows on each side of the entered play time. */
   range: number;
+  /** Target finder inputs (the results themselves are not saved). */
+  finder: FinderInputs;
+}
+
+export interface FinderInputs {
+  fromMinutes: number;
+  toMinutes: number;
+  tune: boolean;
 }
 
 export const MAX_RANGE = 9999;
 
 export const DEFAULT_CALCULATOR: CalculatorState = {
   character: DEFAULT_CHARACTER, minutes: 0, seconds: 0, frames: 0, range: 60,
+  finder: { fromMinutes: 0, toMinutes: 15, tune: false },
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -32,6 +41,7 @@ export function parseCalculator(raw: unknown): CalculatorState {
   const d = DEFAULT_CALCULATOR;
   if (!isRecord(raw)) return d;
   const c = isRecord(raw.character) ? raw.character : {};
+  const f = isRecord(raw.finder) ? raw.finder : {};
   const dc = d.character;
   const character: Character = {
     name: typeof c.name === 'string' ? Array.from(c.name).slice(0, MAX_NAME_LENGTH).join('') : dc.name,
@@ -56,5 +66,10 @@ export function parseCalculator(raw: unknown): CalculatorState {
     seconds: int(raw.seconds, 0, 59, d.seconds),
     frames: int(raw.frames, 0, 59, d.frames),
     range: int(raw.range, 0, MAX_RANGE, d.range),
+    finder: {
+      fromMinutes: int(f.fromMinutes, 0, 59, d.finder.fromMinutes),
+      toMinutes: int(f.toMinutes, 0, 59, d.finder.toMinutes),
+      tune: bool(f.tune, d.finder.tune),
+    },
   };
 }

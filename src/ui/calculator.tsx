@@ -8,6 +8,11 @@ import { browserStore, readAll, writeSection, type KeyValueStore } from '../stat
 import { Card, Check, NumberField, Segmented, Stepper } from './controls';
 import { NameKeypad } from './name-keypad';
 import { ResultsTable } from './results-table';
+import { SeedTable } from './seed-table';
+import { TargetFinder } from './target-finder';
+import { applyVariant, isShinySeed, type ShinyTarget } from '../core/shiny';
+import { chunkedRunner } from '../worker/chunked-runner';
+import type { Runner } from '../worker/protocol';
 
 const SECTION = 'calculator';
 const opts = <T extends string>(...pairs: [T, string?][]) => pairs.map(([value, label]) => ({ value, label: label ?? value }));
@@ -20,7 +25,7 @@ const SEEN_NOTE: Record<Starter, string> = {
   Treecko: 'Treecko and Torchic', Torchic: 'Torchic and Mudkip', Mudkip: 'Treecko and Mudkip',
 };
 
-export function Calculator(props: { store?: KeyValueStore | undefined }) {
+export function Calculator(props: { store?: KeyValueStore | undefined; runner?: Runner }) {
   const store = props.store ?? browserStore();
   const [initial] = useState(() => {
     const loaded = readAll(store);
@@ -33,9 +38,16 @@ export function Calculator(props: { store?: KeyValueStore | undefined }) {
   useEffect(() => { writeSection(store, SECTION, state); }, [state, store]);
 
   const frames = playTimeFrames(state.minutes, state.seconds, state.frames);
-  const checksum = useMemo(() => hex4(checksumAt(c, frames)), [c, frames]);
+  const seed = useMemo(() => checksumAt(c, frames), [c, frames]);
+  const checksum = hex4(seed);
+  const useTarget = (t: ShinyTarget) =>
+    setState((s) => ({
+      ...s, character: applyVariant(s.character, t.variant),
+      minutes: Math.floor(t.frames / 3600), seconds: Math.floor(t.frames / 60) % 60, frames: t.frames % 60,
+    }));
 
   return (
+    <>
     <div class="two">
       <div>
         {initial.problem ? <p class="notice" role="alert">{initial.problem} Defaults are shown.</p> : null}
@@ -88,6 +100,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined }) {
           <div class="checksum" aria-label={`Checksum ${checksum} at ${shortTime(frames)}`}>
             <small>at {shortTime(frames)}</small>
             <output>{checksum}</output>
+            {isShinySeed(seed) ? <span class="tag ok">shiny seed</span> : null}
           </div>
         </Card>
         <Card title="Results around this play time" aside={undefined}>
@@ -96,5 +109,9 @@ export function Calculator(props: { store?: KeyValueStore | undefined }) {
         </Card>
       </div>
     </div>
+    <TargetFinder character={c} inputs={state.finder} onInputs={(finder) => setState((s) => ({ ...s, finder }))}
+      runner={props.runner ?? chunkedRunner} onUse={useTarget} />
+    <SeedTable />
+    </>
   );
 }

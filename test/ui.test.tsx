@@ -91,7 +91,8 @@ describe('calculator', () => {
 
   it('draws 2*range+1 rows with the shift-0 row highlighted', () => {
     const { container } = render(<Calculator store={seeded(8, 2, 27, 30)} />);
-    expect(container.querySelectorAll('tbody tr')).toHaveLength(61);
+    const results = container.querySelector('[aria-label="Checksum results"]')!;
+    expect(results.querySelectorAll('tbody tr')).toHaveLength(61);
     const center = container.querySelectorAll('tr.center');
     expect(center).toHaveLength(1);
     expect(center[0]!.textContent).toContain('F500');
@@ -119,7 +120,7 @@ describe('calculator', () => {
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const { container } = render(<Calculator store={seeded(8, 2, 27, 5)} />);
-    const rows = container.querySelectorAll('tbody tr');
+    const rows = container.querySelector('[aria-label="Checksum results"]')!.querySelectorAll('tbody tr');
     fireEvent.click(rows[4]!);
     fireEvent.click(rows[6]!, { shiftKey: true });
     expect(container.querySelectorAll('tr.sel')).toHaveLength(3);

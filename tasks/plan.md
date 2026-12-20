@@ -71,7 +71,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 ### Phase 2: Targets and numbers
 - [x] T5 Core: shiny seeds and target search
 - [x] T5a Core: outcome coverage and nudge
-- [ ] T6 Calculator target finder
+- [x] T6 Calculator target finder
 - [ ] T7 Core: Gen III lookup
 - [ ] T7a Core: path finder (starter and clock)
 - [ ] T8 Core: Frame/Offset plan and Fixed timer validation
