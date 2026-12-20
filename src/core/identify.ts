@@ -1,6 +1,7 @@
 import type { Character } from './checksum';
 import { spreadOf, type Berry, type Spread } from './jirachi';
 import { NATURES, STATS, natureEffect, natureIndex } from './natures';
+import type { Progress } from './planner';
 import { allVariants, changesBetween, variantBase, variantOf } from './shiny';
 
 // The Jirachi identifier (SPEC 5.10): which seeds could have produced an observed Jirachi. Stat formulas are
@@ -107,12 +108,14 @@ export interface PlayTime {
  * Play times whose checksum equals one of `seeds`, for this character (its options as set, or every option
  * combination with `tune`). Sorted by seed, then number of option changes, then time. `limitPerSeed` caps each list.
  */
-export function playTimesFor(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20): PlayTime[] {
+export function* playTimesSteps(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20): Generator<Progress, PlayTime[]> {
   const wanted = new Uint8Array(65536);
   for (const s of seeds) wanted[s & 0xffff] = 1;
   const current = variantOf(c);
   const found: (PlayTime & { n: number })[] = [];
-  for (const v of tune ? allVariants() : [current]) {
+  const variants = tune ? allVariants() : [current];
+  for (const [n, v] of variants.entries()) {
+    yield { done: n, total: variants.length };
     const base = variantBase(c, v);
     let changes: string[] | null = null;
     for (let m = 0; m < 60; m++) { // 60 minutes of 60 seconds of 60 frames is exactly MAX_FRAMES + 1
@@ -134,4 +137,12 @@ export function playTimesFor(c: Character, seeds: readonly number[], tune: boole
   const kept = new Map<number, number>();
   return found.filter((p) => { const k = (kept.get(p.seed) ?? 0) + 1; kept.set(p.seed, k); return k <= limitPerSeed; })
     .map(({ seed, frames, changes }) => ({ seed, frames, changes }));
+}
+
+/** The same list, computed in one go. */
+export function playTimesFor(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20): PlayTime[] {
+  const g = playTimesSteps(c, seeds, tune, limitPerSeed);
+  let step = g.next();
+  while (!step.done) step = g.next();
+  return step.value;
 }

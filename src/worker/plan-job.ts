@@ -1,4 +1,5 @@
 import type { Character, Clock, Starter } from '../core/checksum';
+import type { Running } from './job-runner';
 import { scoreWindow, type Progress, type TargetRow, type Technique } from '../core/planner';
 
 /** Score starter and clock combinations over a play-time window (Run screen, Target step). */
@@ -18,7 +19,7 @@ export type PlanFromWorker =
   | { kind: 'done'; result: ComboRows[] };
 
 /** Starts scoring. `done` resolves to null when cancelled and rejects on failure. */
-export interface RunningPlan { done: Promise<ComboRows[] | null>; cancel(): void }
+export type RunningPlan = Running<ComboRows[]>;
 export type PlanRunner = (job: PlanJob, onProgress: (p: Progress) => void) => RunningPlan;
 
 /**

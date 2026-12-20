@@ -178,6 +178,25 @@ describe('Identify tab', () => {
       });
       expect(expected.length).toBeGreaterThan(0);
     });
+    const f500Cell = () => rows().find((x) => x.children[0]!.textContent === 'F500')!.children[6]!.textContent;
+    it('says so when the play time search fails', async () => {
+      mount({ timesRunner: () => ({ done: Promise.reject(new Error('worker exploded')), cancel: () => {} }) });
+      own();
+      await waitFor(() => expect(f500Cell()).toBe('failed'));
+      expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.querySelector('[title]')!.getAttribute('title')).toBe('worker exploded');
+    });
+    it('shows progress while the option-change scan runs, and cancels a scan that is no longer wanted', async () => {
+      let report: (p: { done: number; total: number }) => void = () => {};
+      let cancels = 0;
+      mount({ timesRunner: (_job, onProgress) => { report = onProgress; return { done: new Promise(() => {}), cancel: () => { cancels++; } }; } });
+      own();
+      fireEvent.click(screen.getByLabelText(/Play times with option changes/));
+      report({ done: 360, total: 1440 });
+      await waitFor(() => expect(f500Cell()).toBe('25%'));
+      const before = cancels;
+      fireEvent.click(screen.getByLabelText(/Play times with option changes/)); // a new scan replaces the old one
+      expect(cancels).toBeGreaterThan(before);
+    });
     it('needs the TID, and says so', () => {
       mount({ hasIds: false });
       own();

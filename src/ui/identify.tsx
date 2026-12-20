@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import {
-  findCandidates, nearTarget, playTimesFor, statsAt, validateObservation, NO_EVS, type Observation, type PlayTime,
+  findCandidates, nearTarget, statsAt, validateObservation, NO_EVS, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES, natureIndex } from '../core/natures';
 import {
   MAX_OBSERVATIONS, emptyObservation, enteredObservations, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
+import { workerTimesRunner } from '../worker/times-runner';
+import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
 import type { Identification } from '../core/attemptlog';
 import { copyText } from './clipboard';
@@ -53,6 +55,8 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
 /** The Identify tab: which seeds could have produced this Jirachi, and does the aimed seed fit. */
 export function Identify(props: {
   store?: KeyValueStore | undefined; character: Character; hasIds: boolean; lastAim: LastAim | null;
+  /** Computes the play times. Tests pass the sliced runner. */
+  timesRunner?: TimesRunner;
   /** Adds the result to the attempt log. `aim` is the Run's last aim when that is what was used. */
   onAddLog?: (found: Identification, aim: LastAim | null) => { attached: boolean };
 }) {
@@ -87,12 +91,20 @@ export function Identify(props: {
 
   // Play times need the Run's TID and SID. The options stay as set; "every option" can take a few seconds.
   const [times, setTimes] = useState<PlayTime[] | null>(null);
+  const [timesError, setTimesError] = useState<string | null>(null);
+  const [timesProgress, setTimesProgress] = useState(0);
   const charKey = JSON.stringify(props.character); // a new but equal character must not restart the scan
   useEffect(() => {
     setTimes(null);
+    setTimesError(null);
+    setTimesProgress(0);
     if (!props.hasIds || listed.length === 0) return;
-    const id = setTimeout(() => setTimes(playTimesFor(props.character, listed.map((c) => c.seed), s.tune, 50)), 0);
-    return () => clearTimeout(id);
+    const run = (props.timesRunner ?? workerTimesRunner)(
+      { character: props.character, seeds: listed.map((c) => c.seed), tune: s.tune, limitPerSeed: 50 },
+      (p) => setTimesProgress(p.total === 0 ? 0 : p.done / p.total),
+    );
+    run.done.then((r) => { if (r) setTimes(r); }, (e: unknown) => setTimesError(e instanceof Error ? e.message : 'The play time search failed.'));
+    return () => run.cancel();
   }, [listed, charKey, props.hasIds, s.tune]);
   const timesBySeed = useMemo(() => {
     const m = new Map<number, PlayTime[]>();
@@ -181,7 +193,7 @@ export function Identify(props: {
                           <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
                           <td class="m">{c.ivs.join('/')}</td><td class="m">{preview(c)}</td>
                           <td class="m">
-                            {!props.hasIds ? <span class="mute">needs the TID</span> : times === null ? <span class="mute">...</span>
+                            {!props.hasIds ? <span class="mute">needs the TID</span> : timesError !== null ? <span class="mute" title={timesError}>failed</span> : times === null ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
                               : ts.length === 0 ? <span class="mute">none</span>
                                 : <>{ts.slice(0, SHOWN_TIMES).map((t) => formatPlayTime(t.frames) + (t.changes.length ? ` (${t.changes.length} changes)` : '')).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
                           </td>
