@@ -25,8 +25,6 @@ export interface IdentifyState {
   /** Aimed seed typed by the user as hex, or '' to use the last armed target. */
   aim: string;
   window: number;
-  /** The level whose stat line is shown next to each candidate, to plan the next observation. */
-  previewLevel: number;
   /** Also search every option combination for play times (slow). */
   tune: boolean;
 }
@@ -34,7 +32,7 @@ export interface IdentifyState {
 export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
-  observations: [emptyObservation()], berry: 'any', aim: '', window: DEFAULT_WINDOW, previewLevel: 10, tune: false,
+  observations: [emptyObservation()], berry: 'any', aim: '', window: DEFAULT_WINDOW, tune: false,
 };
 
 export const MAX_OBSERVATIONS = 2;
@@ -69,7 +67,6 @@ export function parseIdentify(raw: unknown): IdentifyState {
     berry: r.berry === 'Salac' || r.berry === 'Ganlon' ? r.berry : 'any',
     aim: typeof r.aim === 'string' && /^[0-9a-fA-F]{0,4}$/.test(r.aim.trim()) ? r.aim.trim().toUpperCase() : d.aim,
     window: num(r.window, 0, 1000, d.window),
-    previewLevel: num(r.previewLevel, 1, 100, d.previewLevel),
     tune: r.tune === true,
   };
 }

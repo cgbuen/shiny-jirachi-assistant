@@ -52,6 +52,7 @@ h3 { font-size: 15px; }
 .body[hidden] { display: none; }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
+.two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); }
 @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
 .card { border: 1px solid var(--line); border-radius: 9px; padding: 14px; background: var(--panel); min-inline-size: 0; }
 .card.path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
@@ -196,6 +197,8 @@ details[open] > summary + * { margin-top: var(--s2); }
 .seen-row { gap: var(--s1) var(--s3); }
 .sub { font-size: 13px; color: var(--mute); font-weight: 600; }
 .group-title { font-size: 13px; font-weight: 600; }
+.evs > summary { cursor: pointer; }
+.evs > summary + * { margin-top: var(--s2); }
 .group-title .mute { font-weight: 400; font-size: 12px; margin-left: 6px; }
 .obs { min-inline-size: 0; }
 .obs .field > label { font-weight: 600; color: var(--ink); }

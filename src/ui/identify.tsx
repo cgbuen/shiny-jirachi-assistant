@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import {
-  findCandidates, nearTarget, statsAt, validateObservation, NO_EVS, type Observation, type PlayTime,
+  findCandidates, nearTarget, validateObservation, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry } from '../core/jirachi';
-import { NATURES, natureIndex } from '../core/natures';
+import { NATURES } from '../core/natures';
 import {
   MAX_OBSERVATIONS, emptyObservation, enteredObservations, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
@@ -20,10 +20,12 @@ const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const SHOWN_TIMES = 3;
+/** A second observation starts at a level different from the first, so it separates the seeds. */
+const SECOND_LEVEL = 10;
 
 type ObsPatch = Partial<ObsForm> | ((o: ObsForm) => Partial<ObsForm>);
 
-function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: ObsPatch) => void; onRemove?: () => void }) {
+function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: ObsPatch) => void; onRemove?: () => void; onAdd?: () => void }) {
   const o = props.value;
   const id = `obs${props.n}`;
   // Built from the latest values, so two edits in a row (before a redraw) both stay.
@@ -45,10 +47,13 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
       <FieldGroup id={`${id}-stats`}>
         {STAT_NAMES.map((s, i) => <NumberField key={s} label={s} id={`${id}-stat-${s}`} narrow value={o.stats[i]!} min={0} max={999} onChange={(v) => setAt('stats', i, v)} />)}
       </FieldGroup>
-      <div class="group-title">EVs</div>
-      <FieldGroup id={`${id}-evs`}>
-        {STAT_NAMES.map((s, i) => <NumberField key={s} label={`${s} EV`} id={`${id}-ev-${s}`} narrow value={o.evs[i]!} min={0} max={255} onChange={(v) => setAt('evs', i, v)} />)}
-      </FieldGroup>
+      <details class="evs" open={o.evs.some((v) => v !== 0)}>
+        <summary class="group-title">EVs <span class="mute">optional, 0 if you never battled or used vitamins</span></summary>
+        <FieldGroup id={`${id}-evs`}>
+          {STAT_NAMES.map((s, i) => <NumberField key={s} label={`${s} EV`} id={`${id}-ev-${s}`} narrow value={o.evs[i]!} min={0} max={255} onChange={(v) => setAt('evs', i, v)} />)}
+        </FieldGroup>
+      </details>
+      {props.onAdd ? <button type="button" class="btn" onClick={props.onAdd}>+ add a second observation (same Jirachi, another level)</button> : null}
     </fieldset>
   );
 }
@@ -132,7 +137,14 @@ export function Identify(props: {
     return m;
   }, [times]);
 
-  const preview = (c: (typeof listed)[number]) => statsAt(c.ivs, NO_EVS, natureIndex(c.nature), s.previewLevel).join('/');
+  // Once every play time is in, candidates that no save gives for this character are hidden (the Copy list and the
+  // counts keep them) unless the box is ticked: the character may be wrong, or the option changes scan may be off.
+  const [showNone, setShowNone] = useState(false);
+  const timesReady = props.hasIds && timesError === null && times !== null && listed.every((c) => times.seeds.has(c.seed));
+  const noTime = (c: (typeof listed)[number]) => (timesBySeed.get(c.seed)?.length ?? 0) === 0;
+  const hiddenCount = timesReady ? listed.filter(noTime).length : 0;
+  const rowsShown = timesReady && !showNone ? listed.filter((c) => !noTime(c)) : listed;
+
   const copy = async () => {
     const lines = listed.map((c) => `${hex4(c.seed)} ${c.nature} ${c.berry} ${c.ivs.join('/')}`);
     setNote((await copyText(lines.join('\n'))) ? `Copied ${lines.length} candidates.` : 'Copy failed: select the table and copy by hand.');
@@ -149,37 +161,40 @@ export function Identify(props: {
   };
 
   return (
-    <div class="two">
+    <>
+    <p class="mute" data-testid="identify-intro">Enter the stats of the Jirachi you got to list the seeds that could have made it, when you could have saved to get each one, and whether any is near the seed you aimed at.</p>
+    <div class="two even">
       <div>
         {s.observations.map((o, i) => (
           <ObservationCard key={i} n={i + 1} value={o} onChange={(p) => setObs(i, p)}
-            {...(i > 0 ? { onRemove: () => set({ observations: s.observations.filter((_, j) => j !== i) }) } : {})} />
+            {...(i > 0 ? { onRemove: () => set({ observations: s.observations.filter((_, j) => j !== i) }) } : {})}
+            {...(i === 0 && s.observations.length < MAX_OBSERVATIONS
+              ? { onAdd: () => set({ observations: [...s.observations, { ...emptyObservation(), level: SECOND_LEVEL, nature: s.observations[0]?.nature ?? '' }] }) } : {})} />
         ))}
-        {s.observations.length < MAX_OBSERVATIONS ? (
-          <button type="button" class="btn" onClick={() => set({ observations: [...s.observations, { ...emptyObservation(), level: Math.min(100, s.previewLevel), nature: s.observations[0]?.nature ?? '' }] })}>+ add a second observation (same Jirachi, another level)</button>
-        ) : null}
+      </div>
+      <div>
         <Card title="Held berry">
           <Segmented<'any' | Berry> label="" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
             options={[{ value: 'any', label: 'Any' }, { value: 'Salac', label: 'Salac' }, { value: 'Ganlon', label: 'Ganlon' }]} />
         </Card>
         <Card title="Aimed seed">
           <FieldGroup id="id-aimrow">
-            <TextField id="id-aim" label="Seed (hex)" class="narrow" maxLength={4} placeholder={props.lastAim ? hex4(props.lastAim.seed) : 'F500'} value={s.aim}
+            <TextField id="id-aim" label="Seed (hex)" class="narrow" maxLength={4} placeholder={props.lastAim ? hex4(props.lastAim.seed) : ''} value={s.aim}
               error={aimBad ? 'A seed is 4 hex digits, 0 to 9 and A to F.' : null} errorLabel=""
               onInput={(v) => set({ aim: v.toUpperCase() })} />
             <NumberField label="Near window (frames)" id="id-window" narrow value={s.window} min={0} max={1000} onChange={(window) => set({ window })} />
           </FieldGroup>
           <p class="mute small" data-testid="aim-source">
-            {aim === null ? 'No aimed seed yet. Arm a Run, or type the seed you aimed at.'
+            {aim === null ? 'No aimed seed yet. Arm a Run, or type the seed you aimed at to check for a near miss.'
               : aimFromRun ? `Using ${hex4(aim)}, the last armed target${props.lastAim ? ` (${formatPlayTime(props.lastAim.frames)})` : ''}. Type a seed to use another.`
                 : `Using ${hex4(aim)} (typed).`}
           </p>
         </Card>
       </div>
-      <div>
+    </div>
+    {entered.length === 0 && !problemShown ? null : <div>
         <Card title="Candidates" aside={<span class="mono" data-testid="candidate-count">{entered.length === 0 || problemShown ? '' : `${all.length} · Salac ${salac} · Ganlon ${ganlon}`}</span>}>
           {problemShown ? <p class="notice" role="alert">{problemShown}</p> : null}
-          {entered.length === 0 && !problemShown ? <p class="mute">Enter the stats of the Jirachi to list the seeds that could have made it.</p> : null}
           {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level and the EVs.</p> : null}
           {entered.length > 0 && !problemShown && all.length > 0 ? (
             <>
@@ -193,34 +208,33 @@ export function Identify(props: {
                 </p>
               ) : null}
               {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
-              <FieldGroup id="id-previewrow">
-                <NumberField label="Show stats at level" id="id-preview" narrow value={s.previewLevel} min={1} max={100} onChange={(previewLevel) => set({ previewLevel })} />
-                <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} />
-              </FieldGroup>
+              {props.hasIds ? <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} /> : null}
+              {props.hasIds ? <Check label={`Show candidates with no play time${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`} checked={showNone} onChange={setShowNone} /> : null}
               <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
                 <table data-testid="candidates">
                   <thead>
-                    <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th class="m">IVs</th><th class="m">At level {s.previewLevel}</th><th>Play time for this character</th></tr>
+                    <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th class="m">IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}</tr>
                   </thead>
                   <tbody>
-                    {listed.map((c) => {
+                    {rowsShown.map((c) => {
                       const ts = timesBySeed.get(c.seed) ?? [];
                       return (
                         <tr key={c.seed} class={near?.within.some((w) => w.spread.seed === c.seed) ? 'sel' : ''}>
                           <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
-                          <td class="m">{c.ivs.join('/')}</td><td class="m">{preview(c)}</td>
-                          <td class="m">
-                            {!props.hasIds ? <span class="mute">needs the TID</span> : timesError !== null ? <span class="mute" title={timesError}>failed</span> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
+                          <td class="m">{c.ivs.join('/')}</td>
+                          {props.hasIds ? <td class="m">
+                            {timesError !== null ? <span class="mute" title={timesError}>failed</span> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
                               : ts.length === 0 ? <span class="mute">none</span>
                                 : <>{ts.slice(0, SHOWN_TIMES).map((t) => formatPlayTime(t.frames) + (t.changes.length ? ` (${t.changes.length} changes)` : '')).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
-                          </td>
+                          </td> : null}
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
-              <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target{props.hasIds ? `, TID ${props.character.tid} SID ${props.character.sid}` : ', TID not known yet'}). They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p>
+              {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
+              {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and Pokémon of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the Pokémon you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}
@@ -229,7 +243,7 @@ export function Identify(props: {
             </>
           ) : null}
         </Card>
-      </div>
-    </div>
+    </div>}
+    </>
   );
 }

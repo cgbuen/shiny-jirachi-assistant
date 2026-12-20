@@ -46,8 +46,17 @@ describe('Identify tab', () => {
 
   it('starts empty and asks for the stats', () => {
     mount();
-    expect(screen.getByText(/Enter the stats of the Jirachi/)).toBeTruthy();
-    expect(screen.getByTestId('candidate-count').textContent).toBe('');
+    expect(screen.getByTestId('identify-intro').textContent).toContain('Enter the stats of the Jirachi');
+    expect(screen.queryByTestId('candidate-count')).toBeNull(); // no Candidates card until there are stats
+  });
+
+  it('keeps the EVs folded away until one is set', () => {
+    mount();
+    const evs = () => document.querySelector('details.evs') as HTMLDetailsElement;
+    expect(evs().open).toBe(false);
+    expect(within(evs()).getByLabelText('HP EV')).toBeTruthy(); // still there for typing
+    type(screen.getByLabelText('HP EV'), '4');
+    expect(evs().open).toBe(true);
   });
 
   it('reproduces 54 candidates, 31 with Salac, for level 5 Mild 26/15/13/17/15/15', () => {
@@ -73,21 +82,12 @@ describe('Identify tab', () => {
     expect(rows()).toHaveLength(54);
   });
 
-  it('shows the stat line at the preview level for each candidate', () => {
-    mount();
-    fillFive();
-    const r = rows().find((x) => x.children[0]!.textContent === '1720')!;
-    expect(r.children[5]!.textContent).toBe('42/26/23/30/25/26');
-    type(screen.getByLabelText('Show stats at level'), '5');
-    expect(rows().find((x) => x.children[0]!.textContent === '1720')!.children[5]!.textContent).toBe('26/15/13/17/15/15');
-  });
-
   it('a second observation keeps only the seeds that match both', () => {
     mount();
     fillFive();
     fireEvent.click(screen.getByRole('button', { name: /add a second observation/ }));
     const o = obs(2);
-    expect((o.getByLabelText('Level') as HTMLInputElement).value).toBe('10'); // the preview level, to separate the seeds
+    expect((o.getByLabelText('Level') as HTMLInputElement).value).toBe('10'); // a different level from the first, to separate the seeds
     type(o.getByLabelText('Level'), '10');
     '42/26/23/30/25/26'.split('/').forEach((v, i) => type(o.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), v));
     expect(rows().map((r) => r.children[0]!.textContent)).toEqual(['1720']);
@@ -99,7 +99,7 @@ describe('Identify tab', () => {
     mount();
     fillFive();
     fireEvent.click(screen.getByLabelText('Salac'));
-    const pending = () => rows().filter((r) => r.children[6]!.textContent === '...').length;
+    const pending = () => rows().filter((r) => r.children[5]!.textContent === '...').length;
     await waitFor(() => expect(pending()).toBe(0));
     const html = document.querySelector('[data-testid=candidates]')!.innerHTML;
     // A loop would blank the column again on every redraw, so sample it for a while.
@@ -174,11 +174,44 @@ describe('Identify tab', () => {
       const first = expected.slice(0, 3).map((t) => formatPlayTime(t.frames)).join(', ') + (expected.length > 3 ? ` +${expected.length - 3}` : '');
       await waitFor(() => {
         const r = rows().find((x) => x.children[0]!.textContent === 'F500')!;
-        expect(r.children[6]!.textContent).toBe(first);
+        expect(r.children[5]!.textContent).toBe(first);
       });
       expect(expected.length).toBeGreaterThan(0);
     });
-    const f500Cell = () => rows().find((x) => x.children[0]!.textContent === 'F500')!.children[6]!.textContent;
+    const f500Cell = () => rows().find((x) => x.children[0]!.textContent === 'F500')!.children[5]!.textContent;
+    it('hides candidates with no play time once the scan is in, and a box shows them again', async () => {
+      // 54 candidates for level 5 Mild 26/15/13/17/15/15, and only 2354 and 02F9 have a play time.
+      const have = new Set([0x2354, 0x02f9]);
+      const runner = (job: { seeds: number[] }) => ({
+        done: Promise.resolve(job.seeds.filter((x) => have.has(x)).map((seed) => ({ seed, frames: 1000 + seed, changes: [] }))),
+        cancel: () => {},
+      });
+      mount({ timesRunner: runner as never });
+      fillFive();
+      await waitFor(() => expect(rows()).toHaveLength(2));
+      expect(rows().map((r) => r.children[0]!.textContent).sort()).toEqual(['02F9', '2354']);
+      expect((screen.getByLabelText(/Show candidates with no play time/) as HTMLInputElement).checked).toBe(false);
+      expect(screen.getByLabelText(/Show candidates with no play time/).closest('label')!.textContent).toContain('(52 hidden)');
+      expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23'); // the counts keep all of them
+      fireEvent.click(screen.getByLabelText(/Show candidates with no play time/));
+      expect(rows()).toHaveLength(54);
+      fireEvent.click(screen.getByLabelText(/Show candidates with no play time/));
+      expect(rows()).toHaveLength(2);
+    });
+
+    it('hides nothing before the scan is in, without a TID, or when the search failed', async () => {
+      mount({ hasIds: false });
+      fillFive();
+      expect(rows()).toHaveLength(54);
+      expect(screen.queryByLabelText(/Show candidates with no play time/)).toBeNull(); // no TID, nothing to hide
+      cleanup();
+      mount({ timesRunner: () => ({ done: Promise.reject(new Error('boom')), cancel: () => {} }) });
+      fillFive();
+      await waitFor(() => expect(rows()[0]!.children[5]!.textContent).toBe('failed'));
+      expect(rows()).toHaveLength(54);
+      expect(screen.getByLabelText(/Show candidates with no play time/).closest('label')!.textContent).not.toContain('hidden');
+    });
+
     it('says so when the play time search fails', async () => {
       mount({ timesRunner: () => ({ done: Promise.reject(new Error('worker exploded')), cancel: () => {} }) });
       own();
@@ -210,10 +243,13 @@ describe('Identify tab', () => {
       fireEvent.click(screen.getByLabelText('Salac')); // a new list restarts the scan
       expect(f500Cell()).toBe(shown); // F500 is still listed, so its time stays until the scan answers
     });
-    it('needs the TID, and says so', () => {
+    it('needs the TID: says so once, with no play time column or option changes box', () => {
       mount({ hasIds: false });
       own();
-      expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.children[6]!.textContent).toBe('needs the TID');
+      expect(screen.getByTestId('needs-tid').textContent).toContain('need the TID');
+      expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.children).toHaveLength(5);
+      expect(document.querySelectorAll('[data-testid=candidates] thead th')).toHaveLength(5);
+      expect(screen.queryByLabelText(/Play times with option changes/)).toBeNull();
     });
   });
 
@@ -356,6 +392,7 @@ describe('Identify in the app', () => {
     fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
-    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children[6]!.textContent).toBe('needs the TID');
+    expect(screen.getByTestId('needs-tid')).toBeTruthy();
+    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(5);
   });
 });

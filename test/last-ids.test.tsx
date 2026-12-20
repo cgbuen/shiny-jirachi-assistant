@@ -63,7 +63,7 @@ describe('the last Run\'s ids', () => {
     tab('Identify');
     enterF500();
     expect(screen.getByText(/TID 17070 SID 2128/)).toBeTruthy();
-    expect(screen.queryByText(/needs the TID/)).toBeNull();
+    expect(screen.queryByTestId('needs-tid')).toBeNull();
   });
 
   it('are used by the Calculator\'s Load from Run, with the frame', () => {
@@ -92,7 +92,7 @@ describe('the last Run\'s ids', () => {
     render(<App store={memoryStore()} />);
     tab('Identify');
     enterF500();
-    expect(screen.getByText(/TID not known yet/)).toBeTruthy();
+    expect(screen.getByTestId('needs-tid')).toBeTruthy();
   });
 
   it('follow the newest Run', () => {
