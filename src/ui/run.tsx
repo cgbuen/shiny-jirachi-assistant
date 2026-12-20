@@ -1,5 +1,14 @@
 import type { ComponentChildren } from 'preact';
+import { formatPlayTime } from '../core/checksum';
+import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { RIVAL_STARTER } from '../core/pathfinder';
+import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
+import { DEFAULT_CUES, type CueSettings } from '../cues/gating';
+import type { PlanRunner } from '../worker/plan-job';
+import { workerPlanRunner } from '../worker/plan-runner';
+import { ArmedView } from './armed-view';
+import { ArmStep } from './run-arm';
+import { TargetStep } from './run-target';
 import { planReady, type RunAction, type RunState, type RunStep } from '../state/run';
 import { LookupPanel } from './lookup-panel';
 import { PlanForm } from './plan-step';
@@ -25,16 +34,25 @@ function Step(props: { n: number; title: string; mode: Mode; summary?: Component
 }
 
 /** The guided Run screen, first half: Plan, Start and TID (Target and Arm arrive in Task 13). */
-export function Run(props: { state: RunState; dispatch: (a: RunAction) => void }) {
+export function Run(props: {
+  state: RunState; dispatch: (a: RunAction) => void; runner?: PlanRunner; technique?: Technique; plan?: PlanConstants;
+  cue?: CueSettings; reducedMotion?: boolean;
+}) {
   const { state: s, dispatch } = props;
+  const technique = props.technique ?? DEFAULT_TECHNIQUE;
+  const plan = props.plan ?? DEFAULT_PLAN;
   const idx = (st: RunStep) => ORDER.indexOf(st);
   const at = idx(s.step);
   const mode = (st: RunStep): Mode => (idx(st) < at ? 'done' : st === s.step ? 'active' : 'locked');
   const running = s.startedAt !== null;
-  const now = useNow(running);
+  const now = useNow(running && !s.armed, s.step === 'target' || s.step === 'arm' ? 200 : 50);
   const elapsed = s.startedAt === null ? 0 : now - s.startedAt;
   const p = s.plan;
   const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
+
+  if (s.armed) {
+    return <ArmedView state={s} dispatch={dispatch} plan={plan} cue={props.cue ?? DEFAULT_CUES} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
+  }
 
   return (
     <div class="steps">
@@ -58,16 +76,20 @@ export function Run(props: { state: RunState; dispatch: (a: RunAction) => void }
 
       <Step n={3} title="TID" mode={mode('tid')}
         summary={s.id ? `TID ${s.id.tid} · SID ${s.id.sid} · frame ${s.id.frame}` : 'enter the TID'}
-        edit={s.step === 'target' && !s.armed ? { label: 'change', onClick: () => dispatch({ type: 'changeId' }) } : undefined}>
+        edit={(s.step === 'target' || s.step === 'arm') && !s.armed ? { label: 'change', onClick: () => dispatch({ type: 'changeId' }) } : undefined}>
         <p class="mute" style={{ marginTop: 0 }}>Stopwatch <span class="mono" data-testid="stopwatch-tid">{formatStopwatch(elapsed)}</span>. Picking a frame sets the frame and SID, and locks name and gender in the Plan.</p>
         <LookupPanel onPick={(row) => dispatch({ type: 'pickId', row })} />
       </Step>
 
-      <Step n={4} title="Target" mode={mode('target')} summary={`rival takes ${RIVAL_STARTER[p.starter]}`}>
-        <p class="mute" style={{ marginTop: 0 }}>The coverage list arrives in Task 13. Frame {s.id?.frame} and the {s.id ? `SID ${s.id.sid}` : 'SID'} are set.</p>
+      <Step n={4} title="Target" mode={mode('target')}
+        summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}` : s.step === 'target' ? `elapsed ${formatStopwatch(elapsed)} · rival takes ${RIVAL_STARTER[p.starter]}` : 'locked'}
+        edit={s.step === 'arm' ? { label: 'change', onClick: () => dispatch({ type: 'changeTarget' }) } : undefined}>
+        <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} elapsedMs={elapsed} />
       </Step>
 
-      <Step n={5} title="Arm" mode={mode('arm')} />
+      <Step n={5} title="Arm" mode={mode('arm')} summary={s.step === 'arm' ? `elapsed ${formatStopwatch(elapsed)}` : undefined}>
+        <ArmStep state={s} dispatch={dispatch} plan={plan} elapsedMs={elapsed} />
+      </Step>
     </div>
   );
 }

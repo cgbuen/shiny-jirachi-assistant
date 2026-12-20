@@ -1,0 +1,226 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { App } from '../src/app';
+import { DEFAULT_PLAN, frameFor, offsetMs } from '../src/core/flowplan';
+import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
+import { playTimeFrames } from '../src/core/checksum';
+import { targetForPlay } from '../src/core/scheduler';
+import type { KeyValueStore } from '../src/state/persist';
+import { chunkedPlanRunner } from '../src/worker/plan-runner';
+
+let clock = 0;
+beforeEach(() => { clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+const memoryStore = (): KeyValueStore => { let v: string | null = null; return { getItem: () => v, setItem: (_k, s) => { v = s; } }; };
+const run = () => within(document.getElementById('panel-run')!);
+const stepEl = (n: string) => document.querySelector(`[data-step="${n}"]`) as HTMLElement;
+const mode = (n: string) => stepEl(n).className.replace('step ', '');
+const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelText(label), { target: { value: v } });
+const tech = (over: Partial<Technique>): Technique => ({ ...DEFAULT_TECHNIQUE, ...over });
+/** R's own options as the baseline and no nudges, so a play time lists only where R's character is already on a shiny seed. */
+const R_ONLY = tech({
+  baseline: { textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2 },
+  nudgeLimit: 0, windowMinutes: [8, 8], minCoverage: 1,
+});
+
+/** R: name ＺＺＺＧＧ, boy, Mudkip, XX:00, then Start and TID 17070 / SID 2128 (frame 4500). */
+async function toTarget(technique: Technique, starter = 'Mudkip') {
+  const r = render(<App store={memoryStore()} planRunner={chunkedPlanRunner} technique={technique} reducedMotion={false} />);
+  for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
+  fireEvent.click(run().getByLabelText(starter));
+  fireEvent.click(run().getByText('Continue to Start →'));
+  fireEvent.click(run().getByRole('button', { name: 'Start' }));
+  setInput('TID (read from the game)', '17070');
+  setInput('SID (optional)', '2128');
+  fireEvent.click(run().getByText('Use frame 4500'));
+  return r;
+}
+const targets = () => [...document.querySelectorAll('[data-testid=targets] tbody tr')] as HTMLElement[];
+const cell = (tr: Element, i: number) => tr.children[i]!.textContent!;
+const waitTargets = () => waitFor(() => expect(targets().length).toBeGreaterThan(0), { timeout: 20_000 });
+
+describe('Target step', () => {
+  it('scores the plan in the background and lists targets, best coverage first', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
+    expect(mode('target')).toBe('active');
+    await waitTargets();
+    const cov = targets().map((tr) => Number(cell(tr, 1).split(' / ')[0]));
+    expect(targets().length).toBeLessThanOrEqual(10);
+    expect(cov).toEqual([...cov].sort((a, b) => b - a)); // coverage never goes up down the list
+    expect(screen.getByTestId('path-banner').textContent).toContain('Path for Mudkip · XX:00');
+    expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
+    expect(document.querySelector('[data-testid=detail]')).toBeTruthy(); // the first reachable row is selected
+  });
+
+  it('R at 8m02s27f with idFrame 4500: Frame 4413 and Offset 494042 are shown at Arm', async () => {
+    await toTarget(R_ONLY);
+    await waitTargets();
+    const row = targets().find((tr) => cell(tr, 0) === '08m 02s 27F');
+    expect(row).toBeTruthy();
+    fireEvent.click(row!);
+    fireEvent.click(run().getByText('Use this target'));
+    expect(mode('arm')).toBe('active');
+    expect(run().getByLabelText('Frame').textContent).toBe('4413');
+    expect(run().getByLabelText('Offset').textContent).toBe('494042');
+    expect(stepEl('target').textContent).toContain('08m 02s 27F');
+    expect(offsetMs(playTimeFrames(8, 2, 27), DEFAULT_PLAN)).toBe(494_042);
+  });
+
+  it('greys targets closer than the cue span plus 3 s, with the reason, and will not pick them', async () => {
+    await toTarget(tech({ windowMinutes: [5, 6], minCoverage: 1 }));
+    await waitTargets();
+    expect(targets().every((tr) => !tr.className.includes('grey'))).toBe(true);
+    // Move the clock to just after the earliest play time of the window: those targets are now behind us.
+    const first = Math.min(...targets().map((tr) => targetForPlay(playTimeFrames(Number(cell(tr, 0).slice(0, 2)), Number(cell(tr, 0).slice(4, 6)), Number(cell(tr, 0).slice(8, 10))), 4500, DEFAULT_PLAN)));
+    clock = 1000 + first - 2000; // 2 s before the earliest target: inside the 5 s it needs
+    await waitFor(() => expect(targets().some((tr) => tr.className.includes('grey'))).toBe(true), { timeout: 5000 });
+    const grey = targets().find((tr) => tr.className.includes('grey'))!;
+    expect(grey.textContent).toContain('too close');
+    expect(grey.textContent).toContain('needs 5.0 s (span 2.0 s + 3.0 s)');
+    fireEvent.click(grey);
+    expect((run().getByText('Use this target') as HTMLButtonElement).disabled).toBe(true);
+    expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0 s needed/);
+  });
+
+  it('"Next target" moves the selection by 3599 frames', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
+    await waitTargets();
+    const before = (document.querySelector('[data-testid=detail] h3') as HTMLElement).textContent!;
+    const t0 = /Selected (\d+)m (\d+)s (\d+)F/.exec(before)!;
+    const frames = playTimeFrames(+t0[1]!, +t0[2]!, +t0[3]!);
+    fireEvent.click(run().getByText('Next target (+3599 frames)'));
+    const after = /Selected (\d+)m (\d+)s (\d+)F/.exec((document.querySelector('[data-testid=detail] h3') as HTMLElement).textContent!)!;
+    expect(playTimeFrames(+after[1]!, +after[2]!, +after[3]!)).toBe(frames + 3599);
+  });
+
+  it('the detail table has one line per outcome, in the planner order', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
+    await waitTargets();
+    const labels = [...document.querySelectorAll('[data-testid=detail] tbody tr')].map((tr) => cell(tr, 0));
+    expect(labels).toEqual(['Zigzagoon + Wurmple', 'Zigzagoon', 'Wurmple', 'Zigzagoon + Wingull', 'Zigzagoon + Wurmple + Wingull', 'Wurmple + Wingull', 'Wingull', 'none']);
+  });
+});
+
+describe('what gets scored', () => {
+  it('scores only the preferred combination when it has a good path, and all nine when it does not', async () => {
+    const jobs: number[] = [];
+    const spy: typeof chunkedPlanRunner = (job, p) => { jobs.push(job.combos.length); return chunkedPlanRunner(job, p); };
+    const t = tech({ windowMinutes: [5, 5], minCoverage: 1 });
+    const memory = (): KeyValueStore => { let v: string | null = null; return { getItem: () => v, setItem: (_k, s) => { v = s; } }; };
+    const go = async (technique: Technique) => {
+      jobs.length = 0;
+      const r = render(<App store={memory()} planRunner={spy} technique={technique} reducedMotion={false} />);
+      for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
+      fireEvent.click(run().getByText('Continue to Start →'));
+      fireEvent.click(run().getByRole('button', { name: 'Start' }));
+      setInput('TID (read from the game)', '17070');
+      setInput('SID (optional)', '2128');
+      fireEvent.click(run().getByText('Use frame 4500'));
+      return r;
+    };
+    const first = await go(t);
+    await waitTargets();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(jobs).toEqual([1]);
+    first.unmount();
+    await go(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    expect(jobs).toEqual([1, 8]); // the preferred first, then the other eight
+  });
+});
+
+describe('no good path', () => {
+  it('shows the banner and the alternatives, and picking one updates the Plan and the list', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    expect(screen.getByTestId('path-banner').textContent).toContain('no good path');
+    const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
+    expect(alts).toHaveLength(8); // every other starter and clock, never name or gender
+    expect(alts.map((tr) => `${cell(tr, 0)}|${cell(tr, 1)}`)).not.toContain('Mudkip|XX:00 (no change)');
+    expect(alts.some((tr) => cell(tr, 4).length > 1 && tr.textContent!.includes('hard to set exactly'))).toBe(true);
+    const torchic = alts.find((tr) => cell(tr, 0) === 'Torchic' && cell(tr, 1) === 'XX:00 (no change)')!;
+    fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
+    expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
+    await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Path for Torchic · XX:00'), { timeout: 30_000 });
+    // the rival follows the starter
+    fireEvent.click(within(stepEl('plan')).getByText('edit'));
+    expect(run().getByTestId('rival').textContent).toContain('Rival takes Mudkip');
+  });
+
+  it('ranks alternatives by coverage, then worst case (never an alternative equal to the preference)', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
+    const keys = alts.map((tr) => [Number(cell(tr, 2).split(' / ')[0]), Number(cell(tr, 3)) || 0]);
+    for (let i = 1; i < keys.length; i++) {
+      const [c0 = 0, w0 = 0] = keys[i - 1]!, [c1 = 0, w1 = 0] = keys[i]!;
+      expect(c0 > c1 || (c0 === c1 && (w0 <= w1 || c1 === 0))).toBe(true);
+    }
+  });
+});
+
+describe('Arm and the armed view', () => {
+  async function toArm(target = '08m 02s 27F') {
+    await toTarget(R_ONLY);
+    await waitTargets();
+    fireEvent.click(targets().find((tr) => cell(tr, 0) === target)!);
+    fireEvent.click(run().getByText('Use this target'));
+  }
+  const T_MS = targetForPlay(playTimeFrames(8, 2, 27), 4500, DEFAULT_PLAN);
+
+  it('nothing arms by itself, and Arm switches to the armed view with the tabs disabled', async () => {
+    await toArm();
+    expect(document.querySelector('[data-testid=armed]')).toBeNull();
+    fireEvent.click(run().getByRole('button', { name: 'Arm' }));
+    expect(document.querySelector('[data-testid=armed]')).toBeTruthy();
+    expect(screen.getByTestId('remaining').textContent).toBe(((T_MS - (clock - 1000)) / 1000).toFixed(3));
+    for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) {
+      expect((screen.getByRole('tab', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((screen.getByRole('tab', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByTestId('armed-character').textContent).toContain('ＺＺＺＧＧ · boy · Mudkip · XX:00');
+    expect(document.querySelector('.sweep')).toBeTruthy();
+  });
+
+  it('plus and minus adjust the Arm target by one frame each, and Reset clears them', async () => {
+    await toArm();
+    const out = () => run().getByLabelText('Timer target').textContent;
+    const before = out();
+    fireEvent.click(run().getByLabelText('Plus one frame'));
+    fireEvent.click(run().getByLabelText('Plus one frame'));
+    expect(run().getByLabelText('Frames adjusted').textContent).toBe('+2 frames');
+    expect(out()).not.toBe(before);
+    fireEvent.click(run().getByText('Reset'));
+    expect(run().getByLabelText('Frames adjusted').textContent).toBe('0 frames');
+    expect(out()).toBe(before);
+    // the submitted Frame never changes with the adjustment
+    expect(run().getByLabelText('Frame').textContent).toBe(String(frameFor(4500, DEFAULT_PLAN)));
+  });
+
+  it('Arm is disabled with the reason when the target is too close', async () => {
+    await toArm();
+    clock = 1000 + T_MS - 4000; // 4 s before the target: needs 5 s
+    await waitFor(() => expect((run().getByRole('button', { name: 'Arm' }) as HTMLButtonElement).disabled).toBe(true), { timeout: 5000 });
+    expect(stepEl('arm').textContent).toContain('Too close to arm: 1.0 s short of the 5.0 s needed');
+  });
+
+  it('Abort returns to the Target step with the stopwatch and TID kept, tabs enabled again', async () => {
+    await toArm();
+    fireEvent.click(run().getByRole('button', { name: 'Arm' }));
+    fireEvent.click(screen.getByText('Abort'));
+    expect(document.querySelector('[data-testid=armed]')).toBeNull();
+    expect(mode('target')).toBe('active');
+    expect(stepEl('tid').textContent).toContain('TID 17070 · SID 2128 · frame 4500');
+    expect((screen.getByRole('tab', { name: 'Timers' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('changing the starter after picking a target clears it, until armed', async () => {
+    await toArm();
+    fireEvent.click(within(stepEl('plan')).getByText('edit'));
+    fireEvent.click(run().getByLabelText('Torchic'));
+    expect(mode('target')).toBe('active');
+    expect(mode('arm')).toBe('locked');
+  });
+});

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fixedSum, fold, timeWord, seenWord, type Character, type Clock, type Starter } from '../src/core/checksum';
 import { allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
-import { DEFAULT_TECHNIQUE, OUTCOMES, changeCount, withOutcome, type Technique } from '../src/core/planner';
+import { DEFAULT_TECHNIQUE, OUTCOMES, changeCount, scoreWindow, withOutcome, type Technique } from '../src/core/planner';
 import {
-  CLOCKS, RIVAL_STARTER, STARTERS, findPath, rankOptions, scoreCombo, windowFor, type PathOption, type PathWindow,
+  CLOCKS, RIVAL_STARTER, STARTERS, findPath, rankOptions, scoreCombo, summarize, visibleList, windowFor, type PathOption, type PathWindow,
 } from '../src/core/pathfinder';
 
 const R: Character = {
@@ -141,5 +141,64 @@ describe('option ranking', () => {
     const a = rankOptions(items).map((o) => o.starter), b = rankOptions([...items].reverse()).map((o) => o.starter);
     expect(a).toEqual(b);
     expect(a).toEqual(['Treecko', 'Torchic', 'Mudkip']);
+  });
+});
+
+describe('visibleList', () => {
+  const row = (frames: number) => ({ frames });
+  // ranked order is not time order
+  const ranked = [row(500), row(100), row(300), row(900), row(200), row(700), row(800)];
+
+  it('keeps rank order and marks rows before notBefore as too close', () => {
+    const v = visibleList(ranked, 250);
+    expect(v.map((e) => [e.row.frames, e.reachable])).toEqual([[500, true], [100, false], [300, true], [900, true], [200, false], [700, true], [800, true]]);
+  });
+
+  it('shows everything as reachable when notBefore is 0', () => {
+    expect(visibleList(ranked, 0).every((e) => e.reachable)).toBe(true);
+    expect(visibleList(ranked, 0)).toHaveLength(7);
+  });
+
+  it('limits the reachable rows, and greys only rows above the last shown one', () => {
+    const v = visibleList(ranked, 250, 2, 3);
+    expect(v.map((e) => e.row.frames)).toEqual([500, 100, 300]); // 900 and later are cut, 200 ranks below 300
+  });
+
+  it('limits the greyed rows to the ones nearest the reachable list', () => {
+    const many = [row(1), row(2), row(3), row(4), row(5), row(100)];
+    expect(visibleList(many, 50, 10, 2).map((e) => e.row.frames)).toEqual([4, 5, 100]);
+  });
+
+  it('with nothing reachable it shows the greyed rows only (up to the limit)', () => {
+    const v = visibleList(ranked, 10_000, 10, 3);
+    expect(v.every((e) => !e.reachable)).toBe(true);
+    expect(v).toHaveLength(3);
+    expect(visibleList([], 0)).toEqual([]);
+  });
+});
+
+describe('summarize', () => {
+  const drain = <T,>(g: Generator<unknown, T>): T => { let s = g.next(); while (!s.done) s = g.next(); return s.value; };
+  const w: PathWindow = { lo: 5 * 3600, hi: 5 * 3600 + 2000, notBefore: 0 };
+
+  it('re-evaluating one scored window at a later notBefore equals scoring from notBefore', () => {
+    const all = drain(scoreWindow({ ...R, starter: 'Torchic', clock: 'XX:00' }, DEFAULT_TECHNIQUE, w.lo, w.hi));
+    for (const nb of [0, w.lo + 500, w.lo + 1500, w.hi + 1]) {
+      const direct = drain(scoreCombo(R, 'Torchic', 'XX:00', DEFAULT_TECHNIQUE, { ...w, notBefore: nb }));
+      const light = summarize('Torchic', 'XX:00', all.map(({ frames, coverage, worst }) => ({ frames, coverage, worst })), DEFAULT_TECHNIQUE, nb);
+      expect({ ...light, best: light.best?.frames ?? null, earliestGood: light.earliestGood?.frames ?? null })
+        .toEqual({ ...direct, best: direct.best?.frames ?? null, earliestGood: direct.earliestGood?.frames ?? null });
+    }
+  });
+
+  it('a play time exactly at notBefore is reachable', () => {
+    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6, worst: 1 }], DEFAULT_TECHNIQUE, 10);
+    expect(s.best?.frames).toBe(10);
+    expect(s.meetsMinimum).toBe(true);
+  });
+
+  it('nothing reachable gives coverage 0 and no minimum', () => {
+    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6, worst: 1 }], DEFAULT_TECHNIQUE, 11);
+    expect(s).toMatchObject({ coverage: 0, worst: 0, best: null, earliestGood: null, meetsMinimum: false, rival: 'Treecko', hardClock: false });
   });
 });

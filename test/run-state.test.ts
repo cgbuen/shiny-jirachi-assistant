@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { targetMs } from '../src/core/scheduler';
+import { offsetMs, DEFAULT_PLAN, frameFor } from '../src/core/flowplan';
+import { playTimeFrames } from '../src/core/checksum';
 import {
+  MAX_ADJUST, variableConfig,
   DEFAULT_RUN_PLAN, choicesLocked, identityLocked, initialRun, parsePlan, planReady, runCharacter, runReducer,
   type RunAction, type RunState,
 } from '../src/state/run';
@@ -7,7 +11,12 @@ import {
 const run = (s: RunState, ...as: RunAction[]) => as.reduce(runReducer, s);
 const named = (): RunState => run(initialRun(), { type: 'plan', patch: { name: 'ＺＺＺ' } });
 const ROW = { frame: 4500, tid: 17070, sid: 2128 };
-/** Plan confirmed and the stopwatch started. */
+// R at 8m02s27f with idFrame 4500: Frame 4413, Offset 494042, timer target 567,928 ms after Start.
+const P = playTimeFrames(8, 2, 27);
+const CFG = variableConfig(offsetMs(P, DEFAULT_PLAN), DEFAULT_PLAN.fps);
+const T_MS = (frameFor(4500, DEFAULT_PLAN) / DEFAULT_PLAN.fps) * 1000 + offsetMs(P, DEFAULT_PLAN); // 567,927.55
+const ARM = (now: number): RunAction => ({ type: 'arm', now, frame: frameFor(4500, DEFAULT_PLAN), cfg: CFG });
+/** Plan confirmed and the stopwatch started (at clock reading 1000). */
 const started = (): RunState => run(named(), { type: 'confirmPlan' }, { type: 'start', now: 1000 });
 
 describe('Run steps', () => {
@@ -57,7 +66,7 @@ describe('Run steps', () => {
   });
 
   it('starter and clock lock when armed', () => {
-    const s = run(started(), { type: 'pickId', row: ROW }, { type: 'arm' });
+    const s = run(started(), { type: 'pickId', row: ROW }, { type: 'pickTarget', frames: P }, ARM(1000));
     expect(choicesLocked(s)).toBe(true);
     expect(s.step).toBe('arm');
     const t = run(s, { type: 'plan', patch: { starter: 'Mudkip', clock: '00:00' } });
@@ -66,7 +75,8 @@ describe('Run steps', () => {
   });
 
   it('cannot arm before a TID is picked', () => {
-    expect(run(started(), { type: 'arm' }).armed).toBe(false);
+    expect(run(started(), ARM(1000)).armed).toBe(false);
+    expect(run(run(started(), { type: 'pickId', row: ROW }), ARM(1000)).armed).toBe(false); // no target yet
   });
 
   it('the Plan form can be reopened after Plan, and Done only closes it', () => {
@@ -80,15 +90,104 @@ describe('Run steps', () => {
   it('changing the TID goes back to the TID step, but not once armed', () => {
     const s = run(started(), { type: 'pickId', row: ROW });
     expect(run(s, { type: 'changeId' }).step).toBe('tid');
-    expect(run(s, { type: 'arm' }, { type: 'changeId' }).step).toBe('arm');
+    const armed = run(s, { type: 'pickTarget', frames: P }, ARM(1000));
+    expect(armed.armed).toBe(true);
+    expect(run(armed, { type: 'changeId' }).step).toBe('arm');
+    expect(run(s, { type: 'pickTarget', frames: P }, { type: 'changeId' })).toMatchObject({ step: 'tid', target: null });
     expect(run(s, { type: 'changeId' }).id).toEqual(ROW); // the old pick stays until a new one
   });
 
   it('Start over keeps the plan and unlocks everything', () => {
-    const s = run(started(), { type: 'pickId', row: ROW }, { type: 'arm' }, { type: 'reset' });
-    expect(s).toMatchObject({ step: 'plan', startedAt: null, id: null, armed: false, editingPlan: false });
+    const s = run(started(), { type: 'pickId', row: ROW }, { type: 'pickTarget', frames: P }, ARM(1000), { type: 'reset' });
+    expect(s).toMatchObject({ step: 'plan', startedAt: null, id: null, armed: false, editingPlan: false, target: null, engine: null, adjust: 0 });
     expect(s.plan.name).toBe('ＺＺＺ');
     expect(identityLocked(s)).toBe(false);
+  });
+});
+
+const atTarget = (): RunState => run(started(), { type: 'pickId', row: ROW });
+const atArm = (): RunState => run(atTarget(), { type: 'pickTarget', frames: P });
+
+describe('Target and Arm', () => {
+  it('picking a target needs the TID step done, and moves to Arm', () => {
+    expect(run(started(), { type: 'pickTarget', frames: P }).target).toBeNull();
+    expect(atArm()).toMatchObject({ step: 'arm', target: P, adjust: 0, armed: false });
+  });
+
+  it('a target is picked only on the Target step', () => {
+    expect(run(atArm(), { type: 'pickTarget', frames: P + 1 }).target).toBe(P);
+  });
+
+  it('changing the target goes back to the Target step, not once armed', () => {
+    expect(run(atArm(), { type: 'changeTarget' }).step).toBe('target');
+    const armed = run(atArm(), ARM(1000));
+    expect(run(armed, { type: 'changeTarget' }).step).toBe('arm');
+  });
+
+  it('changing starter or clock drops the target and returns to Target', () => {
+    for (const patch of [{ starter: 'Mudkip' }, { clock: '00:00' }] as const) {
+      expect(run(atArm(), { type: 'plan', patch })).toMatchObject({ step: 'target', target: null });
+    }
+    expect(run(atTarget(), { type: 'plan', patch: { clock: '00:00' } }).step).toBe('target');
+    // setting the same value again changes nothing
+    expect(run(atArm(), { type: 'plan', patch: { starter: DEFAULT_RUN_PLAN.starter } }).step).toBe('arm');
+  });
+
+  it('plus and minus count frames before arming, up to the limit, and Reset clears them', () => {
+    let s = run(atArm(), { type: 'adjust', delta: 1 }, { type: 'adjust', delta: 1 }, { type: 'adjust', delta: -1 });
+    expect(s.adjust).toBe(1);
+    expect(run(s, { type: 'resetAdjust' }).adjust).toBe(0);
+    for (let i = 0; i < MAX_ADJUST + 5; i++) s = run(s, { type: 'adjust', delta: 1 });
+    expect(s.adjust).toBe(MAX_ADJUST);
+    for (let i = 0; i < 2 * MAX_ADJUST + 5; i++) s = run(s, { type: 'adjust', delta: -1 });
+    expect(s.adjust).toBe(-MAX_ADJUST);
+    expect(run(atTarget(), { type: 'adjust', delta: 1 }).adjust).toBe(0); // only on the Arm step
+  });
+
+  it('arms with Frame 4413 and a target 567,928 ms after Start, and nothing arms by itself', () => {
+    expect(atArm().armed).toBe(false);
+    const s = run(atArm(), ARM(1000 + 60_000));
+    expect(s.armed).toBe(true);
+    expect(s.engine).toMatchObject({ startedAt: 1000, frame: 4413, adjusted: 0 });
+    expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS, 6);
+    expect(Math.round(T_MS)).toBe(567_928);
+  });
+
+  it('applies the pre-arm adjustment to the armed target', () => {
+    const s = run(atArm(), { type: 'adjust', delta: 1 }, { type: 'adjust', delta: 1 }, ARM(1000 + 60_000));
+    expect(s.engine!.adjusted).toBe(2);
+    expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS + 2 * (1000 / DEFAULT_PLAN.fps), 6);
+  });
+
+  it('refuses to arm when the target is closer than the cue span plus 3 s, and says so', () => {
+    // the limit is 5,000 ms (span 2,000 plus 3,000) before the target
+    const edge = 1000 + T_MS - 5000;
+    expect(run(atArm(), ARM(edge - 1)).armed).toBe(true);
+    const late = run(atArm(), ARM(edge + 1));
+    expect(late.armed).toBe(false);
+    expect(late.armError).toBe('too close');
+    expect(run(late, { type: 'adjust', delta: 1 }).armError).toBeNull(); // a new press clears the message
+  });
+
+  it('a pre-arm adjustment that pushes the target inside the margin is refused too', () => {
+    const now = 1000 + T_MS - 5000 - 5; // 5 ms inside the limit: one frame (16.7 ms) matters
+    expect(run(atArm(), ARM(now)).armed).toBe(true);
+    expect(run(atArm(), { type: 'adjust', delta: -1 }, ARM(now)).armed).toBe(false); // one frame earlier is too close
+    expect(run(atArm(), { type: 'adjust', delta: 1 }, ARM(now)).armed).toBe(true);
+  });
+
+  it('cannot arm twice', () => {
+    const s = run(atArm(), ARM(1000));
+    const t = run(s, ARM(5000));
+    expect(t.engine).toEqual(s.engine);
+  });
+
+  it('Abort goes back to Target, keeping the stopwatch and TID, and unlocks starter and clock', () => {
+    const s = run(atArm(), ARM(1000), { type: 'abort' });
+    expect(s).toMatchObject({ armed: false, engine: null, target: null, step: 'target', startedAt: 1000, id: ROW });
+    expect(choicesLocked(s)).toBe(false);
+    expect(identityLocked(s)).toBe(true);
+    expect(run(atArm(), { type: 'abort' }).step).toBe('arm'); // nothing to abort
   });
 });
 

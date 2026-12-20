@@ -158,6 +158,9 @@ export function nearestNudgeTime(
   return null;
 }
 
+/** What ranking needs from a scored play time. */
+export interface TargetRow { frames: number; coverage: number; worst: number }
+
 export interface ScoredTarget {
   frames: number;
   /** Covered outcomes, 0 to 8. Only play times with at least 1 are listed. */
@@ -191,7 +194,7 @@ export function* scoreWindow(c: Character, t: Technique, lo: number, hi: number)
 }
 
 /** Coverage high, then worst low, then earlier time. Play times are unique, so the order is total. */
-export function rankTargets(scored: readonly ScoredTarget[], minCoverage = 1): ScoredTarget[] {
+export function rankTargets<T extends TargetRow>(scored: readonly T[], minCoverage = 1): T[] {
   return scored
     .filter((s) => s.coverage >= minCoverage)
     .sort((a, b) => b.coverage - a.coverage || a.worst - b.worst || a.frames - b.frames);

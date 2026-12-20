@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import type { CueSettings } from '../cues/gating';
 import { browserStore, type KeyValueStore } from '../state/persist';
 import { Segmented } from './controls';
 import { CueTest } from './cue-test';
@@ -7,9 +8,11 @@ import { useCueSettings } from './use-cue-settings';
 
 type View = 'manual' | 'practice';
 
-export function Timers(props: { store?: KeyValueStore | undefined; reducedMotion?: boolean }) {
+export function Timers(props: { store?: KeyValueStore | undefined; reducedMotion?: boolean; cue?: [CueSettings, (patch: Partial<CueSettings>) => void] }) {
   const store = props.store ?? browserStore();
-  const [settings, update] = useCueSettings(store);
+  const own = useCueSettings(store);
+  // The app passes the shared settings so the Run tab sees the same values.
+  const [settings, update] = props.cue ?? own;
   const [view, setView] = useState<View>('manual');
   return (
     <>

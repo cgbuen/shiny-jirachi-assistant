@@ -7,6 +7,7 @@ import { DEFAULT_CHARACTER, MAX_NAME_LENGTH, type Character, type Clock, type Ge
 import { CLOCKS, STARTERS } from '../core/pathfinder';
 import { DEFAULT_TECHNIQUE } from '../core/planner';
 import type { IdRow } from '../core/gen3';
+import { RUN_MARGIN_MS, cueSpan, start as startEngine, submit, targetMs, remaining, type VariableConfig, type VariableState } from '../core/scheduler';
 
 export interface RunPlan { name: string; gender: Gender; starter: Starter; clock: Clock }
 export type RunStep = 'plan' | 'start' | 'tid' | 'target' | 'arm';
@@ -22,12 +23,29 @@ export interface RunState {
   startedAt: number | null;
   /** The chosen dead-battery frame with the TID and SID it made. */
   id: IdRow | null;
-  /** Set by the Arm step (Task 13). Locks starter and clock. */
+  /** Set by the Arm step. Locks starter and clock. */
   armed: boolean;
+  /** The chosen play time in frames, or null until picked in the Target step. */
+  target: number | null;
+  /** Frames added with plus and minus before arming (each is one display frame at the game's rate). */
+  adjust: number;
+  /** The Variable Offset engine after arming. */
+  engine: VariableState | null;
+  /** Why the last Arm press was refused. */
+  armError: string | null;
 }
 
+/** Plus and minus can move the target by this many frames at most (5 s). */
+export const MAX_ADJUST = 300;
+
+/** The cue group of a Run: beeps and interval (made editable in Settings, Task 14). */
+export const RUN_CUES = { interval: 500, beeps: 5 } as const;
+
+export const variableConfig = (offsetMs: number, fps: number, cues: { interval: number; beeps: number } = RUN_CUES): VariableConfig =>
+  ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
+
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, adjust: 0, engine: null, armError: null });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -36,7 +54,12 @@ export type RunAction =
   | { type: 'start'; now: number }
   | { type: 'pickId'; row: IdRow }
   | { type: 'changeId' }
-  | { type: 'arm' }
+  | { type: 'pickTarget'; frames: number }
+  | { type: 'changeTarget' }
+  | { type: 'adjust'; delta: 1 | -1 }
+  | { type: 'resetAdjust' }
+  | { type: 'arm'; now: number; frame: number; cfg: VariableConfig }
+  | { type: 'abort' }
   | { type: 'reset' };
 
 /** Name and gender are fixed in the game once the TID exists. Starter and clock stay open until arming. */
@@ -51,7 +74,11 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       const patch: Partial<RunPlan> = {};
       if (!identityLocked(s)) { if (a.patch.name !== undefined) patch.name = a.patch.name; if (a.patch.gender !== undefined) patch.gender = a.patch.gender; }
       if (!choicesLocked(s)) { if (a.patch.starter !== undefined) patch.starter = a.patch.starter; if (a.patch.clock !== undefined) patch.clock = a.patch.clock; }
-      return { ...s, plan: { ...s.plan, ...patch } };
+      const plan = { ...s.plan, ...patch };
+      // A target was chosen for the old starter and clock, so it no longer applies.
+      const moved = plan.starter !== s.plan.starter || plan.clock !== s.plan.clock;
+      if (moved && (s.step === 'arm' || s.step === 'target') && !s.armed) return { ...s, plan, target: null, adjust: 0, armError: null, step: 'target' };
+      return { ...s, plan };
     }
     case 'confirmPlan':
       if (!planReady(s.plan)) return s;
@@ -65,9 +92,28 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     case 'pickId':
       return s.startedAt !== null && s.step === 'tid' ? { ...s, id: a.row, step: 'target' } : s;
     case 'changeId':
-      return s.step === 'target' && !s.armed ? { ...s, step: 'tid' } : s;
-    case 'arm':
-      return s.step === 'target' || s.step === 'arm' ? { ...s, armed: true, step: 'arm' } : s;
+      return (s.step === 'target' || s.step === 'arm') && !s.armed ? { ...s, step: 'tid', target: null, adjust: 0, armError: null } : s;
+    case 'pickTarget':
+      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, adjust: 0, armError: null, step: 'arm' } : s;
+    case 'changeTarget':
+      return s.step === 'arm' && !s.armed ? { ...s, step: 'target', armError: null } : s;
+    case 'adjust':
+      return s.step === 'arm' && !s.armed ? { ...s, adjust: Math.max(-MAX_ADJUST, Math.min(MAX_ADJUST, s.adjust + a.delta)), armError: null } : s;
+    case 'resetAdjust':
+      return s.step === 'arm' && !s.armed ? { ...s, adjust: 0, armError: null } : s;
+    case 'arm': {
+      if (s.step !== 'arm' || s.armed || s.startedAt === null || s.target === null) return s;
+      // Submit with the Run margin (cue span plus 3 s), then apply the pre-arm adjustment and check again.
+      const r = submit(startEngine(s.startedAt), a.frame, a.cfg, a.now, RUN_MARGIN_MS);
+      if (!r.ok) return { ...s, armError: r.reason };
+      const engine: VariableState = { ...r.state, adjusted: s.adjust };
+      const left = remaining(engine, a.cfg, a.now);
+      if (targetMs(engine, a.cfg) === null || left === null || left < cueSpan(a.cfg.interval, a.cfg.beeps) + RUN_MARGIN_MS) return { ...s, armError: 'too close' };
+      return { ...s, armed: true, engine, armError: null };
+    }
+    case 'abort':
+      // The console is still running, so the stopwatch and TID stay. Pick a new target.
+      return s.armed ? { ...s, armed: false, engine: null, target: null, adjust: 0, armError: null, step: 'target' } : s;
     case 'reset':
       return initialRun(s.plan);
   }

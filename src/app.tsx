@@ -3,6 +3,9 @@ import { Calculator } from './ui/calculator';
 import { Timers } from './ui/timers';
 import { Run } from './ui/run';
 import { useRun } from './ui/use-run';
+import { useCueSettings } from './ui/use-cue-settings';
+import type { PlanRunner } from './worker/plan-job';
+import type { Technique } from './core/planner';
 import { browserStore, type KeyValueStore } from './state/persist';
 import { identityLocked, choicesLocked, runCharacter } from './state/run';
 import { workerRunner } from './worker/worker-runner';
@@ -18,10 +21,11 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-export function App(props: { runner?: Runner; store?: KeyValueStore | undefined } = {}) {
+export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique?: Technique; store?: KeyValueStore | undefined; reducedMotion?: boolean } = {}) {
   const store = props.store ?? browserStore();
   const [tab, setTab] = useState<TabId>('run');
   const [run, dispatch] = useRun(store);
+  const cue = useCueSettings(store);
   const blocked = identityLocked(run)
     ? 'Name and gender are locked in the Run: the TID exists.'
     : choicesLocked(run) ? 'The Run is armed.' : null;
@@ -33,8 +37,8 @@ export function App(props: { runner?: Runner; store?: KeyValueStore | undefined 
       </header>
       <div class="tabs" role="tablist" aria-label="Sections">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} class={t.id === tab ? 'tab on' : 'tab'}
-            aria-selected={t.id === tab} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} class={[t.id === tab ? 'tab on' : 'tab', run.armed && t.id !== 'run' ? 'dim' : ''].join(' ').trim()}
+            disabled={run.armed && t.id !== 'run'} aria-selected={t.id === tab} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
         ))}
@@ -44,7 +48,7 @@ export function App(props: { runner?: Runner; store?: KeyValueStore | undefined 
           {t.id === 'calculator' ? <Calculator store={store} runner={props.runner ?? workerRunner} run={{
             character: runCharacter(run), idFrame: run.id?.frame ?? null, useBlocked: blocked,
             onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
-          }} /> : t.id === 'run' ? <Run state={run} dispatch={dispatch} /> : t.id === 'timers' ? <Timers store={store} /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
+          }} /> : t.id === 'run' ? <Run state={run} dispatch={dispatch} cue={cue[0]} {...(props.technique ? { technique: props.technique } : {})} {...(props.planRunner ? { runner: props.planRunner } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : t.id === 'timers' ? <Timers store={store} cue={cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} /> : 'todo' in t ? <p class="mute">{t.todo}</p> : null}
         </div>
       ))}
     </div>

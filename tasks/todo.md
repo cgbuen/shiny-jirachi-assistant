@@ -242,7 +242,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Scope:** M
 **Result:** `src/state/run.ts` (pure reducer with the lock rules), `use-run.ts`, `run.tsx`, `plan-step.tsx`, `lookup-panel.tsx`, `stopwatch.ts`. Run is now the first tab. Only the plan is saved: a reload starts a fresh attempt (the stopwatch cannot survive it). Also added the Calculator's "Load from Run" and "Use in Run" buttons (Use in Run is disabled once the TID exists, with the reason). 36 new tests, 13 mutations caught (2 equivalent: the step already implies them). One survivor exposed a real gap, now fixed: Start was enabled if the name was cleared while the Plan was reopened. Real browser from `file://`: TID 17070 lists 224 frames in 58 ms, with SID 2128 it lists frame 4500 only, the stopwatch shows nothing until Start is clicked, no console messages. Target and Arm are placeholders until Task 13.
 
-### [ ] Task 13: Run screen, part 2: Target step and Arm
+### [x] Task 13: Run screen, part 2: Target step and Arm
 **Description:** The Target step (coverage-ranked list, per-outcome detail, "too close" greying, next target, the no-good-path banner with alternatives that update the Plan) and the Arm step (Frame/Offset, plus and minus frame, Undo, Arm).
 **Acceptance criteria:**
 - [ ] For R with `idFrame` 4500 and the 8m02s27f target: Frame 4413, Offset 494042 shown and used.
@@ -254,6 +254,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Dependencies:** Tasks 5a, 6, 7a, 8, 9, 12
 **Files likely touched:** `src/ui/run-target.tsx`, `src/ui/run-arm.tsx`, `src/state/run.ts`, `test/run-target.test.tsx`
 **Scope:** M
+**Result:** `run-target.tsx`, `run-arm.tsx`, `armed-view.tsx` (first version: Abort, remaining, elapsed, cue panel and sweep bar; plus/minus, Undo, Nudge and the log prompt stay in 13a), `src/worker/plan-job.ts`, `plan.worker.ts`, `plan-runner.ts` (scoring in an inline worker with a sliced fallback), `pathfinder.ts` gained `summarize` and `visibleList` so reachability is re-evaluated live from one scoring (the worker returns only frame, coverage and worst, nudges are recomputed for the selected play time). Only the preferred starter and clock are scored unless it has no good path, then the other eight. Pre-arm plus and minus (up to 300 frames) with a Reset button. 59 new tests, 16 mutations caught (3 survivors got tests). Real browser from `file://`: R's plan scored in 0.3 s in the worker, banner "good path", Arm showed Frame 4413, armed view counted down and tabs were disabled, Abort returned to Target, no console messages. The Run cue group is fixed at 5 beeps / 500 ms and the plan constants are the defaults until Settings (Task 14).
 
 ### [ ] Task 13a: Armed view and Nudge panel
 **Description:** The armed screen: dimmed tab bar with Abort, time remaining, elapsed, sweep bar (always shown), plus and minus frame and Undo, read-only character line, and the Nudge panel (species checkboxes, option-change to-do list with done ticks, P' re-aim with re-submit, collapse to one line in the cue span). Ends with the "Done, log this attempt" prompt.

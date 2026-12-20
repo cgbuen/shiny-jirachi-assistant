@@ -129,6 +129,8 @@ describe('Start step', () => {
     expect(formatStopwatch(59_999)).toBe('0:59.9');
     expect(formatStopwatch(600_000)).toBe('10:00.0');
     expect(formatStopwatch(-5)).toBe('0:00.0');
+    expect(formatStopwatch(567_927.55, true)).toBe('9:27.927');
+    expect(formatStopwatch(61_005, true)).toBe('1:01.005');
   });
 });
 
