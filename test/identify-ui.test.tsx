@@ -152,6 +152,20 @@ describe('Identify tab', () => {
       expect(screen.getByTestId('luck').textContent).toContain('31 × 1 / 65,536');
     });
 
+    it('does not call it support when the window holds so many candidates that a hit is likely by luck', () => {
+      mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
+      fillFive();
+      type(screen.getByLabelText('Seed (hex)'), '2354');
+      type(screen.getByLabelText('Near window (frames)'), '1000');
+      const text = screen.getByTestId('near-status').textContent!;
+      expect(text).toContain('2354 (0)'); // the near candidates are still listed
+      expect(text).not.toContain('supported');
+      expect(text).toContain('Too many candidates');
+      type(screen.getByLabelText('Near window (frames)'), '20');
+      expect(screen.getByTestId('near-status').textContent).toContain('supported'); // 54 * 41 / 65536 = 3.4%
+      expect(screen.getByTestId('near-status').textContent).not.toContain('Too many candidates');
+    });
+
     it('says so when there is no aim', () => {
       mount();
       fillFive();
@@ -177,6 +191,33 @@ describe('Identify tab', () => {
         expect(r.children[5]!.textContent).toBe(first);
       });
       expect(expected.length).toBeGreaterThan(0);
+    });
+    describe('around the aimed time', () => {
+      const P = playTimeFrames(8, 3, 0);
+      const stub = () => {
+        const jobs: { near?: number | undefined }[] = [];
+        const runner = (job: { seeds: number[]; near?: number | undefined }) => {
+          jobs.push(job);
+          return { done: Promise.resolve([{ seed: 0xf500, frames: P + 62, changes: [] }, { seed: 0xf500, frames: P + 62 + 3599, changes: ['Frame type → 5'] }]), cancel: () => {} };
+        };
+        return { jobs, runner: runner as never };
+      };
+      it('asks for the times nearest the last armed target and shows how far each is from it', async () => {
+        const { jobs, runner } = stub();
+        mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        expect(jobs[0]!.near).toBe(P);
+        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62), ${formatPlayTime(P + 62 + 3599)} (+3661, 1 changes)`);
+      });
+      it('shows plain times when the aimed seed is a typed one, as there is no aimed time for it', async () => {
+        const { jobs, runner } = stub();
+        mount({ timesRunner: runner, lastAim: { seed: 0x1234, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        type(screen.getByLabelText('Seed (hex)'), 'F500');
+        await waitFor(() => expect(f500Cell()).toBe(`${formatPlayTime(P + 62)}, ${formatPlayTime(P + 62 + 3599)} (1 changes)`));
+        expect(jobs.at(-1)!.near).toBeUndefined();
+      });
     });
     const f500Cell = () => rows().find((x) => x.children[0]!.textContent === 'F500')!.children[5]!.textContent;
     it('hides candidates with no play time once the scan is in, and a box shows them again', async () => {
@@ -362,6 +403,21 @@ describe('Identify in the app', () => {
     // The options the nudge asked for and the encounters ticked are kept with it, for Identify's play times.
     const n = bestNudgeAt(C, OUTCOMES[7]!, P)!;
     expect(stored(store)).toMatchObject({ options: n.variant, seen: { zigzagoon: false, wurmple: false, wingull: false } });
+  });
+
+  it('the Calculator\'s Load from Run brings the encounters, options and aimed time of the last armed target', async () => {
+    const store = memoryStore();
+    const run = await armR(store);
+    fireEvent.click(run.getByLabelText('Zigzagoon'));
+    await waitFor(() => expect(stored(store)).toMatchObject({ seen: { zigzagoon: true, wurmple: false, wingull: false } }));
+    fireEvent.click(run.getByRole('button', { name: 'Abort' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }));
+    fireEvent.click(panel('calculator').getByText('Load from Run'));
+    const aim = stored(store)!;
+    const calc = JSON.parse(store.getItem('jirachi-toolkit:v1')!).calculator as { character: Record<string, unknown>; minutes: number; seconds: number; frames: number };
+    expect(calc.character).toMatchObject({ ...(aim.options as object), seenZigzagoon: true, seenWurmple: false, seenWingull: false });
+    expect([calc.minutes, calc.seconds, calc.frames]).toEqual([Math.floor(aim.frames / 3600), Math.floor(aim.frames / 60) % 60, aim.frames % 60]);
+    expect((panel('calculator').getByLabelText('Minutes') as HTMLInputElement).value).toBe(String(Math.floor(aim.frames / 3600)));
   });
 
   it('the aim follows the encounters ticked and the frames moved in the armed view', async () => {

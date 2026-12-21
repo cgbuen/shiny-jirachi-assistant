@@ -30,6 +30,8 @@ const SEEN_NOTE: Record<Starter, string> = {
 /** What the Run tab offers the Calculator. */
 export interface RunLink {
   character: Character;
+  /** The play time of the last armed target, in frames, or null before any Run was armed. */
+  aimFrames: number | null;
   idFrame: number | null;
   /** Why "Use in Run" is unavailable, or null. */
   useBlocked: string | null;
@@ -72,6 +74,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
               const { tid, sid, ...rest } = r.character;
               setState((s) => ({
                 ...s, character: { ...s.character, ...rest, ...(r.idFrame === null ? {} : { tid, sid }) }, idFrame: r.idFrame ?? s.idFrame,
+                ...(r.aimFrames === null ? {} : { minutes: Math.floor(r.aimFrames / 3600), seconds: Math.floor(r.aimFrames / 60) % 60, frames: r.aimFrames % 60 }),
               }));
             }}>Load from Run</button>
             <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter and clock to the Run plan'}

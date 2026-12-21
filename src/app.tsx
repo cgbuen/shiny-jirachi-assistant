@@ -17,6 +17,7 @@ import { runCueSettings } from './state/settings';
 import { prefersReducedMotion } from './cues/render';
 import type { PlanRunner } from './worker/plan-job';
 import type { Technique } from './core/planner';
+import type { Character } from './core/checksum';
 import { browserStore, type KeyValueStore } from './state/persist';
 import { identityLocked, choicesLocked, runCharacter } from './state/run';
 import { workerRunner } from './worker/worker-runner';
@@ -54,14 +55,19 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   // Once the stopwatch is running the console is running too, so the Run is the only tab until Start over or Arm and Abort.
   const locked = run.startedAt !== null;
   const optional = props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion };
+  // The Run's character with the options and encounters of the last armed target (what the nudge asked for), and the ids.
+  const aimedCharacter: Character = {
+    ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0,
+    ...(lastAim ? { ...lastAim.options, seenZigzagoon: lastAim.seen.zigzagoon, seenWurmple: lastAim.seen.wurmple, seenWingull: lastAim.seen.wingull } : {}),
+  };
   const panels: Record<TabId, () => ComponentChildren> = {
     run: () => <Run state={run} dispatch={dispatch} onLog={log.add} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
       {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />,
     calculator: () => <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
-      character: { ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0 }, idFrame: ids?.frame ?? null, useBlocked: blocked,
+      character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={{ ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0, ...(lastAim ? { ...lastAim.options, seenZigzagoon: lastAim.seen.zigzagoon, seenWurmple: lastAim.seen.wurmple, seenWingull: lastAim.seen.wingull } : {}) }}
+    identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={aimedCharacter}
       onAddLog={(found, aim) => {
         const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim));
         log.replaceAll(r.attempts);

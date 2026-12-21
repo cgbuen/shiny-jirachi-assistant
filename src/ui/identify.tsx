@@ -21,6 +21,15 @@ const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const SHOWN_TIMES = 3;
+
+/** A play time, with its distance from the aimed time (when known) and its option changes. */
+function timeLabel(t: PlayTime, aimFrames: number | null): string {
+  const notes = [
+    ...(aimFrames === null ? [] : [`${t.frames - aimFrames > 0 ? '+' : ''}${t.frames - aimFrames}`]),
+    ...(t.changes.length ? [`${t.changes.length} changes`] : []),
+  ];
+  return formatPlayTime(t.frames) + (notes.length ? ` (${notes.join(', ')})` : '');
+}
 /** A second observation starts at a level different from the first, so it separates the seeds. */
 const SECOND_LEVEL = 10;
 
@@ -108,6 +117,8 @@ export function Identify(props: {
   const aim = typedAim(s.aim) ?? props.lastAim?.seed ?? null;
   const aimBad = /[^0-9A-F]/i.test(s.aim.trim());
   const aimFromRun = typedAim(s.aim) === null && props.lastAim !== null;
+  // The aimed time is only known for the seed that was armed; a typed seed has none.
+  const aimFrames = props.lastAim !== null && aim === props.lastAim.seed ? props.lastAim.frames : null;
   const near = useMemo(() => (aim === null || listed.length === 0 ? null : nearTarget(listed, aim, s.window)), [aim, listed, s.window]);
 
   // Play times need the Run's TID and SID. The options stay as set; "every option" can take a few seconds.
@@ -115,7 +126,7 @@ export function Identify(props: {
   const [timesError, setTimesError] = useState<string | null>(null);
   const [timesProgress, setTimesProgress] = useState(0);
   const charKey = JSON.stringify(props.character); // a new but equal character must not restart the scan
-  const scanSetup = `${charKey}|${props.hasIds}|${s.tune}`;
+  const scanSetup = `${charKey}|${props.hasIds}|${s.tune}|${aimFrames}`;
   const lastSetup = useRef(scanSetup);
   useEffect(() => {
     // A new list of candidates keeps the old play times on screen until the scan finishes; a new character or
@@ -126,7 +137,7 @@ export function Identify(props: {
     if (!props.hasIds || listed.length === 0) return;
     const seeds = listed.map((c) => c.seed);
     const run = (props.timesRunner ?? workerTimesRunner)(
-      { character: props.character, seeds, tune: s.tune, limitPerSeed: 50 },
+      { character: props.character, seeds, tune: s.tune, limitPerSeed: 50, near: aimFrames ?? undefined },
       (p) => setTimesProgress(p.total === 0 ? 0 : p.done / p.total),
     );
     run.done.then((r) => { if (r) setTimes({ seeds: new Set(seeds), list: r }); }, (e: unknown) => setTimesError(e instanceof Error ? e.message : 'The play time search failed.'));
@@ -202,9 +213,10 @@ export function Identify(props: {
               {near ? (
                 <p data-testid="near-status">
                   {near.supported ? <><span class="tag ok">supported</span>{' '}</> : null}
-                  {near.supported
+                  {near.within.length > 0
                     ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} of {hex4(aim!)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.distance})`).join(', ')}.</>
                     : <>No candidate is within {near.window} of {hex4(aim!)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} away` : 'none'}.</>}
+                  {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
                   {' '}<span data-testid="luck">Chance that a miss lands on one of the {listed.length} candidates by luck: <b>{pct(near.luck)}</b> ({listed.length} × {2 * near.window + 1} / 65,536).</span>
                 </p>
               ) : null}
@@ -226,7 +238,7 @@ export function Identify(props: {
                           {props.hasIds ? <td class="m">
                             {timesError !== null ? <Tip text={timesError}><span class="mute">failed</span></Tip> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
                               : ts.length === 0 ? <span class="mute">none</span>
-                                : <>{ts.slice(0, SHOWN_TIMES).map((t) => formatPlayTime(t.frames) + (t.changes.length ? ` (${t.changes.length} changes)` : '')).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
+                                : <>{ts.slice(0, SHOWN_TIMES).map((t) => timeLabel(t, aimFrames)).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
                           </td> : null}
                         </tr>
                       );
@@ -235,7 +247,7 @@ export function Identify(props: {
                 </table>
               </div>
               {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
-              {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.</p> : null}
+              {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.{aimFrames !== null ? ' The times nearest the aimed time come first, each with how many frames it is from it.' : ''}</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}

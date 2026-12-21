@@ -73,6 +73,8 @@ export const seedDistance = (a: number, b: number): number => {
 };
 
 export const DEFAULT_WINDOW = 20;
+/** A near miss only counts as support when a hit by luck is less likely than this. */
+export const SUPPORT_LUCK = 0.05;
 
 export interface NearTarget {
   /** Candidates within `window` seed steps of the aimed seed, nearest first. */
@@ -82,7 +84,7 @@ export interface NearTarget {
   /** Chance that at least this many fall in the window by luck: candidates * (2w+1) / 65536, capped at 1. */
   luck: number;
   window: number;
-  /** "supported": at least one candidate is within the window of the aim. */
+  /** "supported": a candidate is within the window of the aim, and that would be unlikely by luck (under SUPPORT_LUCK). */
   supported: boolean;
 }
 
@@ -91,10 +93,8 @@ export function nearTarget(candidates: readonly Spread[], aimSeed: number, windo
   const ranked = candidates.map((spread) => ({ spread, distance: seedDistance(spread.seed, aimSeed) }))
     .sort((a, b) => a.distance - b.distance || a.spread.seed - b.spread.seed);
   const within = ranked.filter((r) => r.distance <= w);
-  return {
-    within, nearest: ranked[0] ?? null, window: w, supported: within.length > 0,
-    luck: Math.min(1, (candidates.length * (2 * w + 1)) / 65536),
-  };
+  const luck = Math.min(1, (candidates.length * (2 * w + 1)) / 65536);
+  return { within, nearest: ranked[0] ?? null, window: w, supported: within.length > 0 && luck < SUPPORT_LUCK, luck };
 }
 
 export interface PlayTime {
@@ -107,8 +107,10 @@ export interface PlayTime {
 /**
  * Play times whose checksum equals one of `seeds`, for this character (its options as set, or every option
  * combination with `tune`). Sorted by seed, then number of option changes, then time. `limitPerSeed` caps each list.
+ * With `near` (a play time in frames) the last key is the distance from it instead of the time, so the cap keeps
+ * the times closest to the one aimed at.
  */
-export function* playTimesSteps(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20): Generator<Progress, PlayTime[]> {
+export function* playTimesSteps(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20, near?: number): Generator<Progress, PlayTime[]> {
   const wanted = new Uint8Array(65536);
   for (const s of seeds) wanted[s & 0xffff] = 1;
   const current = variantOf(c);
@@ -133,15 +135,16 @@ export function* playTimesSteps(c: Character, seeds: readonly number[], tune: bo
       }
     }
   }
-  found.sort((a, b) => a.seed - b.seed || a.n - b.n || a.frames - b.frames);
+  const away = (frames: number) => (near === undefined ? 0 : Math.abs(frames - near));
+  found.sort((a, b) => a.seed - b.seed || a.n - b.n || away(a.frames) - away(b.frames) || a.frames - b.frames);
   const kept = new Map<number, number>();
   return found.filter((p) => { const k = (kept.get(p.seed) ?? 0) + 1; kept.set(p.seed, k); return k <= limitPerSeed; })
     .map(({ seed, frames, changes }) => ({ seed, frames, changes }));
 }
 
 /** The same list, computed in one go. */
-export function playTimesFor(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20): PlayTime[] {
-  const g = playTimesSteps(c, seeds, tune, limitPerSeed);
+export function playTimesFor(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20, near?: number): PlayTime[] {
+  const g = playTimesSteps(c, seeds, tune, limitPerSeed, near);
   let step = g.next();
   while (!step.done) step = g.next();
   return step.value;

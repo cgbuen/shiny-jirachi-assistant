@@ -136,6 +136,19 @@ describe('near-target check', () => {
     expect(nearTarget([], 5).nearest).toBeNull();
     expect(nearTarget([], 5).luck).toBe(0);
   });
+  it('is not supported when so many candidates fill the window that a hit is likely by luck (5% or more)', () => {
+    const all = allSpreads();
+    const r = nearTarget(all, 0, 20);
+    expect(r.within.length).toBeGreaterThan(0);
+    expect(r.supported).toBe(false);
+    expect(r.luck).toBe(1);
+    // Just under the line is still supported: 3 candidates, window 400 is 3 * 801 / 65536 = 3.7%.
+    const few = nearTarget([0x1000, 0x2000, 0x3000].map(spreadOf), 0x1000, 400);
+    expect(few.luck).toBeLessThan(0.05);
+    expect(few.supported).toBe(true);
+    // 5% exactly is not under 5%: 41 candidates in a 1-wide window is 41/65536, so use a wide window instead.
+    expect(nearTarget([0x1000, 0x2000, 0x3000, 0x4000].map(spreadOf), 0x1000, 410).supported).toBe(false); // 4 * 821 / 65536 = 5.01%
+  });
   it('distance wraps around the end of the 16 bit range, and the luck chance is capped at 1', () => {
     expect(seedDistance(0xfffe, 0x0003)).toBe(5);
     expect(seedDistance(0x0003, 0xfffe)).toBe(5);
@@ -161,6 +174,24 @@ describe('play times per candidate', () => {
     expect(t.map((p) => p.seed)).toEqual([...t.map((p) => p.seed)].sort((a, b) => a - b));
     const own = t.filter((p) => p.seed === 0x2354);
     expect(own.map((p) => p.changes.length)).toEqual([...own.map((p) => p.changes.length)].sort((a, b) => a - b));
+  });
+  it('with a reference time, lists each seed nearest to it first, and the cap keeps the nearest rather than the earliest', () => {
+    const at = (m: number, sec: number, f: number) => m * 3600 + sec * 60 + f;
+    const t = playTimesFor(R, [0xf500], false, 50, at(8, 2, 27));
+    expect(t[0]!.frames).toBe(at(8, 2, 27));
+    const distances = t.map((p) => Math.abs(p.frames - at(8, 2, 27)));
+    expect(distances).toEqual([...distances].sort((a, b) => a - b));
+    // A time late in the hour is beyond the first few by clock, so only a nearest first cap keeps it.
+    const everything = playTimesFor(R, [0xf500], false, 1e9);
+    const lastOne = everything.reduce((a, b) => (b.frames > a.frames ? b : a));
+    const late = playTimesFor(R, [0xf500], false, 3, lastOne.frames - 5);
+    expect(late.map((p) => p.frames)).toContain(lastOne.frames);
+    expect(late).toHaveLength(3);
+    expect(playTimesFor(R, [0xf500], false, 3).map((p) => p.frames)).not.toContain(lastOne.frames);
+  });
+  it('without a reference time, the order is by time as before', () => {
+    const t = playTimesFor(R, [0xf500], false, 5);
+    expect(t.map((p) => p.frames)).toEqual([...t.map((p) => p.frames)].sort((a, b) => a - b));
   });
   it('with every seed wanted it visits every play time of the hour exactly once, the last being 59m59s59f', () => {
     const t = playTimesFor(R, Array.from({ length: 65536 }, (_, i) => i), false, 1e9);
