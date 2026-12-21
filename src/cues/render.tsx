@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Cue } from '../core/scheduler';
-import { flashEnabled, type CueSettings } from './gating';
+import { audioContext, decodeBeep, ensureRunning, startAudioCues } from './audio';
+import { flashEnabled, soundEnabled, type CueSettings } from './gating';
 import { scheduleCues, startCueLoop, type FlashKind, type Fired } from './raf-engine';
 import { sweepAt } from './sweep';
 
@@ -18,8 +19,8 @@ export interface CueRun {
 }
 
 /**
- * Draws the visual cues for a run inside one panel: the sweep bar (always shown while running) and, if
- * flashing is on, the panel's own background flash (mid-tone colors, a different one for the final cue).
+ * Draws the cues for a run inside one panel: the sweep bar (always shown while running), the cue sound when the
+ * mode has one, and, if flashing is on, the panel's own background flash (mid-tone colors, a different one for the final cue).
  * `children` (the countdown, for example) sit in the panel and flash with it. Nothing outside the panel
  * flashes; there is no full-page mode.
  */
@@ -33,7 +34,9 @@ export function CueRunner(props: {
 }) {
   const reduced = props.reducedMotion ?? prefersReducedMotion();
   const flashOn = flashEnabled(props.settings, reduced);
+  const soundOn = soundEnabled(props.settings);
   const [flash, setFlash] = useState<FlashKind>('none');
+  const [blocked, setBlocked] = useState(false);
   const [ticks, setTicks] = useState<number[]>([]);
   const fill = useRef<HTMLDivElement>(null);
   const last = useRef<{ flash: FlashKind; key: string }>({ flash: 'none', key: '' });
@@ -61,9 +64,28 @@ export function CueRunner(props: {
     return () => { cb.current.onEnd?.(loop.period()); loop.stop(); last.current = { flash: 'none', key: '' }; setFlash('none'); };
   }, [props.run, props.settings.flashMs, props.settings.latencyMs, flashOn]);
 
+  // The sound: every cue is scheduled at once on the audio clock once the beep is decoded.
+  useEffect(() => {
+    const run = props.run;
+    setBlocked(false);
+    if (!run || !soundOn) return;
+    let cancelled = false;
+    let handle: { stop: () => void } | undefined;
+    const { sound, volume, audioLatencyMs } = props.settings;
+    (async () => {
+      const ctx = audioContext();
+      if (!ctx || !(await ensureRunning(ctx))) { if (!cancelled) setBlocked(true); return; }
+      const buffer = await decodeBeep(ctx, sound);
+      if (cancelled) return;
+      handle = startAudioCues({ ctx, buffer, cues: run.cues, startedAt: run.startedAt, latencyMs: audioLatencyMs, volume });
+    })().catch(() => { if (!cancelled) setBlocked(true); });
+    return () => { cancelled = true; handle?.stop(); };
+  }, [props.run, soundOn, props.settings.sound, props.settings.volume, props.settings.audioLatencyMs]);
+
   return (
     <div class={flash === 'none' ? 'cue-panel' : `cue-panel ${flash}`} hidden={!props.run} data-testid="cue-panel">
       {props.children}
+      {blocked ? <p class="notice" role="status" data-testid="sound-blocked">The browser did not allow sound, so this run has no sound. Click the page, then start again.</p> : null}
       <div class="sweep" role="img" aria-label="Sweep bar: time to the final cue">
         <div class="sweep-fill" ref={fill} />
         {ticks.map((x, i) => (

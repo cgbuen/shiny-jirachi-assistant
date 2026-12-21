@@ -153,7 +153,7 @@ describe('loop control', () => {
 describe('photosensitivity gating', () => {
   const s = DEFAULT_CUES;
   it('defaults: 120ms flash, no delay, follow the system setting', () => {
-    expect(s).toEqual({ flashMs: 120, latencyMs: 0, noFlash: null });
+    expect(s).toMatchObject({ flashMs: 120, latencyMs: 0, noFlash: null });
   });
 
   it('an interval below 334ms (more than three flashes a second) needs confirmation, 334 does not', () => {
@@ -179,8 +179,8 @@ describe('photosensitivity gating', () => {
 
   it('reads saved settings field by field and clamps', () => {
     expect(parseCueSettings(undefined)).toEqual(DEFAULT_CUES);
-    expect(parseCueSettings({ flashMs: 5, latencyMs: 99999, noFlash: true })).toEqual({ flashMs: 20, latencyMs: 1000, noFlash: true });
-    expect(parseCueSettings({ flashMs: 'x', latencyMs: -40.4, noFlash: 'yes' })).toEqual({ flashMs: 120, latencyMs: -40, noFlash: null });
+    expect(parseCueSettings({ flashMs: 5, latencyMs: 99999, noFlash: true })).toMatchObject({ flashMs: 20, latencyMs: 1000, noFlash: true });
+    expect(parseCueSettings({ flashMs: 'x', latencyMs: -40.4, noFlash: 'yes' })).toMatchObject({ flashMs: 120, latencyMs: -40, noFlash: null });
     expect(parseCueSettings({ flashMs: NaN })).toEqual(DEFAULT_CUES);
   });
 });

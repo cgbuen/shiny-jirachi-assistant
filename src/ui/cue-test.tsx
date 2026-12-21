@@ -5,6 +5,7 @@ import {
   FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings,
 } from '../cues/gating';
 import type { Fired } from '../cues/raf-engine';
+import { AudioControls } from './audio-controls';
 import { Card, Check, FieldGroup, NumberField } from './controls';
 
 const LEAD_MS = 6000;
@@ -61,12 +62,19 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
       <FieldGroup id="cue-fields">
         <NumberField label="Test interval (ms)" value={interval} min={1} max={60_000} onChange={setInterval_} id="cue-interval" />
         <NumberField label="Test beeps" value={beeps} min={1} max={20} onChange={setBeeps} id="cue-beeps" />
-        <NumberField label="Flash length (ms)" value={settings.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => update({ flashMs: v })} id="cue-flash" />
-        <NumberField label="Display delay (ms)" value={settings.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => update({ latencyMs: v })} id="cue-delay" />
       </FieldGroup>
-      <p class="mute">Display delay: how late the flash reaches your eyes (screen, capture card). A positive number draws the flash that much earlier.</p>
-      <Check label="No flashing (sweep bar only)" checked={!flashing} onChange={(v) => update({ noFlash: v })}
-        note={settings.noFlash === null && reduced ? 'Following your system "reduce motion" setting.' : ''} />
+      <AudioControls id="cue-test" settings={settings} onChange={update} />
+      {settings.mode === 'audio' ? null : (
+        <>
+          <FieldGroup id="cue-visual">
+            <NumberField label="Flash length (ms)" value={settings.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => update({ flashMs: v })} id="cue-flash" />
+            <NumberField label="Display delay (ms)" value={settings.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => update({ latencyMs: v })} id="cue-delay" />
+          </FieldGroup>
+          <p class="mute">Display delay: how late the flash reaches your eyes (screen, capture card). A positive number draws the flash that much earlier.</p>
+          <Check label="No flashing (sweep bar only)" checked={!flashing} onChange={(v) => update({ noFlash: v })}
+            note={settings.noFlash === null && reduced ? 'Following your system "reduce motion" setting.' : ''} />
+        </>
+      )}
       {needConfirm && (
         <div class="notice" role="alert">
           An interval below {FAST_INTERVAL_MS}ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
@@ -78,7 +86,7 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
           : <button type="button" class="btn primary" disabled={!canStart} onClick={startRun}>Start cue test</button>}
       </div>
       <CueRunner run={run} settings={settings} reducedMotion={reduced} onFire={(f) => setObserved((o) => [...o, f])} onEnd={setPeriodMs}>
-        <p class="mute">Cue panel: this box flashes on each cue ({flashing ? 'orange on the final cue' : 'flashing is off, watch the sweep bar'}).</p>
+        <p class="mute">Cue panel: this box flashes on each cue ({flashing ? 'orange on the final cue' : settings.mode === 'audio' ? 'Audio mode: listen, and watch the sweep bar' : 'flashing is off, watch the sweep bar'}).</p>
       </CueRunner>
       {observed.length > 0 && (
         <div class="cue-results">

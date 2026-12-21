@@ -167,3 +167,50 @@ describe('CueRunner panel', () => {
     expect(ends[0]).toBeCloseTo(100, 6);
   });
 });
+
+describe('cue type controls', () => {
+  it('Visual shows no sound controls, Audio and Both do, and Audio hides the flash controls', () => {
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    expect(screen.queryByLabelText('Sound')).toBeNull();
+    expect(screen.getByLabelText('Flash length (ms)')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Both'));
+    expect((screen.getByLabelText('Sound') as HTMLSelectElement).value).toBe('ping1');
+    expect(screen.getByLabelText('Volume (0 to 100)')).toBeTruthy();
+    expect(screen.getByLabelText('Audio delay (ms)')).toBeTruthy();
+    expect(screen.getByLabelText('Flash length (ms)')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Audio'));
+    expect(screen.queryByLabelText('Flash length (ms)')).toBeNull();
+    expect(screen.queryByLabelText('Display delay (ms)')).toBeNull();
+    expect(screen.getByLabelText('Audio delay (ms)')).toBeTruthy();
+  });
+  it('offers the four sounds and saves the choices', () => {
+    const store = memoryStore();
+    render(<CueTestHarness store={store} reducedMotion={false} />);
+    fireEvent.click(screen.getByLabelText('Audio'));
+    expect([...(screen.getByLabelText('Sound') as HTMLSelectElement).options].map((o) => o.value)).toEqual(['ping1', 'ping2', 'click1', 'clack']);
+    fireEvent.change(screen.getByLabelText('Sound'), { target: { value: 'clack' } });
+    type('Volume (0 to 100)', '40');
+    type('Audio delay (ms)', '80');
+    expect(JSON.parse(store.raw()!).cues).toMatchObject({ mode: 'audio', sound: 'clack', volume: 40, audioLatencyMs: 80 });
+  });
+  it('the cue type has a tooltip that names the Both and Bluetooth risks', () => {
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    const tip = screen.getByTestId('mode-tip').querySelector('[role=note]')!;
+    expect(tip.getAttribute('aria-label') ?? tip.textContent).toMatch(/Both/);
+    expect(document.body.innerHTML).toMatch(/Bluetooth/);
+  });
+  it('the fast-interval flash warning does not apply to Audio mode', () => {
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    type('Test interval (ms)', '200');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Audio'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
+  });
+  it('says so when the browser has no sound, and still shows the run', () => {
+    vi.useFakeTimers();
+    render(<CueTestHarness store={memoryStore({ cues: { mode: 'audio' } })} reducedMotion={false} />);
+    fireEvent.click(screen.getByText('Start cue test'));
+    return vi.waitFor(() => expect(screen.getByTestId('sound-blocked').textContent).toContain('no sound')).finally(() => vi.useRealTimers());
+  });
+});
