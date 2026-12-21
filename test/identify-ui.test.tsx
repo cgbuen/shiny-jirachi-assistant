@@ -34,6 +34,9 @@ const rows = () => [...document.querySelectorAll('[data-testid=candidates] tbody
 const mount = (extra: Partial<Parameters<typeof Identify>[0]> = {}, store = memoryStore()) =>
   render(<Identify store={store} character={R} hasIds={true} lastAim={null} {...extra} />);
 
+/** The luck explanation lives in the tooltip label next to the status sentence. */
+const luckTip = () => screen.getByTestId('luck').querySelector('.info')!.getAttribute('aria-label')!;
+
 describe('Identify tab', () => {
   it('keeps every field when several are edited before the page redraws', () => {
     mount();
@@ -140,17 +143,19 @@ describe('Identify tab', () => {
       expect(screen.getByTestId('near-status').textContent).toContain('2354 (0)');
     });
 
-    it('shows the luck percentage: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
+    it('keeps the luck percentage in a tooltip, not in the sentence: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
       mount({ hasIds: false, lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 seed steps of F500');
       expect(screen.getByTestId('near-status').textContent).not.toContain('supported');
-      expect(screen.getByTestId('luck').textContent).toContain('3.4%');
-      expect(screen.getByTestId('luck').textContent).toContain('54 × 41 / 65,536');
+      expect(screen.getByTestId('near-status').textContent).not.toContain('3.4%'); // only the tooltip carries it
+      expect(screen.getByTestId('near-status').textContent).not.toContain('by luck');
+      expect(luckTip()).toContain('3.4%');
+      expect(luckTip()).toContain('54 × 41 / 65,536');
       fireEvent.click(screen.getByLabelText('Salac'));
-      expect(screen.getByTestId('luck').textContent).toContain('1.9%');
+      expect(luckTip()).toContain('1.9%');
       type(screen.getByLabelText('Near window (seed steps)'), '0');
-      expect(screen.getByTestId('luck').textContent).toContain('31 × 1 / 65,536');
+      expect(luckTip()).toContain('31 × 1 / 65,536');
     });
 
     it('does not call it support when the window holds so many candidates that a hit is likely by luck', () => {
@@ -185,7 +190,7 @@ describe('Identify tab', () => {
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 frames of the aimed time (08m 03s 00F). The nearest is F500, 62 frames away.'));
         type(screen.getByLabelText('Near window (frames)'), '100');
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of the aimed time (08m 03s 00F): F500 (+62).'));
-        expect(screen.getByTestId('luck').textContent).toContain('× 201 / 65,536');
+        expect(luckTip()).toContain('× 201 / 65,536');
       });
       it('says it is checking while the play times are on their way, and uses seed steps if the search fails', async () => {
         mount({ lastAim, timesRunner: (() => ({ done: new Promise(() => {}), cancel: () => {} })) as never });

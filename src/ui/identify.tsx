@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import {
-  findCandidates, loggedResult, nearTarget, nearTargetByTime, observationNote, validateObservation, type Observation, type PlayTime,
+  SUPPORT_LUCK, findCandidates, loggedResult, nearTarget, nearTargetByTime, observationNote, validateObservation, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
@@ -15,7 +15,7 @@ import type { DerivedOutcome, Identification, PickedCandidate } from '../core/at
 import { copyText } from './clipboard';
 import { Tip } from './tip';
 import { TYPING_PAUSE_MS, useLingering } from './use-lingering';
-import { Card, Check, FieldGroup, NumberField, Segmented, TextField } from './controls';
+import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField } from './controls';
 
 const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
@@ -259,7 +259,7 @@ export function Identify(props: {
                     ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
                     : <>No candidate is within {near.window} {nearWhere(near, aim!, aimFrames)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
                   {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
-                  {' '}<span data-testid="luck">Chance that a miss lands on one of the {listed.length} candidates by luck: <b>{pct(near.luck)}</b> ({listed.length} × {2 * near.window + 1} / 65,536).</span>
+                  {' '}<span data-testid="luck"><InfoTip text={`Chance that a miss lands on one of the ${listed.length} candidates by luck: ${pct(near.luck)} (${listed.length} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`} /></span>
                 </p>
               ) : null}
               {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
