@@ -8,7 +8,7 @@ import { clampInt } from './u32';
 export const DEAD_BATTERY_SEED = 0x5a0;
 /** Highest frame the Variable Offset engine accepts (SPEC 5.6); searches stop here. */
 export const MAX_ID_FRAME = 16_776_959;
-export const DEFAULT_MAX_ID_FRAME = 20_000;
+const DEFAULT_MAX_ID_FRAME = 20_000;
 
 const next = (s: number): number => (Math.imul(s, 0x41c64e6d) + 0x6073) >>> 0;
 

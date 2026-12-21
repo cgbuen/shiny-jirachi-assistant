@@ -3,12 +3,11 @@ import type { Berry } from './jirachi';
 import { CHARSET } from './charset';
 import type { PlanConstants } from './flowplan';
 
-// The attempt log (SPEC 5.11): one record per attempt, JSON export and import, and the model status derived
-// from it. Pure data and validation, no storage. Nothing here ever modifies an existing log when a file is
+// The attempt log (SPEC 5.11): one record per attempt, and JSON export and import. Pure data and validation, no storage. Nothing here ever modifies an existing log when a file is
 // bad: the parsers return an error and the caller keeps what it has.
 
 export const LOG_FORMAT = 'jirachi-attempt-log';
-export const LOG_VERSION = 1;
+const LOG_VERSION = 1;
 export const MAX_NOTES = 2000;
 
 /** The cue settings in force for the attempt. */
@@ -37,6 +36,7 @@ export interface Identification {
   nearestSeed: number | null;
   /** In frames when `nearestUnit` is "frames", otherwise in seed steps (older entries). */
   nearestDistance: number | null;
+  /** Present, as "frames", on entries whose distance is in frames. Absent on older entries, whose distance is in seed steps. */
   nearestUnit?: 'frames';
   /** Observed level, for reference. */
   level: number | null;

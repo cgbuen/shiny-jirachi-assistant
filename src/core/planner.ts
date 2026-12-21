@@ -177,7 +177,7 @@ export function rankTargets<T extends TargetRow>(scored: readonly T[], minCovera
     .sort((a, b) => b.coverage - a.coverage || a.frames - b.frames);
 }
 
-/** Convenience: score, then rank, a whole-minute window. */
+/** Score, then rank, a whole-minute window in one call. The app scores in the plan worker (`scoreWindow`), so this is the form the tests use. */
 export function planTargets(c: Character, t: Technique): ScoredTarget[] {
   const [a, b] = t.windowMinutes;
   return rankTargets(finish(scoreWindow(c, a * 3600, b * 3600 + 3599)), t.minCoverage);

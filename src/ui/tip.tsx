@@ -34,12 +34,12 @@ function place(el: HTMLElement, b: HTMLElement) {
   b.style.top = `${Math.round(top)}px`;
 }
 
-export function hideTip() {
+function hideTip() {
   if (owner) { owner.removeAttribute('aria-describedby'); owner = null; }
   if (box) box.hidden = true;
 }
 
-export function showTip(el: HTMLElement, text: string) {
+function showTip(el: HTMLElement, text: string) {
   if (!listening) {
     listening = true;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });

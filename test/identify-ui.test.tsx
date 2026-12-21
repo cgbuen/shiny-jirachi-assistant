@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
 import { formatPlayTime, hex4, type Character, type Clock } from '../src/core/checksum';
-import { NO_EVS, findCandidates, loggedResult, playTimesFor, statsAt } from '../src/core/identify';
+import { DEFAULT_WINDOW, NO_EVS, findCandidates, loggedResult, playTimesFor, statsAt } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
 import { natureIndex } from '../src/core/natures';
 import { NOTHING_SEEN } from '../src/core/nudge';
@@ -59,7 +59,7 @@ describe('Identify tab', () => {
     mount();
     const evs = () => document.querySelector('details.evs') as HTMLDetailsElement;
     expect(evs().open).toBe(false);
-    expect(within(evs()).getByLabelText('HP EV')).toBeTruthy(); // still there for typing
+    expect((within(evs()).getByLabelText('HP EV') as HTMLInputElement).value).toBe('0'); // still there for typing, unset
     type(screen.getByLabelText('HP EV'), '4');
     expect(evs().open).toBe(true);
   });
@@ -187,7 +187,7 @@ describe('Identify tab', () => {
       it('measures the window in frames of play time, with the window labelled that way', async () => {
         mount({ lastAim, timesRunner: (() => runner) as never });
         own();
-        expect(screen.getByLabelText('Near window (frames)')).toBeTruthy();
+        expect((screen.getByLabelText('Near window (frames)') as HTMLInputElement).value).toBe(String(DEFAULT_WINDOW));
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 frames of the aimed time (08m 03s 00F). The nearest is F500, 62 frames away.'));
         type(screen.getByLabelText('Near window (frames)'), '100');
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of the aimed time (08m 03s 00F): F500 (+62).'));
@@ -254,6 +254,19 @@ describe('Identify tab', () => {
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
         expect(jobs[0]!.near).toBe(P);
         expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62), ${formatPlayTime(P + 62 + 3599)} (+3661, Frame type → 5)`);
+      });
+      it('says which play time the near check uses, only when it is measuring by time', async () => {
+        const { runner } = stub();
+        mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        const note = () => document.body.textContent!;
+        expect(note()).toContain('The near check uses the time with the fewest option changes, because a plan that was followed needs none.');
+        cleanup();
+        mount({ timesRunner: runner as never, lastAim: null });
+        own();
+        await waitFor(() => expect(rows().length).toBeGreaterThan(0));
+        expect(note()).not.toContain('The near check uses');
       });
       it('names the option changes of a play time', async () => {
         const { runner } = stub();
@@ -517,7 +530,7 @@ describe('Identify tab', () => {
       type(obs(1).getByLabelText('Spe'), '15'); // the real value is back before the pause ends
       expect(rows()).toHaveLength(54);
       type(obs(1).getByLabelText('Spe'), '1');
-      await waitFor(() => expect(screen.getByTestId('none')).toBeTruthy(), { timeout: 1500 });
+      await waitFor(() => expect(screen.getByTestId('none').textContent).toBe('No seed gives these stats. Check each number, the level and the EVs.'), { timeout: 1500 });
       expect(rows()).toHaveLength(0);
     });
   });
@@ -566,7 +579,7 @@ describe('Identify in the app', () => {
     const store = memoryStore();
     const run = await armR(store);
     const want = nudgeSeed(false, false, false);
-    expect(want).toBeDefined();
+    expect(want).toEqual(expect.any(Number)); // the seed of a nudge exists for this outcome
     // Aborting returns to the Run, so the tabs work again and the aim is still known.
     fireEvent.click(run.getByRole('button', { name: 'Abort' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
@@ -604,7 +617,7 @@ describe('Identify in the app', () => {
     // Move one frame (either way) for an outcome that has a nudge there, and the aim follows both.
     const all = [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [true, true, false], [true, false, true], [false, true, true], [true, true, true]] as const;
     const pick = all.flatMap(([z, w, g]) => ([1, -1] as const).map((d) => ({ z, w, g, d }))).find((x) => nudgeSeed(x.z, x.w, x.g, P + x.d) !== undefined)!;
-    expect(pick).toBeDefined();
+    expect(pick).toMatchObject({ d: expect.any(Number) }); // an outcome with a nudge one frame away exists
     for (const [name, want] of [['Zigzagoon', pick.z], ['Wurmple', pick.w], ['Wingull', pick.g]] as const) {
       if ((run.getByLabelText(name) as HTMLInputElement).checked !== want) fireEvent.click(run.getByLabelText(name));
     }
@@ -621,7 +634,7 @@ describe('Identify in the app', () => {
     fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
-    expect(screen.getByTestId('needs-tid')).toBeTruthy();
+    expect(screen.getByTestId('needs-tid').textContent).toBe('Play times need the TID. Look it up in the Run tab first, and they appear here.');
     expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(5);
   });
 });

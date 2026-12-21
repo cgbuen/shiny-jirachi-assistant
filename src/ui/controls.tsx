@@ -69,7 +69,7 @@ export function FieldGroup(props: { id: string; class?: string; children: Compon
  * What an input needs to show an error: the id for its `aria-describedby`, and the inline error to render under
  * it when it is not in a FieldGroup. `label` names the field in the group's line ('' when the message names it).
  */
-export function useFieldError(id: string, label: string, message: string | null) {
+function useFieldError(id: string, label: string, message: string | null) {
   const group = useContext(GroupContext);
   useEffect(() => {
     group?.report(id, label, message);
@@ -131,7 +131,7 @@ export function NumberField(props: {
 }
 
 /** Text that is a whole number within [min, max] (optional sign, surrounding spaces allowed), else null. */
-export function parseWhole(text: string, min: number, max: number): number | null {
+function parseWhole(text: string, min: number, max: number): number | null {
   const t = text.trim();
   if (!/^[+-]?\d+$/.test(t)) return null;
   const n = Number(t);

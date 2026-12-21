@@ -79,6 +79,7 @@ export function rankOptions<T extends TargetRow>(options: readonly Summary<T>[])
 /**
  * Score the preferred combination (the character's starter and clock). If it meets the minimum coverage the
  * result has no alternatives; otherwise all eight other combinations are scored and ranked. Yields progress.
+ * The app scores one combination at a time through `scoreCombo` in the plan worker, so this whole-run form is what the tests use.
  */
 export function* findPath(c: Character, t: Technique, w: PathWindow): Generator<Progress, PathResult> {
   const combos = STARTERS.flatMap((s) => CLOCKS.map((k) => [s, k] as const));

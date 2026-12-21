@@ -62,10 +62,11 @@ describe('candidate search', () => {
     expect(c.map((s) => s.seed)).toEqual([...c.map((s) => s.seed)].sort((a, b) => a - b));
     expect(c.every((s) => s.nature === 'Mild')).toBe(true);
   });
-  it('the berry filter keeps only that berry', () => {
-    expect(findCandidates([LV5], { berry: 'Salac' })).toHaveLength(31);
-    expect(findCandidates([LV5], { berry: 'Ganlon' })).toHaveLength(23);
-    expect(findCandidates([LV5], { berry: null })).toHaveLength(54);
+  it('the berry rule splits the 54 candidates into 31 Salac and 23 Ganlon', () => {
+    const all = findCandidates([LV5]);
+    expect(all).toHaveLength(54);
+    expect(all.filter((c) => c.berry === 'Salac')).toHaveLength(31);
+    expect(all.filter((c) => c.berry === 'Ganlon')).toHaveLength(23);
   });
   it('without a nature the stats still pin the nature (the candidates are the same here)', () => {
     const c = findCandidates([{ level: LV5.level, stats: LV5.stats, evs: LV5.evs }]);
@@ -122,7 +123,7 @@ describe('near-target check', () => {
     const c = findCandidates([LV5]);
     expect(nearTarget(c, 0xf500).luck).toBeCloseTo((54 * 41) / 65536, 12);
     expect(nearTarget(c, 0xf500).luck * 100).toBeCloseTo(3.38, 2);
-    expect(nearTarget(findCandidates([LV5], { berry: 'Salac' }), 0xf500).luck * 100).toBeCloseTo(1.94, 2);
+    expect(nearTarget(findCandidates([LV5]).filter((c) => c.berry === 'Salac'), 0xf500).luck * 100).toBeCloseTo(1.94, 2);
     expect(nearTarget(c, 0xf500, 0).luck).toBeCloseTo(54 / 65536, 12);
     expect(DEFAULT_WINDOW).toBe(20);
   });

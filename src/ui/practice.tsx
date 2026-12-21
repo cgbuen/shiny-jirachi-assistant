@@ -8,7 +8,7 @@ import type { CueSettings } from '../cues/gating';
 import { Card, FieldGroup, NumberField } from './controls';
 
 /** One practice timer: the final cue lands this long after it starts (more if the cue group is longer). */
-export const TRIAL_MS = 5000;
+const TRIAL_MS = 5000;
 const GRACE_MS = 1000;
 const GAP_MS = 800;
 

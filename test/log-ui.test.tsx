@@ -40,7 +40,7 @@ describe('Log tab', () => {
     goto('Log');
     expect(screen.queryByTestId('model-banner')).toBeNull();
     expect(document.body.textContent).not.toContain('Model:');
-    expect(screen.getByTestId('empty')).toBeTruthy();
+    expect(screen.getByTestId('empty').textContent).toContain('No attempts yet');
     expect((panel('log').getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -262,7 +262,6 @@ describe('Log tab', () => {
       goto('Log');
       expect(screen.getByTestId('save-problem').textContent).toContain('unreadable');
       expect(v).toBe('{not json'); // untouched by loading
-      expect(STORAGE_KEY).toBeTruthy();
     });
   });
 
@@ -309,7 +308,7 @@ describe('hooks from Run and Identify', () => {
     const T = targetForPlay(P, 4500, DEFAULT_PLAN);
     clock = 1000 + T + 2000;
     act(() => { const f = frameCb; frameCb = null; f?.(clock); });
-    await waitFor(() => expect(screen.getByTestId('done')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toContain('Done. Log this attempt'));
     return run;
   }
 
@@ -318,31 +317,31 @@ describe('hooks from Run and Identify', () => {
     it('opens the other tabs, shows DONE and offers no Abort or Start over', async () => {
       const run = await armAndFinish(memoryStore());
       for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) expect(tabDisabled(name)).toBe(false);
-      expect(run.getByText('DONE')).toBeTruthy();
+      expect(run.getByText('DONE').textContent).toBe('DONE');
       expect(run.queryByText('ARMED')).toBeNull();
       expect(run.queryByRole('button', { name: 'Abort' })).toBeNull();
       expect(run.queryByRole('button', { name: /Start over/ })).toBeNull();
       expect(run.queryByRole('button', { name: 'Back to the Plan' })).toBeNull();
-      expect(run.getByRole('button', { name: 'New attempt' })).toBeTruthy();
+      expect((run.getByRole('button', { name: 'New attempt' }) as HTMLButtonElement).disabled).toBe(false);
     });
     it('keeps the Done card when you visit another tab and come back', async () => {
       const run = await armAndFinish(memoryStore());
       goto('Log');
       goto('Run');
-      expect(screen.getByTestId('done')).toBeTruthy();
-      expect(run.getByRole('button', { name: 'Add to log' })).toBeTruthy();
+      expect(screen.getByTestId('done').textContent).toContain('Done. Log this attempt');
+      expect((run.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement).disabled).toBe(false);
     });
     it('New attempt asks first while the attempt is not in the log, and Keep this attempt cancels', async () => {
       const run = await armAndFinish(memoryStore());
       fireEvent.click(run.getByRole('button', { name: 'New attempt' }));
-      expect(run.getByText(/isn't in the log yet/)).toBeTruthy();
+      expect(run.getByText(/isn't in the log yet/).textContent).toBe("This attempt isn't in the log yet. Start a new one anyway?");
       fireEvent.click(run.getByRole('button', { name: 'Keep this attempt' }));
-      expect(screen.getByTestId('done')).toBeTruthy();
+      expect(screen.getByTestId('done').textContent).toContain('Done. Log this attempt');
       expect(run.queryByText(/isn't in the log yet/)).toBeNull();
       fireEvent.click(run.getByRole('button', { name: 'New attempt' }));
       fireEvent.click(run.getByRole('button', { name: 'Yes, new attempt' }));
       expect(screen.queryByTestId('done')).toBeNull();
-      expect(document.querySelector('[data-step=plan]')).toBeTruthy();
+      expect(document.querySelector('[data-step=plan]')!.className).toContain('active'); // back at the Plan step
     });
     it('New attempt starts over at once when the attempt is logged', async () => {
       const store = memoryStore();
@@ -390,7 +389,7 @@ describe('hooks from Run and Identify', () => {
     // Add to log waits for the play times, which say how near each candidate is in time.
     await waitFor(() => expect((id.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
     fireEvent.click(id.getByRole('button', { name: 'Add to log' }));
-    expect(id.getByText(/Added to the attempt with this aim/)).toBeTruthy();
+    expect(id.getByText(/Added to the attempt with this aim/).textContent).toBe('Added to the attempt with this aim. See the Log tab.');
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1); // attached, not a second entry
     expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, nearestUnit: 'frames', level: 50 });
@@ -436,7 +435,7 @@ describe('hooks from Run and Identify', () => {
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
     fireEvent.click(id.getByRole('button', { name: 'Add to log' }));
-    expect(id.getByText(/Added to the log as a new entry/)).toBeTruthy();
+    expect(id.getByText(/Added to the log as a new entry/).textContent).toBe('Added to the log as a new entry. See the Log tab.');
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });

@@ -41,7 +41,7 @@ export function scheduleCues(cues: readonly Cue[], startedAt: number, latencyMs:
     .sort((a, b) => a.target - b.target);
 }
 
-export const clampPeriod = (p: number): number => Math.min(PERIOD_RANGE.max, Math.max(PERIOD_RANGE.min, p));
+const clampPeriod = (p: number): number => Math.min(PERIOD_RANGE.max, Math.max(PERIOD_RANGE.min, p));
 
 /** One frame: fires every cue now due and lights the flash. Cues that were missed fire late, once. */
 export function step(

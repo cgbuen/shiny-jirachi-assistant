@@ -55,15 +55,10 @@ export function matches(s: Spread, o: Observation): boolean {
   return got.every((v, i) => v === o.stats[i]);
 }
 
-export interface SearchOptions {
-  /** Keep only seeds whose (unverified) berry rule gives this berry. */
-  berry?: Berry | null;
-}
-
-/** Every seed whose Jirachi shows all of the observations (and the berry, when asked), ascending by seed. */
-export function findCandidates(observations: readonly Observation[], opts: SearchOptions = {}): Spread[] {
+/** Every seed whose Jirachi shows all of the observations, ascending by seed. The Identify tab filters by berry itself. */
+export function findCandidates(observations: readonly Observation[]): Spread[] {
   if (observations.length === 0) return [];
-  return allSpreads().filter((s) => (!opts.berry || s.berry === opts.berry) && observations.every((o) => matches(s, o)));
+  return allSpreads().filter((s) => observations.every((o) => matches(s, o)));
 }
 
 /** Distance between two seeds. One frame of play time moves the checksum by one step, and it wraps at 65536. */
@@ -183,7 +178,7 @@ export function* playTimesSteps(c: Character, seeds: readonly number[], tune: bo
   return [...best.keys()].sort((x, y) => x - y).flatMap((seed) => best.get(seed)!.map(({ seed: sd, frames, changes }) => ({ seed: sd, frames, changes })));
 }
 
-/** The same list, computed in one go. */
+/** The same list, computed in one go. The app runs `playTimesSteps` in a worker, so this is the form the tests compare it with. */
 export function playTimesFor(c: Character, seeds: readonly number[], tune: boolean, limitPerSeed = 20, near?: number): PlayTime[] {
   const g = playTimesSteps(c, seeds, tune, limitPerSeed, near);
   let step = g.next();
