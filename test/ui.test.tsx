@@ -167,14 +167,17 @@ describe('calculator', () => {
 });
 
 describe('app shell', () => {
-  it('has the six tabs and switches panels', () => {
+  it('has the seven tabs in use order, with About last, and switches panels', () => {
     render(<App />);
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual(['Run', 'Calculator', 'Identify', 'Log', 'Timers', 'Settings']);
+    expect(tabs.map((t) => t.textContent)).toEqual(['Run', 'Identify', 'Log', 'Calculator', 'Timers', 'Settings', 'About']);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true'); // Run is still the first tab shown
     expect(screen.queryByText(/^Model:/)).toBeNull(); // no model badge in the title bar
     fireEvent.click(tabs[5]!);
     expect(tabs[5]!.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel', { name: 'Settings' })).toBeTruthy();
+    fireEvent.click(tabs[6]!);
+    expect(screen.getByRole('tabpanel', { name: 'About' })).toBeTruthy();
   });
 });
 

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { About } from './ui/about';
 import { Calculator } from './ui/calculator';
 import { Timers } from './ui/timers';
 import { Run } from './ui/run';
@@ -25,11 +26,12 @@ import type { Runner } from './worker/protocol';
 
 const TABS = [
   { id: 'run', label: 'Run' },
-  { id: 'calculator', label: 'Calculator' },
   { id: 'identify', label: 'Identify' },
   { id: 'log', label: 'Log' },
+  { id: 'calculator', label: 'Calculator' },
   { id: 'timers', label: 'Timers' },
   { id: 'settings', label: 'Settings' },
+  { id: 'about', label: 'About' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -76,6 +78,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     log: () => <Log log={log} />,
     timers: () => <Timers store={store} cue={cue} practice={{ runCues: settings.runCues, plan: settings.plan, onApplyBias: (biasFrames) => settings.setPlan({ biasFrames }) }} {...optional} />,
     settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
+    about: () => <About />,
   };
   return (
     <div class="app">

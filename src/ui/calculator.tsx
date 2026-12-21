@@ -8,7 +8,6 @@ import { browserStore, readAll, writeSection, type KeyValueStore } from '../stat
 import { Card, Check, FieldGroup, NumberField, Segmented, Stepper } from './controls';
 import { NameKeypad } from './name-keypad';
 import { ResultsTable } from './results-table';
-import { SeedTable } from './seed-table';
 import { FrameOffsetBox } from './frame-offset-box';
 import { TargetFinder } from './target-finder';
 import { applyVariant, isShinySeed, type ShinyTarget } from '../core/shiny';
@@ -144,7 +143,6 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
     </div>
     <TargetFinder character={c} inputs={state.finder} onInputs={(finder) => setState((s) => ({ ...s, finder }))}
       runner={props.runner ?? chunkedRunner} onUse={useTarget} />
-    <SeedTable />
     </>
   );
 }

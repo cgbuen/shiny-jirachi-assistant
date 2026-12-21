@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import type { Character } from '../src/core/checksum';
 import { SHINY_SEEDS } from '../src/core/shiny';
 import { NATURES, spreadOf } from '../src/core/jirachi';
@@ -68,10 +68,9 @@ describe('finder state', () => {
 });
 
 describe('target finder UI', () => {
-  it('shows the nine seeds table and the shiny-seed tag at F500', () => {
+  it('shows the shiny-seed tag at F500, and the nine seeds table has moved to the About tab', () => {
     const { container } = render(<Calculator store={seeded()} runner={chunkedRunner} />);
-    const table = screen.getByText('The nine shiny seeds').closest('section')!;
-    expect(within(table).getAllByRole('row')).toHaveLength(10);
+    expect(screen.queryByText('The nine shiny seeds')).toBeNull();
     expect(container.querySelector('.checksum .tag')?.textContent).toBe('shiny seed');
   });
 

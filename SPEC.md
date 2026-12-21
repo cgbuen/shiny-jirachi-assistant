@@ -127,7 +127,7 @@ The native apps and data are read-only references: `RSChecksum/Sources/RSChecksu
 ## 5. Behavior
 
 ### 5.1 Screens
-Tabs: **Run** (guided, the only tab used during a live run), **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder, shiny-seed reference), **Identify**, **Log**, **Timers** (manual Fixed Offset timer and Practice), **Settings** (constants, cue, latency, technique defaults). **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
+Tabs, in this order: **Run** (guided, the only tab used during a live run), **Identify**, **Log**, **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder), **Timers** (manual Fixed Offset timer and Practice), **Settings** (constants, cue, latency, technique defaults) and **About** (background the owner writes: the dead battery, why to type the name, and the nine shiny seeds table). Run is the tab shown first. The order follows use: Run, then Identify and Log after a run, then the lookup tools, then settings and background. **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
 
 The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**. A finished step collapses to a one-line summary (click to reopen); later steps are locked until the earlier one is done. The collapsed Plan row stays at the top of the Run tab, so the character is always visible. Name and gender show a lock once the TID is entered; starter and clock stay editable until the timer is armed. After Arm the screen is the armed view with the **Nudge** panel (section 5.4a). Wireframes: `design/wireframes/`.
 
@@ -170,7 +170,7 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
   | ECDD | Docile | 19/7/10/19/10/16 | Ganlon |
   | F500 | Careful | 10/0/10/10/26/12 | Salac |
 
-  The Calculator shows this table. There is no filter by nature or IVs in version 1 (any of the nine is accepted); a per-seed "accept" tick could be added later.
+  The About tab shows this table. There is no filter by nature or IVs in version 1 (any of the nine is accepted); a per-seed "accept" tick could be added later.
 - Search: every `j` in `[min, max]` (inclusive, clamped to 0 and 215,999) whose `checksum(j)` is a shiny seed, for the current character. Input is whole minutes, so the range is `[minMin*3600, maxMin*3600 + 3599]`.
 - "Also change the options": repeat for all 1440 combinations of text speed (3), battle scene (2), style (2), sound (2), button mode (3), frame type (20). Each result lists the changes as text, for example `Frame type → 5`.
 - Order: earliest first, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3s on a recent laptop (the native app takes 0.7s).
