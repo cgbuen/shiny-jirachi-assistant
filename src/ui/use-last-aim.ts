@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { outcomeFor } from '../core/nudge';
 import { bestNudgeAt } from '../core/planner';
 import { readAll, writeSection, type KeyValueStore } from '../state/persist';
@@ -13,18 +13,26 @@ const SECTION = 'lastAim';
  */
 export function useLastAim(store: KeyValueStore | undefined, run: RunState): LastAim | null {
   const [aim, setAim] = useState<LastAim | null>(() => parseLastAim(readAll(store).data[SECTION]));
+  const armedSeen = useRef(false);
   const armed = run.armed && run.target !== null && run.engine !== null;
   const frames = armed ? run.target! + run.engine!.adjusted : null;
   const { zigzagoon, wurmple, wingull } = run.seen;
   useEffect(() => {
     if (frames === null) return;
+    armedSeen.current = true;
     const seen = { zigzagoon, wurmple, wingull };
     const nudge = bestNudgeAt(runCharacter(run), outcomeFor(seen), frames);
-    if (nudge) {
-      setAim((a) => (a && a.seed === nudge.seed && a.frames === frames && JSON.stringify(a.options) === JSON.stringify(nudge.variant) && JSON.stringify(a.seen) === JSON.stringify(seen)
-        ? a : { seed: nudge.seed, frames, options: nudge.variant, seen }));
-    }
+    // No nudge for what was met means this Run has no aimed seed. Keeping the last Run's would send Identify to the wrong one.
+    setAim((a) => {
+      if (!nudge) return null;
+      return a && a.seed === nudge.seed && a.frames === frames && JSON.stringify(a.options) === JSON.stringify(nudge.variant) && JSON.stringify(a.seen) === JSON.stringify(seen)
+        ? a : { seed: nudge.seed, frames, options: nudge.variant, seen };
+    });
   }, [frames, zigzagoon, wurmple, wingull]);
-  useEffect(() => { if (aim) writeSection(store, SECTION, aim); }, [aim, store]);
+  useEffect(() => {
+    // Nothing to write until a Run has been armed, or there is an aim: a null from a fresh load has nothing saved to clear.
+    if (aim === null && !armedSeen.current) return;
+    writeSection(store, SECTION, aim);
+  }, [aim, store]);
   return aim;
 }

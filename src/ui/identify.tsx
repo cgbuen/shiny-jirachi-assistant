@@ -168,6 +168,11 @@ export function Identify(props: {
     return nearTargetByTime(listed, shifts, s.window);
   }, [aim, listed, s.window, byTime, playTimesIn, timesBySeed, aimFrames]);
   const checking = byTime && !playTimesIn && listed.length > 0;
+  // Add to log needs the play times (a typed aim records them too) and a list that matches what is typed.
+  const catchingUp = holding && found.length === 0;
+  const scanning = props.hasIds && timesError === null && !playTimesIn && listed.length > 0;
+  const addBlocked = catchingUp ? 'Wait a moment: the list is catching up with what you typed.'
+    : checking || scanning ? 'Wait for the play times: they say how near each candidate is.' : undefined;
 
   // Once every play time is in, candidates that no save gives for this character are hidden (the Copy list and the
   // counts keep them) unless the box is ticked: the character may be wrong, or the option changes scan may be off.
@@ -210,7 +215,7 @@ export function Identify(props: {
       ...(nearestShown ? { nearest: candidateFor(nearestSeed) } : {}),
     };
     const derived: DerivedOutcome = { shiny: loggedResult(listed, pickedSeed), notes: entered[0] ? observationNote(entered[0], listed, pickedSeed, s.berry, pickedSeed !== null || nearestShown) : '' };
-    const r = props.onAddLog(found, aimFromRun ? props.lastAim : null, derived);
+    const r = props.onAddLog(found, aimFrames !== null ? props.lastAim : null, derived);
     setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
   };
 
@@ -295,7 +300,7 @@ export function Identify(props: {
               {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
-                {props.onAddLog ? <button type="button" class="btn" disabled={checking} title={checking ? 'Wait for the play times: they say how near each candidate is.' : undefined} onClick={addToLog}>Add to log</button> : null}
+                {props.onAddLog ? <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked} onClick={addToLog}>Add to log</button> : null}
                 {note ? <span class="mute small" role="status">{note}</span> : null}
               </div>
             </>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
 import { formatPlayTime, hex4, type Character, type Clock } from '../src/core/checksum';
 import { NO_EVS, findCandidates, loggedResult, playTimesFor, statsAt } from '../src/core/identify';
@@ -22,6 +22,7 @@ const R: Character = {
   seenZigzagoon: false, seenWurmple: false, seenWingull: false,
   textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2,
 };
+const P_TYPED = playTimeFrames(8, 3, 0) + 62;
 const obs = (n: number) => within(screen.getByRole('group', { name: `Observation ${n}` }));
 const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
 function fillFive(n = 1) {
@@ -325,6 +326,30 @@ describe('Identify tab', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
         expect(onAddLog.mock.calls[0]![0].picked).toBeUndefined();
       });
+      it('typing the seed that was last armed logs the same aim as leaving the box empty', async () => {
+        const { runner } = stub();
+        const onAddLog = vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
+        const lastAim = { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN };
+        mount({ timesRunner: runner, onAddLog, lastAim });
+        own();
+        type(screen.getByLabelText('Seed (hex)'), 'F500');
+        await waitFor(() => expect(f500Cell()).toContain('(+62)')); // measured against the Run's aimed time
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        const [found, aim] = onAddLog.mock.calls[0]!;
+        expect(found.nearest).toMatchObject({ seed: 0xf500, shift: 62 });
+        expect(aim).toEqual(lastAim); // so the entry has an aim to match its shift, and can attach to the attempt
+      });
+      it('a typed seed that was never armed has no aim to log', async () => {
+        const { runner } = stub();
+        const onAddLog = vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
+        mount({ timesRunner: runner, onAddLog, lastAim: { seed: 0x1234, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        type(screen.getByLabelText('Seed (hex)'), 'F500');
+        await waitFor(() => expect(f500Cell()).toBe(`${formatPlayTime(P + 62)}, ${formatPlayTime(P + 62 + 3599)} (Frame type → 5)`));
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        expect(onAddLog.mock.calls[0]![1]).toBeNull();
+        expect(onAddLog.mock.calls[0]![0].nearest?.shift).toBeNull();
+      });
       it('shows plain times when the aimed seed is a typed one, as there is no aimed time for it', async () => {
         const { jobs, runner } = stub();
         mount({ timesRunner: runner, lastAim: { seed: 0x1234, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
@@ -335,6 +360,38 @@ describe('Identify tab', () => {
       });
     });
     const f500Cell = () => rows().find((x) => x.children[0]!.textContent === 'F500')!.children[5]!.textContent;
+    describe('Add to log waits for fresh data', () => {
+      const addButton = () => screen.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement;
+      const spy = () => vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
+      it('is off while the list is catching up with a number being typed', async () => {
+        mount({ hasIds: false, onAddLog: spy() });
+        fillFive();
+        expect(addButton().disabled).toBe(false);
+        type(obs(1).getByLabelText('HP'), '2'); // nothing matches yet, the old list stays up for a moment
+        expect(addButton().disabled).toBe(true);
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Add to log' })).toBeNull());
+      });
+      it('is off while the play times are still coming in, even with a typed aim', async () => {
+        let finish: (r: unknown) => void = () => {};
+        const runner = () => ({ done: new Promise((res) => { finish = res; }), cancel: () => {} });
+        const onAddLog = spy();
+        mount({ timesRunner: runner as never, onAddLog, lastAim: null });
+        own();
+        type(screen.getByLabelText('Seed (hex)'), 'F500'); // no armed time, so the near check is not by time
+        expect(addButton().disabled).toBe(true);
+        expect(addButton().title).toMatch(/play times/);
+        await act(async () => { finish([{ seed: 0xf500, frames: P_TYPED, changes: [] }]); });
+        await waitFor(() => expect(addButton().disabled).toBe(false));
+        fireEvent.click(addButton());
+        expect(onAddLog.mock.calls[0]![0].picked).toBeUndefined();
+        expect(onAddLog.mock.calls[0]![0].nearest?.frames).toBe(P_TYPED); // the time is there, not null
+      });
+      it('works at once when there are no ids to wait for', () => {
+        mount({ hasIds: false, onAddLog: spy() });
+        fillFive();
+        expect(addButton().disabled).toBe(false);
+      });
+    });
     it('hides candidates with no play time once the scan is in, and a box shows them again', async () => {
       // 54 candidates for level 5 Mild 26/15/13/17/15/15, and only 2354 and 02F9 have a play time.
       const have = new Set([0x2354, 0x02f9]);

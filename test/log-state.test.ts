@@ -123,6 +123,13 @@ describe('attachIdentification', () => {
     expect(validateAttempt(s)).toEqual(s);
     expect(s).toMatchObject({ idFrame: null, aim: null });
   });
+  it('a standalone entry takes the ids it is given when the Run has none, as after New attempt', () => {
+    const ids = { frame: 4500, tid: 1234, sid: 5678 };
+    const s = standaloneAttempt(initialRun(), CTX, null, ids);
+    expect(s).toMatchObject({ idFrame: 4500, character: { tid: 1234, sid: 5678 } });
+    expect(validateAttempt(s)).toEqual(s);
+    expect(standaloneAttempt(initialRun(), CTX, null, null)).toMatchObject({ idFrame: null, character: { tid: 0, sid: 0 } });
+  });
   it('standalone entries use the options and encounters of the last aim when there is one', () => {
     const options = { ...START_OPTIONS, frameType: 12, sound: 'Mono' as const };
     const s = standaloneAttempt(armed(), CTX, { options, seen: { zigzagoon: true, wurmple: false, wingull: true } });

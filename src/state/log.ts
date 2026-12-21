@@ -1,6 +1,7 @@
 import type { Attempt, DerivedOutcome, Identification } from '../core/attemptlog';
 import { newAttemptId } from '../core/attemptlog';
 import type { Character } from '../core/checksum';
+import type { IdRow } from '../core/gen3';
 import type { PlanConstants } from '../core/flowplan';
 import { outcomeFor, type Seen } from '../core/nudge';
 import { bestNudgeAt } from '../core/planner';
@@ -62,15 +63,16 @@ export function attachIdentification(
 
 /**
  * An entry for an identification with no matching attempt: the Run's character, constants and cues, with the options
- * and encounters of the last aimed target when there is one.
+ * and encounters of the last aimed target when there is one. `ids` are the TID, SID and frame to record. They default
+ * to the live Run's, but after a Run is reset the Identify tab still uses the remembered ones, so the caller passes those.
  */
-export function standaloneAttempt(run: RunState, ctx: Context, aimed: { options: OptionVariant; seen: Seen } | null = null): Attempt {
+export function standaloneAttempt(run: RunState, ctx: Context, aimed: { options: OptionVariant; seen: Seen } | null = null, ids: IdRow | null = run.id): Attempt {
   const from = aimed?.seen ?? run.seen;
   const seen = { seenZigzagoon: from.zigzagoon, seenWurmple: from.wurmple, seenWingull: from.wingull };
   return {
     id: ctx.id ?? newAttemptId(ctx.now), at: new Date(ctx.now).toISOString(),
-    character: { ...runCharacter(run), ...(aimed?.options ?? {}), ...seen },
-    constants: ctx.plan, cues: cueSnapshot(ctx), idFrame: run.id?.frame ?? null, aim: null,
+    character: { ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0, ...(aimed?.options ?? {}), ...seen },
+    constants: ctx.plan, cues: cueSnapshot(ctx), idFrame: ids?.frame ?? null, aim: null,
     outcome: { shiny: null, notes: '' }, identification: null,
   };
 }

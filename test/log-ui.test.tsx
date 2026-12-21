@@ -404,6 +404,29 @@ describe('hooks from Run and Identify', () => {
     expect(rows()[0]!.textContent).toContain('Shiny');
   });
 
+  it('an identification made after New attempt keeps the remembered TID, SID and Frame', async () => {
+    const store = memoryStore();
+    const run = await armAndFinish(store); // not logged, so New attempt asks first
+    fireEvent.click(run.getByRole('button', { name: 'New attempt' }));
+    fireEvent.click(run.getByRole('button', { name: 'Yes, new attempt' }));
+    const { spreadOf } = await import('../src/core/jirachi');
+    const { statsAt, NO_EVS } = await import('../src/core/identify');
+    const { natureIndex } = await import('../src/core/natures');
+    const s = spreadOf(0xf500);
+    goto('Identify');
+    const id = panel('identify');
+    fireEvent.change(id.getByLabelText('Nature'), { target: { value: s.nature } });
+    type(id.getByLabelText('Level'), '50');
+    statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 50).forEach((v, i) => type(id.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
+    await waitFor(() => expect((id.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
+    fireEvent.click(id.getByRole('button', { name: 'Add to log' }));
+    const log = store.dump().log as Attempt[];
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 } }); // not 0, 0 and null
+    goto('Log');
+    expect(rows()[0]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
+  });
+
   it('an identification with no matching attempt becomes a new entry', () => {
     const store = memoryStore();
     mount(store);
