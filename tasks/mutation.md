@@ -51,3 +51,16 @@ Each line breaks one thing in `src/core` and runs the whole suite (`npm test`). 
 ## A flaky test found on the way
 
 `matches brute force (checksumAt)` in `test/shiny.test.ts` takes about 1s alone but timed out at the default 5s once or twice in a dozen full runs, because 31 workers share the machine. It now has a 60s timeout. Rows that listed only `test/shiny.test.ts` for an unrelated mutation (range start, nudge search limit, level range) were that timeout, not a real catch. Those three were re-run and found to survive, which is how the new tests came about.
+
+## Re-run (21 Dec 2026, 629 tests)
+
+The first run predates the Identify rework (time-based near check), the per-cue-type bias, the audio engine and the 100 frame window cap, so the same list was run again on the current code (38 mutations, one change at a time, whole suite, file restored after each).
+
+- **36 caught, 2 equivalent, 0 survived.** The two equivalent ones are the same as before: shiny threshold `< 9` and OT TID 20044.
+- **1 mutation was rewritten.** `rank sort: worst` no longer exists, because the planner now ranks by coverage and then frames only (`planner.ts`). That row is dropped. `rank sort: frames` now flips `a.frames - b.frames` after coverage and is caught by 8 tests in `test/pathfinder.test.ts`.
+- **Every row with exactly 2 failures was checked by name.** In each, one failure was the real catch (for example `includes MAX_FRAMES itself when the range reaches past it`, `EVs add floor(EV / 4) to the IV term`, `validates the observation`) and the other was the flaky timeout below. So no row was counted as caught by a timeout alone.
+- **Counts are higher** in most rows than in the first table because the suite grew from 475 to 629 tests, for example `PID halves swapped (spread)` 20 to 25 failures and `nature raised index` 22 to 38.
+
+### Flaky test, second one
+
+`returns the nearest hit at or after notBefore, matching a brute-force walk` in `test/planner.test.ts` takes about 1s alone but ran 5.3s in the mutated full runs (the machine was busy), so it failed at the default 5s in every row that had 2 failures. It now has a 60s timeout, like the `shiny.test.ts` one. A full clean run passed before and after.

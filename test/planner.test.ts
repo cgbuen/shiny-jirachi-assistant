@@ -153,7 +153,7 @@ describe('nearest play time with a nudge', () => {
       expect(n!.frames).toBeGreaterThanOrEqual(lead);
       expect(isShinySeed(checksumAt(applyVariant(withOutcome(c, o), n!.variant), n!.frames))).toBe(true);
     }
-  });
+  }, 60_000); // about 1s alone, but over 5s when the full suite runs in parallel
   it('never returns a time before notBefore, and prefers the earlier time on a tie', () => {
     const p = 7 * 3600;
     const n = nearestNudgeTime(R, none, p, p + 50)!;
