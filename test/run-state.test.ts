@@ -3,7 +3,7 @@ import { targetMs } from '../src/core/scheduler';
 import { offsetMs, DEFAULT_PLAN, frameFor } from '../src/core/flowplan';
 import { playTimeFrames } from '../src/core/checksum';
 import {
-  MAX_ADJUST, variableConfig,
+  variableConfig,
   DEFAULT_RUN_PLAN, choicesLocked, identityLocked, initialRun, parsePlan, planReady, runCharacter, runReducer, tabsLocked,
   type RunAction, type RunState,
 } from '../src/state/run';
@@ -99,7 +99,7 @@ describe('Run steps', () => {
 
   it('Start over keeps the plan and unlocks everything', () => {
     const s = run(started(), { type: 'pickId', row: ROW }, { type: 'pickTarget', frames: P }, ARM(1000), { type: 'reset' });
-    expect(s).toMatchObject({ step: 'plan', startedAt: null, id: null, armed: false, editingPlan: false, target: null, engine: null, adjust: 0 });
+    expect(s).toMatchObject({ step: 'plan', startedAt: null, id: null, armed: false, editingPlan: false, target: null, engine: null });
     expect(s.plan.name).toBe('ＺＺＺ');
     expect(identityLocked(s)).toBe(false);
   });
@@ -111,7 +111,7 @@ const atArm = (): RunState => run(atTarget(), { type: 'pickTarget', frames: P })
 describe('Target and Arm', () => {
   it('picking a target needs the TID step done, and moves to Arm', () => {
     expect(run(started(), { type: 'pickTarget', frames: P }).target).toBeNull();
-    expect(atArm()).toMatchObject({ step: 'arm', target: P, adjust: 0, armed: false });
+    expect(atArm()).toMatchObject({ step: 'arm', target: P, armed: false });
   });
 
   it('a target is picked only on the Target step', () => {
@@ -133,15 +133,11 @@ describe('Target and Arm', () => {
     expect(run(atArm(), { type: 'plan', patch: { starter: DEFAULT_RUN_PLAN.starter } }).step).toBe('arm');
   });
 
-  it('plus and minus count frames before arming, up to the limit, and Reset clears them', () => {
-    let s = run(atArm(), { type: 'adjust', delta: 1 }, { type: 'adjust', delta: 1 }, { type: 'adjust', delta: -1 });
-    expect(s.adjust).toBe(1);
-    expect(run(s, { type: 'resetAdjust' }).adjust).toBe(0);
-    for (let i = 0; i < MAX_ADJUST + 5; i++) s = run(s, { type: 'adjust', delta: 1 });
-    expect(s.adjust).toBe(MAX_ADJUST);
-    for (let i = 0; i < 2 * MAX_ADJUST + 5; i++) s = run(s, { type: 'adjust', delta: -1 });
-    expect(s.adjust).toBe(-MAX_ADJUST);
-    expect(run(atTarget(), { type: 'adjust', delta: 1 }).adjust).toBe(0); // only on the Arm step
+  it('has no pre-arm adjustment: the state has no adjust field and the armed engine starts at zero', () => {
+    expect(atArm()).not.toHaveProperty('adjust');
+    const s = run(atArm(), ARM(1000 + 60_000));
+    expect(s.engine!.adjusted).toBe(0);
+    expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS, 6);
   });
 
   it('arms with Frame 4413 and a target 567,928ms after Start, and nothing arms by itself', () => {
@@ -153,12 +149,6 @@ describe('Target and Arm', () => {
     expect(Math.round(T_MS)).toBe(567_928);
   });
 
-  it('applies the pre-arm adjustment to the armed target', () => {
-    const s = run(atArm(), { type: 'adjust', delta: 1 }, { type: 'adjust', delta: 1 }, ARM(1000 + 60_000));
-    expect(s.engine!.adjusted).toBe(2);
-    expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS + 2 * (1000 / DEFAULT_PLAN.fps), 6);
-  });
-
   it('refuses to arm when the target is closer than the cue span plus 3s, and says so', () => {
     // the limit is 5,000ms (span 2,000 plus 3,000) before the target
     const edge = 1000 + T_MS - 5000;
@@ -166,14 +156,6 @@ describe('Target and Arm', () => {
     const late = run(atArm(), ARM(edge + 1));
     expect(late.armed).toBe(false);
     expect(late.armError).toBe('too close');
-    expect(run(late, { type: 'adjust', delta: 1 }).armError).toBeNull(); // a new press clears the message
-  });
-
-  it('a pre-arm adjustment that pushes the target inside the margin is refused too', () => {
-    const now = 1000 + T_MS - 5000 - 5; // 5ms inside the limit: one frame (16.7ms) matters
-    expect(run(atArm(), ARM(now)).armed).toBe(true);
-    expect(run(atArm(), { type: 'adjust', delta: -1 }, ARM(now)).armed).toBe(false); // one frame earlier is too close
-    expect(run(atArm(), { type: 'adjust', delta: 1 }, ARM(now)).armed).toBe(true);
   });
 
   it('cannot arm twice', () => {

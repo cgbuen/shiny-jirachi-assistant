@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
-import { DEFAULT_PLAN, frameFor, offsetMs } from '../src/core/flowplan';
+import { DEFAULT_PLAN, offsetMs } from '../src/core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { playTimeFrames } from '../src/core/checksum';
 import { spreadOf } from '../src/core/jirachi';
@@ -263,19 +263,13 @@ describe('Arm and the armed view', () => {
     expect(details.contains(screen.getByTestId('from-now'))).toBe(false);
   });
 
-  it('plus and minus adjust the Arm target by one frame each, and Reset clears them', async () => {
+  it('has no pre-arm frame adjustment, since Bias covers it', async () => {
     await toArm();
-    const out = () => screen.getByTestId('from-now').textContent;
-    const before = out();
-    fireEvent.click(run().getByLabelText('Plus one frame'));
-    fireEvent.click(run().getByLabelText('Plus one frame'));
-    expect(run().getByLabelText('Frames adjusted').textContent).toBe('+2 frames');
-    expect(out()).not.toBe(before);
-    fireEvent.click(run().getByText('Reset'));
-    expect(run().getByLabelText('Frames adjusted').textContent).toBe('0 frames');
-    expect(out()).toBe(before);
-    // the submitted Frame never changes with the adjustment
-    expect(run().getByLabelText('Frame').textContent).toBe(String(frameFor(4500, DEFAULT_PLAN)));
+    expect(run().queryByLabelText('Plus one frame')).toBeNull();
+    expect(run().queryByLabelText('Minus one frame')).toBeNull();
+    expect(run().queryByLabelText('Frames adjusted')).toBeNull();
+    expect(stepEl('arm').textContent).not.toContain('Adjust frame');
+    expect(run().getByRole('button', { name: 'Arm' })).toBeTruthy();
   });
 
   it('Arm is disabled with the reason when the target is too close', async () => {

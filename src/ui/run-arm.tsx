@@ -1,19 +1,18 @@
 import { formatPlayTime } from '../core/checksum';
 import { frameFor, offsetMs, type PlanConstants } from '../core/flowplan';
 import { RUN_MARGIN_MS, cueSpan, targetForPlay } from '../core/scheduler';
-import { MAX_ADJUST, variableConfig, type RunCues, type RunAction, type RunState } from '../state/run';
+import { variableConfig, type RunCues, type RunAction, type RunState } from '../state/run';
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
-/** The Arm step: the target and lead time, the Frame and Offset in a collapsed Details section, the pre-arm frame adjustment, and the Arm button. */
+/** The Arm step: the target and lead time, the Frame and Offset in a collapsed Details section, and the Arm button. */
 export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; elapsedMs: number }) {
   const { state: s, dispatch, plan: k } = props;
   if (s.target === null || s.id === null) return null;
   const { interval, beeps } = props.cues;
   const frame = frameFor(s.id.frame, k);
   const offset = offsetMs(s.target, k);
-  const adjusted = (s.adjust * 1000) / k.fps;
-  const targetMs = targetForPlay(s.target, s.id.frame, k) + adjusted;
+  const targetMs = targetForPlay(s.target, s.id.frame, k);
   const lead = targetMs - props.elapsedMs;
   const needed = cueSpan(interval, beeps) + RUN_MARGIN_MS;
   const ok = lead >= needed;
@@ -28,13 +27,6 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
           <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
         </div>
       </details>
-      <div class="row adjust">
-        <span class="mute">Adjust frame</span>
-        <button type="button" class="btn" aria-label="Minus one frame" disabled={s.adjust <= -MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: -1 })}>−</button>
-        <output class="pill frames" aria-label="Frames adjusted">{s.adjust > 0 ? '+' : ''}{s.adjust} frames</output>
-        <button type="button" class="btn" aria-label="Plus one frame" disabled={s.adjust >= MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: 1 })}>+</button>
-        <button type="button" class="btn" disabled={s.adjust === 0} onClick={() => dispatch({ type: 'resetAdjust' })}>Reset</button>
-      </div>
       <div class="row arm-actions">
         <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Arm</button>
         <span class="mute small">Cues: {beeps} flashes, {interval}ms apart, the last one at the target. Nothing arms by itself. Arm early: the Nudge happens while the timer runs.</span>

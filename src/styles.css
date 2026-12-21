@@ -43,7 +43,6 @@ h3 { font-size: 15px; }
 .titlebar { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 8px 14px; background: var(--grey); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }
 .pill { border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font: 13px var(--mono); background: var(--panel); }
 .pill.warn { color: var(--warn); border-color: var(--warn); }
-.pill.frames { display: inline-flex; align-items: center; justify-content: center; height: var(--control-h); padding: 0 16px; min-width: 110px; }
 .tabs { display: flex; gap: 2px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-top: 0; overflow-x: auto; }
 .tab { padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--mute); font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .tab.on { color: var(--ink); border-bottom-color: var(--accent); }
