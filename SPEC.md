@@ -271,6 +271,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 ### 5.12 Persistence and offline
 - Settings and log: `localStorage` under one versioned key; unreadable data resets to defaults with a visible notice, and the log is never silently discarded (offer export first).
+- **Several tabs.** Every tab holds its own copy of the log, so a tab never erases what another added. Before each write it re-reads storage and keeps any entry it never saw (its own deletes stay deleted, and an unreadable entry it discarded stays discarded), and a change made in another tab (the `storage` event) replaces this tab's copy without a write. Other settings are small single values saved as they change: the tab that saved last wins, which is fine for settings but is why the log needed the merge.
 - **Delivery:** a single `dist/index.html` that opens from `file://` and makes no network requests. **File-origin risk:** whether `localStorage` persists across file locations and whether an inline worker runs from `file://` differ by browser; the first task is a spike in the user's browser. A local static server (for example `python3 -m http.server`) is the fallback.
 - **PWA / installable mode is not in version 1.** A service worker does not affect cue timing (it only affects how files are loaded), but it requires https or localhost (not `file://`), and can serve a stale version after an update. Add it only when deploying (decided: not in version 1).
 
