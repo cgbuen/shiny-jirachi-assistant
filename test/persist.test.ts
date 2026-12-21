@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STORAGE_KEY, readAll, writeSection, type KeyValueStore } from '../src/state/persist';
+import { LEGACY_STORAGE_KEY, STORAGE_KEY, readAll, writeSection, type KeyValueStore } from '../src/state/persist';
 import { DEFAULT_CALCULATOR, MAX_RANGE, parseCalculator } from '../src/state/calculator';
 
 class MemoryStore implements KeyValueStore {
@@ -9,6 +9,24 @@ class MemoryStore implements KeyValueStore {
 }
 
 describe('persist', () => {
+  it('reads data saved under the old key when the new key is empty', () => {
+    const s = new MemoryStore();
+    s.setItem(LEGACY_STORAGE_KEY, JSON.stringify({ log: [1] }));
+    expect(readAll(s).data).toEqual({ log: [1] });
+  });
+  it('writes to the new key, keeps the old data and leaves the old key untouched', () => {
+    const s = new MemoryStore();
+    s.setItem(LEGACY_STORAGE_KEY, JSON.stringify({ log: [1] }));
+    expect(writeSection(s, 'settings', { y: 2 })).toBe(true);
+    expect(JSON.parse(s.getItem(STORAGE_KEY)!)).toEqual({ log: [1], settings: { y: 2 } });
+    expect(JSON.parse(s.getItem(LEGACY_STORAGE_KEY)!)).toEqual({ log: [1] });
+  });
+  it('prefers the new key once it exists', () => {
+    const s = new MemoryStore();
+    s.setItem(LEGACY_STORAGE_KEY, JSON.stringify({ log: [1] }));
+    s.setItem(STORAGE_KEY, JSON.stringify({ log: [2] }));
+    expect(readAll(s).data).toEqual({ log: [2] });
+  });
   it('reads nothing as empty data without a problem', () => {
     expect(readAll(new MemoryStore())).toEqual({ data: {} });
     expect(readAll(undefined)).toEqual({ data: {} });

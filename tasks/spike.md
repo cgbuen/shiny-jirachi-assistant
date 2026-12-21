@@ -29,18 +29,18 @@ How to read the cue number (small-square run): the error was almost constant (7.
 ## Final decisions
 
 1. **Target search (Tasks 5a, 6, 7a):** write each search as a generator that yields progress, and run it in an inline Blob worker. The chunked main-thread fallback is **not built now**: the owner's browser is Chrome, where the worker works. Keeping the generator shape means a fallback is a small addition if another browser is ever used.
-2. **Persistence:** namespaced, versioned `localStorage` key (`jirachi-toolkit:v1`). It survives reloads, a full browser restart and moving the file, and the origin is shared by every local file. The log export stays the backup.
+2. **Persistence:** namespaced, versioned `localStorage` key (`shiny-jirachi-assistant:v1`). It survives reloads, a full browser restart and moving the file, and the origin is shared by every local file. The log export stays the backup.
 3. **Cue timing:** the page's scheduling error is bounded by half a display frame (8.3ms at 60Hz) and constant within a run. The cue latency setting and Practice cover the rest (display and capture-card latency, the player's tapping bias). The full-page flash variant was later measured on this display too (largest error 7.2ms). Task 21 repeats the measurement with the capture card in use.
 
 ## Provisional decisions made from the automation run (superseded by the final decisions above)
 
 1. **Target search (Task 6, 5a, 7a):** write each search as a generator that yields progress. Run it to completion inside an inline Blob worker; if the worker cannot be created or errors, fall back to pulling the same generator in 8ms slices on the main thread. One implementation of the search, two thin runners. Chrome needs no fallback, but Safari and Firefox have not been tested.
-2. **Persistence:** `localStorage` with a namespaced, versioned key (for example `jirachi-toolkit:v1`). The log export remains the real backup. Because the origin is shared, store nothing the owner would not want another local page to read (nothing sensitive is stored).
+2. **Persistence:** `localStorage` with a namespaced, versioned key (for example `shiny-jirachi-assistant:v1`). The log export remains the real backup. Because the origin is shared, store nothing the owner would not want another local page to read (nothing sensitive is stored).
 3. **Cue timing:** the owner's measurement on the real display decides the default flash length and whether the latency setting needs a wider range.
 
 ## What the owner needs to run
 
-1. Open `dist-spike/index.html` (inside the `JirachiWeb` folder) by double-clicking it, in **the browser you will use for real runs**, on **the monitor you will use** (not a different one).
+1. Open `dist-spike/index.html` (inside the project folder) by double-clicking it, in **the browser you will use for real runs**, on **the monitor you will use** (not a different one).
 2. Section 1: click "Run worker", then "Run chunked". Both should print `"ok": true`.
 3. Section 2: click "Write value", reload the page (value should still be there). Quit the browser fully, reopen the file: is the value still there? Copy the file to another folder, open the copy: same value or not?
 4. Section 3: click "Start 60s cue test" and keep the window in front and visible, no scrolling. If the strobing bothers you, tick "flash only a small square" first.

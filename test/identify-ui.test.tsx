@@ -573,7 +573,7 @@ describe('Identify in the app', () => {
   const C = { ...R, starter: 'Mudkip' as const, clock: 'XX:00' as Clock };
   const nudgeSeed = (z: boolean, w: boolean, g: boolean, frames = P) =>
     bestNudgeAt(C, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, frames)?.seed;
-  const stored = (store: KeyValueStore) => JSON.parse(store.getItem('jirachi-toolkit:v1')!).lastAim as { seed: number; frames: number; options: unknown; seen: unknown } | undefined;
+  const stored = (store: KeyValueStore) => JSON.parse(store.getItem('shiny-jirachi-assistant:v1')!).lastAim as { seed: number; frames: number; options: unknown; seen: unknown } | undefined;
 
   it('the aimed seed becomes the seed of the armed nudge, and it is remembered', async () => {
     const store = memoryStore();
@@ -599,7 +599,7 @@ describe('Identify in the app', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }));
     fireEvent.click(panel('calculator').getByText('Load from Run'));
     const aim = stored(store)!;
-    const calc = JSON.parse(store.getItem('jirachi-toolkit:v1')!).calculator as { character: Record<string, unknown>; minutes: number; seconds: number; frames: number };
+    const calc = JSON.parse(store.getItem('shiny-jirachi-assistant:v1')!).calculator as { character: Record<string, unknown>; minutes: number; seconds: number; frames: number };
     expect(calc.character).toMatchObject({ ...(aim.options as object), seenZigzagoon: true, seenWurmple: false, seenWingull: false });
     expect([calc.minutes, calc.seconds, calc.frames]).toEqual([Math.floor(aim.frames / 3600), Math.floor(aim.frames / 60) % 60, aim.frames % 60]);
     expect((panel('calculator').getByLabelText('Minutes') as HTMLInputElement).value).toBe(String(Math.floor(aim.frames / 3600)));

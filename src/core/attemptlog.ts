@@ -183,7 +183,7 @@ export type ParsedLog = { ok: true; attempts: Attempt[] } | { ok: false; error: 
 export function parseLog(text: string): ParsedLog {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return { ok: false, error: 'That file is not JSON.' }; }
-  if (!isRec(raw) || raw.format !== LOG_FORMAT) return { ok: false, error: 'That file is not a Jirachi Toolkit attempt log.' };
+  if (!isRec(raw) || raw.format !== LOG_FORMAT) return { ok: false, error: 'That file is not a Shiny Jirachi RNG Manipulation Assistant attempt log.' };
   if (raw.version !== LOG_VERSION) return { ok: false, error: `That log is version ${String(raw.version)}, and this app reads version ${LOG_VERSION}.` };
   if (!Array.isArray(raw.attempts)) return { ok: false, error: 'The log has no list of attempts.' };
   const out: Attempt[] = [];

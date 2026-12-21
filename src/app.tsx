@@ -83,7 +83,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   return (
     <div class="app">
       <header class="titlebar">
-        <strong>Jirachi Toolkit</strong>
+        <strong>Shiny Jirachi RNG Manipulation Assistant</strong>
         <span class="sp" />
         {log.saveProblem ? <span class="tag warn" title={log.saveProblem}>log not saved</span> : null}
       </header>

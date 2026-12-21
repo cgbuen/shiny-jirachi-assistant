@@ -35,7 +35,7 @@ describe('export and import', () => {
 
   it('rejects files that are not a log, with a message', () => {
     for (const [text, msg] of [
-      ['not json {', /not JSON/], ['[]', /not a Jirachi Toolkit attempt log/], ['{"format":"other"}', /not a Jirachi Toolkit attempt log/],
+      ['not json {', /not JSON/], ['[]', /not a Shiny Jirachi RNG Manipulation Assistant attempt log/], ['{"format":"other"}', /not a Shiny Jirachi RNG Manipulation Assistant attempt log/],
       [JSON.stringify({ format: LOG_FORMAT, version: 2, attempts: [] }), /version 2/], [JSON.stringify({ format: LOG_FORMAT, version: 1 }), /no list/],
     ] as const) {
       const r = parseLog(text);

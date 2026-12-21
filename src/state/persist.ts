@@ -1,7 +1,9 @@
 // Settings and log live in localStorage under one versioned key. On file:// every local page shares
 // one storage origin (tasks/spike.md), so the key is namespaced. Reads never throw: unreadable data
 // falls back to defaults and reports a problem the UI can show.
-export const STORAGE_KEY = 'jirachi-toolkit:v1';
+export const STORAGE_KEY = 'shiny-jirachi-assistant:v1';
+/** The key used before the rename. It is read once when the new key is empty and never deleted, so it stays as a backup. */
+export const LEGACY_STORAGE_KEY = 'jirachi-toolkit:v1';
 
 export interface KeyValueStore {
   getItem(key: string): string | null;
@@ -22,7 +24,7 @@ export function readAll(store: KeyValueStore | undefined): Loaded {
   if (!store) return { data: {} };
   let raw: string | null;
   try {
-    raw = store.getItem(STORAGE_KEY);
+    raw = store.getItem(STORAGE_KEY) ?? store.getItem(LEGACY_STORAGE_KEY);
   } catch {
     return { data: {}, problem: 'Saved data could not be read (storage is unavailable).', kind: 'unavailable' };
   }

@@ -1,4 +1,4 @@
-# Task List: Jirachi Toolkit (web app)
+# Task List: Shiny Jirachi RNG Manipulation Assistant (web app)
 
 Plan: [`plan.md`](plan.md). Spec: [`../SPEC.md`](../SPEC.md). Reference character **R**: name `ＺＺＺＧＧ`, boy, TID 17070, SID 2128, XX:00, Mudkip, Zigzagoon seen, options Fast / scene Off / Set / Stereo / L=A / frame type 2.
 

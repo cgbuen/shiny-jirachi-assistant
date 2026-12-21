@@ -1,4 +1,4 @@
-# Spec: Jirachi Toolkit (web app)
+# Spec: Shiny Jirachi RNG Manipulation Assistant (web app)
 
 Status: **Draft 4 (phase 1 of 4: Specify), plan and tasks in `tasks/` being revised to match.** Nothing is built yet. Implementation (phase 4) waits for approval of the plan.
 
@@ -94,7 +94,7 @@ Regenerate golden data from the Swift apps and the original data files (macOS on
 ## 4. Project structure
 
 ```
-JirachiWeb/
+shiny-jirachi-assistant/
   SPEC.md                  this file
   tasks/plan.md, todo.md   created in phases 2 and 3
   src/

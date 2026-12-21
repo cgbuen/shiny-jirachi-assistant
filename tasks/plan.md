@@ -1,4 +1,4 @@
-# Implementation Plan: Jirachi Toolkit (web app)
+# Implementation Plan: Shiny Jirachi RNG Manipulation Assistant (web app)
 
 Source of truth: [`../SPEC.md`](../SPEC.md) (draft 3). Task details, acceptance criteria and verification steps are in [`todo.md`](todo.md). Status: **plan for review; no code written.**
 
