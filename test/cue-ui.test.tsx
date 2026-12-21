@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { cuesFor } from '../src/core/scheduler';
 import { DEFAULT_CUES } from '../src/cues/gating';
@@ -212,5 +212,52 @@ describe('cue type controls', () => {
     render(<CueTestHarness store={memoryStore({ cues: { mode: 'audio' } })} reducedMotion={false} />);
     fireEvent.click(screen.getByText('Start cue test'));
     return vi.waitFor(() => expect(screen.getByTestId('sound-blocked').textContent).toContain('no sound')).finally(() => vi.useRealTimers());
+  });
+});
+
+describe('hidden tab warning', () => {
+  const run = { startedAt: 0, cues: cuesFor(1000, 500, 3), span: 1000 };
+  let hidden = false;
+  const setHidden = (h: boolean) => { hidden = h; act(() => { document.dispatchEvent(new Event('visibilitychange')); }); };
+  beforeEach(() => {
+    hidden = false;
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  });
+  afterEach(() => { delete (document as unknown as Record<string, unknown>).hidden; });
+  const notice = () => screen.queryByTestId('tab-hidden');
+
+  it('says nothing while the tab stays visible', () => {
+    render(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false} />);
+    expect(notice()).toBeNull();
+  });
+  it('warns once the tab was hidden during a run, and keeps the warning after the run ends', () => {
+    const { rerender } = render(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false} />);
+    setHidden(true);
+    setHidden(false);
+    expect(notice()!.textContent).toMatch(/hidden during the run/);
+    expect(notice()!.textContent).toMatch(/late/);
+    rerender(<CueRunner run={null} settings={DEFAULT_CUES} reducedMotion={false} />);
+    expect(notice()).not.toBeNull(); // still there to read after coming back
+  });
+  it('warns when the run starts in a hidden tab, and a new run clears an old warning', () => {
+    hidden = true;
+    const { rerender } = render(<CueRunner run={run} settings={DEFAULT_CUES} reducedMotion={false} />);
+    expect(notice()).not.toBeNull();
+    hidden = false;
+    rerender(<CueRunner run={null} settings={DEFAULT_CUES} reducedMotion={false} />);
+    rerender(<CueRunner run={{ ...run, startedAt: 5 }} settings={DEFAULT_CUES} reducedMotion={false} />);
+    expect(notice()).toBeNull();
+  });
+  it('ignores a tab hidden when no run is going', () => {
+    render(<CueRunner run={null} settings={DEFAULT_CUES} reducedMotion={false} />);
+    setHidden(true);
+    expect(notice()).toBeNull();
+  });
+  it('with sound it says the sound was scheduled ahead and should be on time', () => {
+    render(<CueRunner run={run} settings={{ ...DEFAULT_CUES, mode: 'both' }} reducedMotion={false} />);
+    setHidden(true);
+    expect(notice()!.textContent).toMatch(/sound was scheduled ahead/);
   });
 });

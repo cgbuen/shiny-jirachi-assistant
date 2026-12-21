@@ -456,6 +456,8 @@ Work through these in passes before or alongside Task 22. Mark each `[x]` with a
 ### Log layout (owner request, 21 Dec 2026)
 - [x] **C21: One fact per line in the Log.** **Result:** `ui/log.tsx` shows the date and time, the starter and clock, the target play time and `Seed XXXX`, and `Frame N` and `Offset N` on their own lines. The Frame / Offset column is now Timing. The Identified cell reads `picked 3546 · 08m 42s 53F`, then `(+9 frames, late)` (or `early`, or just `(0 frames)`), then the muted line. The bullet between edit and delete is gone. `observationNote` now writes `Lv 5, berry, nature` and the stats on a second line (`.notes` keeps the break). Older entries keep their old notes. Tests updated, one added for the per-line layout. 601 tests, typecheck and build pass. Not run in a real browser.
 
+- [x] **C22: Hidden tab warning (SPEC 9, T22 criterion 23).** **Result:** `CueRunner` (`cues/render.tsx`) listens for `visibilitychange` during a run and shows a notice (`data-testid="tab-hidden"`) when the tab was hidden during the run or at its start. It stays after the run ends and clears when the next run starts, so it can be read after switching back. With sound the notice says the sound was scheduled ahead. Covers the Run, Practice, Cue test and Fixed timer. 5 new tests (jsdom). 628 tests, typecheck, lint and build pass. Not seen in a real browser.
+
 ### Code review of 0778e62..HEAD (21 Dec 2026). Verdict: request changes for C9 to C12
 Reviewed by an independent code-review pass over `src` and `test` (570 tests and typecheck were green). I checked C9, C10, C11 and C14 to C16 against the code myself. C12 was measured by the reviewer and I have not re-run it. Fixes follow the usual rule: failing test first.
 

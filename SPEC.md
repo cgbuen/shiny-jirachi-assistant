@@ -237,6 +237,7 @@ Cue times come from a pure function (`scheduler.ts`), then are rendered.
   - **Autoplay:** Start is a click, so audio is allowed. If the browser still blocks it, a short notice says so.
   - **Bias per mode:** Practice runs in the chosen mode and "Apply bias" stores the value for that mode (`biasFrames` for Visual, one for Audio, one for Both). The Offset uses the bias of the current mode.
   - **Where:** Settings under Cues, mirrored on the Cue test card. The log's cue snapshot gains the mode and the audio latency, and entries or exports without them still import (the entry's constants already hold the bias of the cue type in use).
+- **Hidden tab warning.** While a run is going (Run, Practice, Cue test, Fixed timer), if the tab is hidden or was hidden when the run started, the page shows a notice under the cue panel: the flash and the sweep bar may have been late (with sound: the sound was scheduled ahead and should still be on time), keep the page in front and run it again. It stays after the run ends and clears when the next run starts. It does not stop the run.
 - **Known limits, shown in the UI:** the page must stay visible (browsers pause drawing for hidden or fully covered tabs, so put it on its own monitor or window area); display latency is not measurable by the page, hence the calibrated offset; keys work only while the tab has focus; Safari Low Power Mode may cap drawing at 30 fps.
 
 ### 5.8 Practice and bias

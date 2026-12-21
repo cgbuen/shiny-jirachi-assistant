@@ -37,6 +37,7 @@ export function CueRunner(props: {
   const soundOn = soundEnabled(props.settings);
   const [flash, setFlash] = useState<FlashKind>('none');
   const [blocked, setBlocked] = useState(false);
+  const [wasHidden, setWasHidden] = useState(false);
   const [ticks, setTicks] = useState<number[]>([]);
   const fill = useRef<HTMLDivElement>(null);
   const last = useRef<{ flash: FlashKind; key: string }>({ flash: 'none', key: '' });
@@ -64,6 +65,15 @@ export function CueRunner(props: {
     return () => { cb.current.onEnd?.(loop.period()); loop.stop(); last.current = { flash: 'none', key: '' }; setFlash('none'); };
   }, [props.run, props.settings.flashMs, props.settings.latencyMs, flashOn]);
 
+  // A hidden tab stops drawing, so the flash and sweep bar can be late. Remember it for the run and after, until the next run.
+  useEffect(() => {
+    if (!props.run) return;
+    setWasHidden(document.hidden);
+    const on = () => { if (document.hidden) setWasHidden(true); };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [props.run]);
+
   // The sound: every cue is scheduled at once on the audio clock once the beep is decoded.
   useEffect(() => {
     const run = props.run;
@@ -83,15 +93,22 @@ export function CueRunner(props: {
   }, [props.run, soundOn, props.settings.sound, props.settings.volume, props.settings.audioLatencyMs]);
 
   return (
-    <div class={flash === 'none' ? 'cue-panel' : `cue-panel ${flash}`} hidden={!props.run} data-testid="cue-panel">
-      {props.children}
-      {blocked ? <p class="notice" role="status" data-testid="sound-blocked">The browser did not allow sound, so this run has no sound. Click the page, then start again.</p> : null}
-      <div class="sweep" role="img" aria-label="Sweep bar: time to the final cue">
-        <div class="sweep-fill" ref={fill} />
-        {ticks.map((x, i) => (
-          <span key={i} class={i === ticks.length - 1 ? 'sweep-tick final' : 'sweep-tick'} style={{ left: `${x * 100}%` }} />
-        ))}
+    <>
+      <div class={flash === 'none' ? 'cue-panel' : `cue-panel ${flash}`} hidden={!props.run} data-testid="cue-panel">
+        {props.children}
+        {blocked ? <p class="notice" role="status" data-testid="sound-blocked">The browser did not allow sound, so this run has no sound. Click the page, then start again.</p> : null}
+        <div class="sweep" role="img" aria-label="Sweep bar: time to the final cue">
+          <div class="sweep-fill" ref={fill} />
+          {ticks.map((x, i) => (
+            <span key={i} class={i === ticks.length - 1 ? 'sweep-tick final' : 'sweep-tick'} style={{ left: `${x * 100}%` }} />
+          ))}
+        </div>
       </div>
-    </div>
+      {wasHidden ? (
+        <p class="notice" role="status" data-testid="tab-hidden">
+          This tab was hidden during the run, so the flash and the sweep bar may have been late.{soundOn ? ' The sound was scheduled ahead and should still be on time.' : ''} Keep the page in front and visible, then run it again.
+        </p>
+      ) : null}
+    </>
   );
 }
