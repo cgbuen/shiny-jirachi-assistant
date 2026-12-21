@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { DEFAULT_PLAN, validatePlan, type PlanConstants } from '../core/flowplan';
 import type { Technique } from '../core/planner';
-import { FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings } from '../cues/gating';
+import { MODE_LABEL, type CueMode, FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings } from '../cues/gating';
 import { prefersReducedMotion } from '../cues/render';
 import {
   PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
@@ -27,7 +27,7 @@ function DecimalField(props: { label: string; value: number; onChange: (v: numbe
   );
 }
 
-function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanConstants>) => void }) {
+function ConstantsCard(props: { plan: PlanConstants; mode: CueMode; onChange: (p: Partial<PlanConstants>) => void }) {
   const { plan: k, onChange } = props;
   const a = PLAN_LIMITS.adjustment;
   const problem = validatePlan(k);
@@ -43,7 +43,7 @@ function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanC
         <DecimalField id="set-bias" label="Bias" unit="frames" value={k.biasFrames} min={-PLAN_LIMITS.bias} max={PLAN_LIMITS.bias} onChange={(v) => onChange({ biasFrames: v })} />
       </FieldGroup>
       {problem ? <p class="notice" role="alert">{problem}</p> : null}
-      <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs}ms, bias {DEFAULT_PLAN.biasFrames}. Bias is normally set by Practice.</p>
+      <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs}ms, bias {DEFAULT_PLAN.biasFrames}. Bias is normally set by Practice. It is kept for each cue type: this one is the bias for {MODE_LABEL[props.mode]} cues, and Audio and Both have their own.</p>
     </Card>
   );
 }
@@ -113,11 +113,11 @@ export function Settings(props: { settings: AppSettings; cue: [CueSettings, (pat
   const [confirmReset, setConfirmReset] = useState(false);
   return (
     <>
-      <ConstantsCard plan={s.plan} onChange={s.setPlan} />
+      <ConstantsCard plan={s.plan} mode={props.cue[0].mode} onChange={s.setPlan} />
       <TechniqueCard technique={s.technique} onChange={s.setTechnique} />
       <CuesCard run={s.runCues} onRun={s.setRunCues} cue={props.cue[0]} onCue={props.cue[1]} reducedMotion={props.reducedMotion ?? prefersReducedMotion()} />
       <Card title="Reset">
-        <p class="mute">Restores the timing constants, technique defaults and Run cue group. Flash length, display delay and the flashing choice are kept.</p>
+        <p class="mute">Restores the timing constants (the bias of every cue type goes back to 0), technique defaults and Run cue group. Flash length, display delay and the flashing choice are kept.</p>
         {confirmReset ? (
           <div class="row center">
             <button type="button" class="btn danger" onClick={() => { s.resetAll(); setConfirmReset(false); }}>Yes, reset them</button>

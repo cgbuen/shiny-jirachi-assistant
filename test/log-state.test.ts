@@ -31,7 +31,7 @@ describe('attemptFromRun', () => {
     expect(validateAttempt(a)).toEqual(a);
     expect(a).toMatchObject({ id: 'fixed', at: '2026-01-02T03:04:05.000Z', idFrame: 4500, constants: DEFAULT_PLAN, outcome: { shiny: null, notes: '' }, identification: null });
     expect(a.character).toMatchObject({ name: 'ＺＺＺＧＧ', gender: 'Boy', tid: 17070, sid: 2128, starter: 'Mudkip', clock: 'XX:00' });
-    expect(a.cues).toEqual({ interval: 400, beeps: 4, flashMs: 150, latencyMs: 0, noFlash: null });
+    expect(a.cues).toEqual({ interval: 400, beeps: 4, flashMs: 150, latencyMs: 0, noFlash: null, mode: 'visual', audioLatencyMs: 0 });
     const none = OUTCOMES.find((o) => !o.zigzagoon && !o.wurmple && !o.wingull)!;
     const nudge = bestNudgeAt(runCharacter(s), none, P);
     expect(nudge).not.toBeNull();

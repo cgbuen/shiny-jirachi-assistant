@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { playPreview } from '../cues/audio';
+import { audioContext, playPreview } from '../cues/audio';
 import { BEEP_IDS, LATENCY_RANGE, VOLUME_RANGE, soundEnabled, type BeepId, type CueMode, type CueSettings } from '../cues/gating';
 import { FieldGroup, InfoTip, NumberField, Segmented } from './controls';
 
@@ -8,6 +8,12 @@ const SOUND_LABELS: Record<BeepId, string> = { ping1: 'Ping 1', ping2: 'Ping 2',
 
 export const MODE_TIP = 'Visual flashes the cue panel. Audio plays a sound and shows the sweep bar, with no flash. Both does both, but the display delay and the audio delay are set separately, so the flash and the sound can land at different moments and it is not clear which to trust: pick one to press on. Bluetooth speakers and headphones often add 100ms or more that the page cannot measure, so set the audio delay from a Practice run on the output you will use.';
 
+/** What the browser says the output delay is, in whole ms, or null when it does not say (or says 0). */
+export function outputDelayMs(ctx: { outputLatency?: number; baseLatency?: number } | undefined): number | null {
+  const s = ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
+  return Number.isFinite(s) && s > 0 ? Math.round(s * 1000) : null;
+}
+
 /**
  * The cue type, and for Audio and Both the sound, volume and audio delay. `id` keeps the ids and radio group
  * names apart when the same controls sit in Settings and in the Cue test card.
@@ -15,7 +21,12 @@ export const MODE_TIP = 'Visual flashes the cue panel. Audio plays a sound and s
 export function AudioControls(props: { id: string; settings: CueSettings; onChange: (p: Partial<CueSettings>) => void }) {
   const s = props.settings;
   const [note, setNote] = useState('');
-  const play = async (final: boolean) => setNote((await playPreview(s.sound, s.volume, final)) ? '' : 'The browser did not play the sound. Click the page and try again.');
+  const [reported, setReported] = useState<number | null>(null);
+  const play = async (final: boolean) => {
+    const ok = await playPreview(s.sound, s.volume, final);
+    setNote(ok ? '' : 'The browser did not play the sound. Click the page and try again.');
+    setReported(ok ? outputDelayMs(audioContext()) : null);
+  };
   return (
     <>
       <div class="row center">
@@ -39,6 +50,7 @@ export function AudioControls(props: { id: string; settings: CueSettings; onChan
             <button type="button" class="btn" onClick={() => play(false)}>Play sound</button>
             <button type="button" class="btn" onClick={() => play(true)}>Play final cue sound</button>
           </div>
+          {reported === null ? null : <p class="mute small" data-testid="output-delay">This browser reports about {reported}ms between playing a sound and it leaving the device. That is a hint only: it is not applied, and it cannot see Bluetooth or speaker delay. Set the audio delay from a Practice run.</p>}
           {note ? <p class="notice" role="status">{note}</p> : null}
         </>
       ) : null}

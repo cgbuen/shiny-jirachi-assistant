@@ -1,6 +1,6 @@
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
-import { needsConfirmation, type CueSettings } from '../cues/gating';
+import { CUE_MODES, needsConfirmation, type CueMode, type CueSettings } from '../cues/gating';
 import { RUN_CUES, type RunCues } from './run';
 
 // Settings that are not cue appearance: timing constants (SPEC 5.9), the technique defaults (5.4a) and the
@@ -25,6 +25,21 @@ export function parsePlanConstants(raw: unknown): PlanConstants {
     extraDelayMs: int(r.extraDelayMs, d.extraDelayMs, 0, PLAN_LIMITS.extraDelayMs),
     biasFrames: finite(r.biasFrames) ? Math.min(PLAN_LIMITS.bias, Math.max(-PLAN_LIMITS.bias, r.biasFrames)) : d.biasFrames,
   };
+}
+
+/** The bias (in frames) learned for each cue type, since the flash and the sound reach you at different times. */
+export type BiasByMode = Record<CueMode, number>;
+export const NO_BIAS: BiasByMode = { visual: 0, audio: 0, both: 0 };
+
+/**
+ * Read the saved bias for each mode. A save from before the modes holds one bias in the timing constants. It was
+ * learned with the flash, so it becomes the Visual bias and the other modes start at 0.
+ */
+export function parseBiasByMode(raw: unknown, legacyConstants: unknown): BiasByMode {
+  const clamp = (v: number) => Math.min(PLAN_LIMITS.bias, Math.max(-PLAN_LIMITS.bias, v));
+  if (isRecord(raw)) return Object.fromEntries(CUE_MODES.map((m) => [m, finite(raw[m]) ? clamp(raw[m]) : 0])) as BiasByMode;
+  const old = isRecord(legacyConstants) && finite(legacyConstants.biasFrames) ? clamp(legacyConstants.biasFrames) : 0;
+  return { ...NO_BIAS, visual: old };
 }
 
 /** The domain of each option, so a saved aim can be checked. */

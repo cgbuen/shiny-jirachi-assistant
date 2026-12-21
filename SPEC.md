@@ -236,13 +236,13 @@ Cue times come from a pure function (`scheduler.ts`), then are rendered.
   - **Timing:** every cue of a group is scheduled at Start on the audio clock, so a throttled or hidden tab cannot make one late. A separate audio latency (ms, signed) sits next to the display one. The page may show the browser's reported output delay as a hint but never applies it.
   - **Autoplay:** Start is a click, so audio is allowed. If the browser still blocks it, a short notice says so.
   - **Bias per mode:** Practice runs in the chosen mode and "Apply bias" stores the value for that mode (`biasFrames` for Visual, one for Audio, one for Both). The Offset uses the bias of the current mode.
-  - **Where:** Settings under Cues, mirrored on the Cue test card. The log's cue snapshot gains the mode and the audio latency, and entries or exports without them still import.
+  - **Where:** Settings under Cues, mirrored on the Cue test card. The log's cue snapshot gains the mode and the audio latency, and entries or exports without them still import (the entry's constants already hold the bias of the cue type in use).
 - **Known limits, shown in the UI:** the page must stay visible (browsers pause drawing for hidden or fully covered tabs, so put it on its own monitor or window area); display latency is not measurable by the page, hence the calibrated offset; keys work only while the tab has focus; Safari Low Power Mode may cap drawing at 30 fps.
 
 ### 5.8 Practice and bias
 - Practice mode runs a short fixed timer (5s, same cue settings). The user presses Space (or clicks) on the final cue.
 - The page records `event.timeStamp` against the cue target time for each of N presses (default 10) and reports mean error, standard deviation and a suggested bias in ms and in frames (`ms / (1000/59.7275)`).
-- "Apply bias" stores the value in `plan.biasFrames`, added to the Offset (section 5.9). Positive means "you press early", so the cue is delayed.
+- "Apply bias" stores the value in `plan.biasFrames`, added to the Offset (section 5.9). Positive means "you press early", so the cue is delayed. Since version 2 the bias is kept for each cue type (Visual, Audio, Both), because the flash and the sound reach you at different times. Practice runs with the current cue type, and Apply bias, the Bias field in Settings and the Offset all use the bias of the current type. A save from before cue types has one bias, which becomes the Visual bias.
 - Practice data is kept in memory only; the applied bias persists.
 
 ### 5.9 Frame and Offset (integration)

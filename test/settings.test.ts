@@ -3,7 +3,7 @@ import { DEFAULT_PLAN } from '../src/core/flowplan';
 import { DEFAULT_TECHNIQUE } from '../src/core/planner';
 import { DEFAULT_CUES } from '../src/cues/gating';
 import {
-  DEFAULT_RUN_CUES, parsePlanConstants, parseRunCues, parseTechnique, runCueSettings,
+  DEFAULT_RUN_CUES, PLAN_LIMITS, parseBiasByMode, parsePlanConstants, parseRunCues, parseTechnique, runCueSettings,
 } from '../src/state/settings';
 
 describe('parsePlanConstants', () => {
@@ -61,5 +61,17 @@ describe('parseRunCues and runCueSettings', () => {
     expect(runCueSettings({ ...fast, fastOk: true }, DEFAULT_CUES, false)).toEqual(DEFAULT_CUES);
     expect(runCueSettings(DEFAULT_RUN_CUES, DEFAULT_CUES, false)).toEqual(DEFAULT_CUES);
     expect(runCueSettings({ ...fast, beeps: 1 }, DEFAULT_CUES, false)).toEqual(DEFAULT_CUES); // one beep has no rate
+  });
+});
+
+describe('parseBiasByMode', () => {
+  it('starts every cue type at 0', () => {
+    expect(parseBiasByMode(undefined, undefined)).toEqual({ visual: 0, audio: 0, both: 0 });
+  });
+  it('moves the one bias of an older save to Visual, the mode it was learned with', () => {
+    expect(parseBiasByMode(undefined, { biasFrames: -3.5 })).toEqual({ visual: -3.5, audio: 0, both: 0 });
+  });
+  it('prefers the saved bias for each mode, ignoring the old one, and clamps and fills in', () => {
+    expect(parseBiasByMode({ visual: 1, audio: 99999, both: 'x' }, { biasFrames: -3.5 })).toEqual({ visual: 1, audio: PLAN_LIMITS.bias, both: 0 });
   });
 });

@@ -4,7 +4,7 @@ import { DEFAULT_PRESSES, PRESS_RANGE, pressError, pressStats, roundBias, sugges
 import type { PlanConstants } from '../core/flowplan';
 import { CueRunner, prefersReducedMotion, type CueRun } from '../cues/render';
 import { runCueSettings, type RunCueSettings } from '../state/settings';
-import type { CueSettings } from '../cues/gating';
+import { MODE_LABEL, type CueSettings } from '../cues/gating';
 import { Card, FieldGroup, NumberField } from './controls';
 
 /** One practice timer: the final cue lands this long after it starts (more if the cue group is longer). */
@@ -85,7 +85,7 @@ export function Practice(props: {
   return (
     <>
       <Card title="Practice">
-        <p class="mute">Each round is a short timer with the Run's cue group ({beeps} beep{beeps === 1 ? '' : 's'}, {interval}ms apart). Press Space, or the pad below, exactly on the final cue. The page compares your press with the cue and suggests a bias for the Offset. Keep this window in front and on the display you will really use.</p>
+        <p class="mute">Each round is a short timer with the Run's cue group ({beeps} beep{beeps === 1 ? '' : 's'}, {interval}ms apart). Press Space, or the pad below, exactly on the final cue. The page compares your press with the cue and suggests a bias for the Offset. Keep this window in front and on the display you will really use. It runs with the current cue type ({MODE_LABEL[props.cue.mode]}), and the bias it applies is kept for that cue type only, because the flash and the sound reach you at different times.</p>
         <FieldGroup id="practice-row">
           <NumberField label="Presses" id="practice-presses" narrow value={total} min={PRESS_RANGE.min} max={PRESS_RANGE.max} onChange={setTotal} />
           {running ? <button type="button" class="btn" onClick={stop}>Stop</button>
@@ -108,7 +108,7 @@ export function Practice(props: {
               <tr><th>Mean error</th><td class="m" data-testid="mean">{sign(stats.meanMs)}ms</td><td class="mute small">{stats.meanMs > 0 ? 'you press late' : stats.meanMs < 0 ? 'you press early' : 'on the cue'}</td></tr>
               <tr><th>Standard deviation</th><td class="m" data-testid="sd">{stats.sdMs === null ? 'needs 2 presses' : `${fmt(stats.sdMs)}ms`}</td><td class="mute small">spread between presses</td></tr>
               <tr><th>Suggested bias</th><td class="m" data-testid="bias">{sign(bias.ms)}ms = {sign(bias.frames, 2)} frames</td><td class="mute small">{bias.ms > 0 ? 'delays the cue' : bias.ms < 0 ? 'brings the cue earlier' : ''}</td></tr>
-              <tr><th>Bias now</th><td class="m" data-testid="bias-now">{props.plan.biasFrames} frames</td><td /></tr>
+              <tr><th>Bias now ({MODE_LABEL[props.cue.mode]})</th><td class="m" data-testid="bias-now">{props.plan.biasFrames} frames</td><td /></tr>
             </tbody>
           </table>
           {stats.sdMs !== null && Math.abs(bias.ms) < stats.sdMs / Math.sqrt(stats.n) ? (
@@ -117,7 +117,7 @@ export function Practice(props: {
           <div class="row center">
             <button type="button" class="btn primary" disabled={running} onClick={() => props.onApplyBias(roundBias(bias.frames))}>Apply bias</button>
             <button type="button" class="btn" disabled={props.plan.biasFrames === 0} onClick={() => props.onApplyBias(0)}>Reset bias to 0</button>
-            <span class="mute small">Replaces the bias in Settings. It is added to every Offset.</span>
+            <span class="mute small">Replaces the {MODE_LABEL[props.cue.mode]} bias in Settings. It is added to every Offset made with {MODE_LABEL[props.cue.mode]} cues.</span>
           </div>
           <details>
             <summary class="mute">Each press</summary>

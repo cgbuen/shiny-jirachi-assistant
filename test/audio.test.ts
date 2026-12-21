@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cuesFor } from '../src/core/scheduler';
 import { BEEP_IDS, DEFAULT_CUES, flashEnabled, needsConfirmation, parseCueSettings, soundEnabled } from '../src/cues/gating';
 import { BEEP_DATA } from '../src/cues/beeps';
+import { outputDelayMs } from '../src/ui/audio-controls';
 import { FINAL_RATE, audioPlan, beepBytes, startAudioCues } from '../src/cues/audio';
 
 describe('cue mode settings', () => {
@@ -87,5 +88,14 @@ describe('startAudioCues', () => {
     h.stop();
     expect(sources.every((s) => s.stop.mock.calls.length === 1)).toBe(true);
     expect(gain.disconnect).toHaveBeenCalled();
+  });
+});
+
+describe('outputDelayMs', () => {
+  it('adds the reported output and base latency in whole ms, and says nothing for none', () => {
+    expect(outputDelayMs({ outputLatency: 0.0421, baseLatency: 0.01 })).toBe(52);
+    expect(outputDelayMs({ baseLatency: 0.0107 })).toBe(11);
+    expect(outputDelayMs({ outputLatency: 0 })).toBeNull();
+    expect(outputDelayMs(undefined)).toBeNull();
   });
 });

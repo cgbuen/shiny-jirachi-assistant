@@ -20,6 +20,36 @@ const goto = (name: string) => fireEvent.click(screen.getByRole('tab', { name })
 const type = (scope: ReturnType<typeof panel>, label: string, v: string) => fireEvent.input(scope.getByLabelText(label), { target: { value: v } });
 const mount = (store: KeyValueStore, extra: object = {}) => render(<App store={store} reducedMotion={false} {...extra} />);
 
+describe('bias for each cue type', () => {
+  it('an older save with one bias becomes the Visual bias, and the other types start at 0', () => {
+    const store = memoryStore();
+    store.setItem(STORAGE_KEY, JSON.stringify({ constants: { ...DEFAULT_PLAN, biasFrames: -4 } }));
+    mount(store);
+    goto('Settings');
+    const s = panel('settings');
+    expect((s.getByLabelText('Bias (frames)') as HTMLInputElement).value).toBe('-4');
+    expect(store.dump().biasByMode).toEqual({ visual: -4, audio: 0, both: 0 });
+    fireEvent.click(s.getByLabelText('Audio'));
+    expect((s.getByLabelText('Bias (frames)') as HTMLInputElement).value).toBe('0');
+    expect(s.getByText(/the bias for Audio cues/)).toBeTruthy();
+  });
+  it('typing a bias sets it for the current cue type only, and Reset clears every type', () => {
+    const store = memoryStore();
+    mount(store);
+    goto('Settings');
+    const s = panel('settings');
+    fireEvent.click(s.getByLabelText('Both'));
+    type(s, 'Bias (frames)', '2.5');
+    expect(store.dump().biasByMode).toEqual({ visual: 0, audio: 0, both: 2.5 });
+    fireEvent.blur(s.getByLabelText('Bias (frames)'));
+    fireEvent.click(s.getByLabelText('Visual'));
+    expect((s.getByLabelText('Bias (frames)') as HTMLInputElement).value).toBe('0');
+    fireEvent.click(s.getByRole('button', { name: 'Reset to defaults…' }));
+    fireEvent.click(s.getByRole('button', { name: 'Yes, reset them' }));
+    expect(store.dump().biasByMode).toEqual({ visual: 0, audio: 0, both: 0 });
+  });
+});
+
 describe('Settings tab', () => {
   it('shows the defaults and the Settings tab is no longer a placeholder', () => {
     mount(memoryStore());

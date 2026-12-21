@@ -11,7 +11,11 @@ const LOG_VERSION = 1;
 export const MAX_NOTES = 2000;
 
 /** The cue settings in force for the attempt. */
-export interface CueSnapshot { interval: number; beeps: number; flashMs: number; latencyMs: number; noFlash: boolean | null }
+export interface CueSnapshot {
+  interval: number; beeps: number; flashMs: number; latencyMs: number; noFlash: boolean | null;
+  /** The cue type and audio delay, from when cue types existed. Older entries have neither. */
+  mode?: 'visual' | 'audio' | 'both'; audioLatencyMs?: number;
+}
 
 /** A candidate seed kept with the log entry: the one the player picked, or the nearest to the aim. */
 export interface PickedCandidate {
@@ -110,7 +114,12 @@ function cues(v: unknown): CueSnapshot | string {
   if (!isRec(v)) return 'cue settings are missing';
   if (!isNum(v.interval) || !isNum(v.beeps) || !isNum(v.flashMs) || !isNum(v.latencyMs)) return 'cue settings are not valid';
   if (v.noFlash !== null && typeof v.noFlash !== 'boolean') return 'cue flash setting is not valid';
-  return { interval: v.interval, beeps: v.beeps, flashMs: v.flashMs, latencyMs: v.latencyMs, noFlash: v.noFlash };
+  if (!(v.mode === undefined || v.mode === 'visual' || v.mode === 'audio' || v.mode === 'both')) return 'cue type is not valid';
+  if (!(v.audioLatencyMs === undefined || isNum(v.audioLatencyMs))) return 'audio delay is not valid';
+  return {
+    interval: v.interval, beeps: v.beeps, flashMs: v.flashMs, latencyMs: v.latencyMs, noFlash: v.noFlash,
+    ...(v.mode === undefined ? {} : { mode: v.mode }), ...(v.audioLatencyMs === undefined ? {} : { audioLatencyMs: v.audioLatencyMs }),
+  };
 }
 
 const MAX_CHANGE_TEXT = 60;

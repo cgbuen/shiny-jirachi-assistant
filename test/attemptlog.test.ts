@@ -24,6 +24,11 @@ describe('export and import', () => {
     attempt({ id: 'a2', at: '2026-02-01T00:00:00.000Z', idFrame: null, aim: null, outcome: { shiny: true, notes: 'Salac, 8min — ok' }, identification: ident(true) }),
     attempt({ id: 'a3', at: '2026-03-01T00:00:00.000Z', cues: { interval: 300, beeps: 3, flashMs: 50, latencyMs: -20, noFlash: true }, constants: { ...DEFAULT_PLAN, biasFrames: -5.97 } }),
   ];
+  it('round trips the cue type and audio delay, and still reads an entry without them', () => {
+    const withMode = [attempt({ cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'both', audioLatencyMs: 90 } })];
+    expect(parseLog(serializeLog(withMode))).toEqual({ ok: true, attempts: withMode });
+    expect(parseLog(serializeLog([attempt()]))).toMatchObject({ ok: true }); // the base entry has neither
+  });
   it('round trips losslessly', () => {
     const text = serializeLog(full);
     expect(JSON.parse(text).format).toBe(LOG_FORMAT);
@@ -85,6 +90,8 @@ describe('validation', () => {
     expect(bad({ constants: { ...DEFAULT_PLAN, biasFrames: 'x' } })).toBe('timing constants are not valid');
     expect(bad({ cues: { interval: 500 } })).toBe('cue settings are not valid');
     expect(bad({ cues: { interval: 1, beeps: 1, flashMs: 1, latencyMs: 0, noFlash: 'no' } })).toBe('cue flash setting is not valid');
+    expect(bad({ cues: { interval: 1, beeps: 1, flashMs: 1, latencyMs: 0, noFlash: null, mode: 'loud' } })).toBe('cue type is not valid');
+    expect(bad({ cues: { interval: 1, beeps: 1, flashMs: 1, latencyMs: 0, noFlash: null, audioLatencyMs: 'x' } })).toBe('audio delay is not valid');
     expect(bad({ idFrame: -1 })).toBe('idFrame is not valid');
     expect(bad({ aim: { frames: 216000, seed: 1 } })).toBe('aim is not valid');
     expect(bad({ aim: { frames: 1, seed: 65536 } })).toBe('aim is not valid');

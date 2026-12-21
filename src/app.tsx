@@ -40,7 +40,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const [tab, setTab] = useState<TabId>('run');
   const [run, dispatch] = useRun(store);
   const cue = useCueSettings(store);
-  const settings = useSettings(store);
+  const settings = useSettings(store, cue[0].mode);
   const technique = props.technique ?? settings.technique;
   const lastAim = useLastAim(store, run);
   // The live Run's ids when it has them, otherwise those of the last Run (kept after Start over and after a finished Run).

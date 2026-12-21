@@ -100,16 +100,43 @@ describe('Practice', () => {
     expect((t.getByRole('button', { name: 'Reset bias to 0' }) as HTMLButtonElement).disabled).toBe(true); // nothing to reset yet
     fireEvent.click(t.getByRole('button', { name: 'Apply bias' }));
     expect((t.getByRole('button', { name: 'Reset bias to 0' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(store.dump().constants).toMatchObject({ biasFrames: -5.97 });
+    expect(store.dump().biasByMode).toEqual({ visual: -5.97, audio: 0, both: 0 });
     expect(screen.getByTestId('bias-now').textContent).toBe('-5.97 frames');
     goto('Calculator');
     expect(before - offset()).toBeGreaterThanOrEqual(99);
     expect(before - offset()).toBeLessThanOrEqual(101);
     goto('Timers');
     fireEvent.click(t.getByRole('button', { name: 'Reset bias to 0' }));
-    expect(store.dump().constants).toMatchObject({ biasFrames: 0 });
+    expect(store.dump().biasByMode).toEqual({ visual: 0, audio: 0, both: 0 });
     goto('Calculator');
     expect(offset()).toBe(before);
+  });
+
+  it('names the cue type, keeps the bias of each cue type apart and moves the Offset with the current one', async () => {
+    const store = await openPractice();
+    const offset = () => Number(panel('calculator').getByLabelText('Offset').textContent);
+    goto('Calculator');
+    const before = offset();
+    goto('Timers');
+    const t = panel('timers');
+    expect(t.getByText(/It runs with the current cue type \(Visual\)/)).toBeTruthy();
+    const setMode = (name: string) => { goto('Settings'); fireEvent.click(panel('settings').getByLabelText(name)); goto('Timers'); };
+    setMode('Audio');
+    expect(t.getByText(/It runs with the current cue type \(Audio\)/)).toBeTruthy();
+    fireEvent.input(t.getByLabelText('Presses'), { target: { value: '3' } });
+    fireEvent.click(t.getByRole('button', { name: 'Start practice' }));
+    spacePress(6000 + 100); advance(6800);
+    spacePress(12800 + 100); advance(6800);
+    spacePress(19600 + 100); advance(6000);
+    expect(t.getByText('Bias now (Audio)')).toBeTruthy();
+    fireEvent.click(t.getByRole('button', { name: 'Apply bias' }));
+    expect(store.dump().biasByMode).toEqual({ visual: 0, audio: -5.97, both: 0 });
+    goto('Calculator');
+    expect(before - offset()).toBeGreaterThanOrEqual(99); // Audio is the current cue type, so it moved
+    goto('Timers');
+    setMode('Visual');
+    goto('Calculator');
+    expect(offset()).toBe(before); // Visual still has no bias
   });
 
   it('Stop ends the practice and keeps what was recorded', async () => {

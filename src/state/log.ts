@@ -21,7 +21,7 @@ export interface Context {
   id?: string;
 }
 
-const cueSnapshot = (c: Context) => ({ interval: c.runCues.interval, beeps: c.runCues.beeps, flashMs: c.cue.flashMs, latencyMs: c.cue.latencyMs, noFlash: c.cue.noFlash });
+const cueSnapshot = (c: Context) => ({ interval: c.runCues.interval, beeps: c.runCues.beeps, flashMs: c.cue.flashMs, latencyMs: c.cue.latencyMs, noFlash: c.cue.noFlash, mode: c.cue.mode, audioLatencyMs: c.cue.audioLatencyMs });
 
 /**
  * The entry for an armed Run: its character with the encounters ticked, the options the nudge asked for
