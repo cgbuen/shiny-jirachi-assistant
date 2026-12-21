@@ -13,6 +13,17 @@ export const MAX_NOTES = 2000;
 /** The cue settings in force for the attempt. */
 export interface CueSnapshot { interval: number; beeps: number; flashMs: number; latencyMs: number; noFlash: boolean | null }
 
+/** The candidate the player picked as the one that made their Jirachi. */
+export interface PickedCandidate {
+  seed: number;
+  /** The play time that gives this seed for the character (fewest option changes, nearest the aim), or null when unknown. */
+  frames: number | null;
+  /** Frames from the aimed time to `frames` (positive is late), or null when either is unknown. */
+  shift: number | null;
+  /** Option changes that play time needs, for example "Sound → Stereo". */
+  changes: string[];
+}
+
 /** What the identifier found for the Jirachi that came out. */
 export interface Identification {
   /** Candidate seeds for the observed stats (after any berry filter). */
@@ -24,6 +35,8 @@ export interface Identification {
   nearestDistance: number | null;
   /** Observed level, for reference. */
   level: number | null;
+  /** The candidate picked on the Identify tab, when one was. */
+  picked?: PickedCandidate;
 }
 
 export interface Attempt {
@@ -90,6 +103,19 @@ function cues(v: unknown): CueSnapshot | string {
   return { interval: v.interval, beeps: v.beeps, flashMs: v.flashMs, latencyMs: v.latencyMs, noFlash: v.noFlash };
 }
 
+const MAX_CHANGE_TEXT = 60;
+const MAX_CHANGES = 6;
+
+function picked(v: unknown): PickedCandidate | null | undefined | string {
+  if (v === undefined || v === null) return undefined;
+  const bad = 'picked candidate is not valid';
+  if (!isRec(v) || !isInt(v.seed, 0, 0xffff)) return bad;
+  if (!(v.frames === null || isInt(v.frames, 0, MAX_FRAMES))) return bad;
+  if (!(v.shift === null || (typeof v.shift === 'number' && Number.isInteger(v.shift) && Math.abs(v.shift) <= MAX_FRAMES))) return bad;
+  if (!Array.isArray(v.changes) || v.changes.length > MAX_CHANGES || v.changes.some((c) => typeof c !== 'string' || c.length > MAX_CHANGE_TEXT)) return bad;
+  return { seed: v.seed, frames: v.frames as number | null, shift: v.shift as number | null, changes: v.changes as string[] };
+}
+
 function identification(v: unknown): Identification | null | string {
   if (v === null) return null;
   if (!isRec(v)) return 'identification is not valid';
@@ -97,7 +123,11 @@ function identification(v: unknown): Identification | null | string {
   if (!isInt(v.candidates, 0, 65536) || !isInt(v.window, 0, 65536) || typeof v.supported !== 'boolean') return 'identification is not valid';
   if (!seedOrNull(v.nearestSeed) || !(v.nearestDistance === null || isInt(v.nearestDistance, 0, 32768))) return 'identification is not valid';
   if (!(v.level === null || isInt(v.level, 1, 100))) return 'identification level is not valid';
-  return { candidates: v.candidates, window: v.window, supported: v.supported, nearestSeed: v.nearestSeed as number | null, nearestDistance: v.nearestDistance as number | null, level: v.level as number | null };
+  const pk = picked(v.picked); if (typeof pk === 'string') return pk;
+  return {
+    candidates: v.candidates, window: v.window, supported: v.supported, nearestSeed: v.nearestSeed as number | null,
+    nearestDistance: v.nearestDistance as number | null, level: v.level as number | null, ...(pk ? { picked: pk } : {}),
+  };
 }
 
 /** A clean Attempt from untrusted data, or the reason it cannot be used. */

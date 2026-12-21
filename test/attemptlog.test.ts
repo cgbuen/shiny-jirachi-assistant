@@ -94,6 +94,24 @@ describe('validation', () => {
     expect(bad({ identification: { ...ident(true), level: 0 } })).toBe('identification level is not valid');
     expect(bad({ identification: 5 })).toBe('identification is not valid');
   });
+  it('keeps the picked candidate of an identification, and old entries without one stay valid', () => {
+    const picked = { seed: 0x7338, frames: 8 * 3600 + 4 * 60 + 2, shift: 62, changes: ['Sound → Stereo'] };
+    const a = validateAttempt({ ...attempt(), identification: { ...ident(true), picked } }) as Attempt;
+    expect(a.identification!.picked).toEqual(picked);
+    const old = validateAttempt({ ...attempt(), identification: ident(true) }) as Attempt;
+    expect(old.identification!.picked).toBeUndefined();
+    const unknown = { seed: 0x7338, frames: null, shift: null, changes: [] };
+    expect((validateAttempt({ ...attempt(), identification: { ...ident(true), picked: unknown } }) as Attempt).identification!.picked).toEqual(unknown);
+    expect((validateAttempt({ ...attempt(), identification: { ...ident(true), picked: null } }) as Attempt).identification!.picked).toBeUndefined();
+  });
+  it('rejects a picked candidate that is not valid', () => {
+    const p = { seed: 0x7338, frames: 100, shift: 5, changes: [] };
+    const withPicked = (picked: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), picked } });
+    for (const x of [5, { ...p, seed: 65536 }, { ...p, frames: 216000 }, { ...p, shift: 1.5 }, { ...p, changes: 'Sound' }, { ...p, changes: [3] },
+      { ...p, changes: ['x'.repeat(61)] }, { ...p, changes: Array(7).fill('Sound') }]) {
+      expect(withPicked(x)).toBe('picked candidate is not valid');
+    }
+  });
   it('accepts boundary values', () => {
     expect(typeof bad({ aim: { frames: 215_999, seed: 65535 }, idFrame: 16_776_959, character: { ...R, name: '', tid: 0, sid: 65535, frameType: 1 } })).toBe('object');
     expect(typeof bad({ outcome: { shiny: false, notes: 'x'.repeat(MAX_NOTES) } })).toBe('object');

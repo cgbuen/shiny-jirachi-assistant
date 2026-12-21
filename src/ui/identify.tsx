@@ -26,7 +26,7 @@ const SHOWN_TIMES = 3;
 function timeLabel(t: PlayTime, aimFrames: number | null): string {
   const notes = [
     ...(aimFrames === null ? [] : [`${t.frames - aimFrames > 0 ? '+' : ''}${t.frames - aimFrames}`]),
-    ...(t.changes.length ? [`${t.changes.length} changes`] : []),
+    ...t.changes,
   ];
   return formatPlayTime(t.frames) + (notes.length ? ` (${notes.join(', ')})` : '');
 }
@@ -162,11 +162,22 @@ export function Identify(props: {
     setNote((await copyText(lines.join('\n'))) ? `Copied ${lines.length} candidates.` : 'Copy failed: select the table and copy by hand.');
   };
 
+  // The row the player clicked as the candidate they think made the Jirachi. It goes when its candidate leaves the list.
+  const [picked, setPicked] = useState<number | null>(null);
+  const pickedSeed = picked !== null && listed.some((c) => c.seed === picked) ? picked : null;
+  useEffect(() => { if (picked !== null && pickedSeed === null) setPicked(null); }, [picked, pickedSeed]);
+  const togglePick = (seed: number) => setPicked(pickedSeed === seed ? null : seed);
+
   const addToLog = () => {
     if (!props.onAddLog) return;
+    const best = pickedSeed === null ? undefined : timesBySeed.get(pickedSeed)?.[0];
     const found: Identification = {
       candidates: listed.length, window: s.window, supported: near?.supported ?? false,
       nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null, level: entered[0]?.level ?? null,
+      ...(pickedSeed === null ? {} : { picked: {
+        seed: pickedSeed, frames: best?.frames ?? null,
+        shift: best && aimFrames !== null ? best.frames - aimFrames : null, changes: best?.changes ?? [],
+      } }),
     };
     const r = props.onAddLog(found, aimFromRun ? props.lastAim : null);
     setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
@@ -232,7 +243,9 @@ export function Identify(props: {
                     {rowsShown.map((c) => {
                       const ts = timesBySeed.get(c.seed) ?? [];
                       return (
-                        <tr key={c.seed} class={near?.within.some((w) => w.spread.seed === c.seed) ? 'sel' : ''}>
+                        <tr key={c.seed} class={`pick${near?.within.some((w) => w.spread.seed === c.seed) ? ' sel' : ''}${pickedSeed === c.seed ? ' picked' : ''}`}
+                          tabIndex={0} aria-selected={pickedSeed === c.seed} onClick={() => togglePick(c.seed)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePick(c.seed); } }}>
                           <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
                           <td class="m">{c.ivs.join('/')}</td>
                           {props.hasIds ? <td class="m">
@@ -248,6 +261,7 @@ export function Identify(props: {
               </div>
               {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
               {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.{aimFrames !== null ? ' The times nearest the aimed time come first, each with how many frames it is from it.' : ''}</p> : null}
+              {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
                 {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}

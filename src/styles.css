@@ -146,6 +146,8 @@ tbody tr { cursor: pointer; }
 tr.center td { background: var(--hi); }
 tr.sel td { background: var(--accent); color: var(--accent-ink); }
 tr.sel .tag { color: inherit; border-color: currentColor; }
+tr.pick { cursor: pointer; }
+tr.picked td { font-weight: 600; box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
 /* Keeps the current row as tall as the rows that hold a Use button. */
 .btn.spacer { display: inline-block; visibility: hidden; }
 tr.grey td { color: var(--mute); background: var(--grey); }

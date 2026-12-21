@@ -57,6 +57,27 @@ describe('Log tab', () => {
     expect(r[1]!.textContent).toContain('pending');
   });
 
+  it('shows the picked candidate with how many frames off it was, and the option changes it needed', () => {
+    const picked = { seed: 0x7338, frames: P + 62, shift: 62, changes: ['Sound → Stereo'] };
+    mount(withLog([entry({ identification: { candidates: 34, window: 1000, supported: false, nearestSeed: 0x73b6, nearestDistance: 384, level: 5, picked } })]));
+    goto('Log');
+    const text = rows()[0]!.textContent!;
+    expect(text).toContain('picked 7338, +62 frames');
+    expect(text).toContain('Sound → Stereo');
+    expect(text).toContain('34 candidates');
+    expect(text).not.toContain('384 away');
+  });
+  it('shows a pick without an aimed time as just the seed, and a negative offset with a minus', () => {
+    mount(withLog([
+      entry({ id: 'p1', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: null, shift: null, changes: [] } } }),
+      entry({ id: 'p2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: P - 5, shift: -5, changes: [] } } }),
+    ]));
+    goto('Log');
+    expect(rows()[0]!.textContent).toContain('picked 2354, -5 frames');
+    expect(rows()[1]!.textContent).toContain('picked 2354');
+    expect(rows()[1]!.textContent).not.toContain('frames');
+  });
+
   it('shows no Frame / Offset when the idFrame was not known', () => {
     mount(withLog([entry({ idFrame: null })]));
     goto('Log');

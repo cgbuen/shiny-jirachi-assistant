@@ -10,6 +10,7 @@ import { NOTHING_SEEN } from '../src/core/nudge';
 import { OUTCOMES, START_OPTIONS, bestNudgeAt, DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { playTimeFrames } from '../src/core/checksum';
 import { Identify } from '../src/ui/identify';
+import type { Identification } from '../src/core/attemptlog';
 import type { KeyValueStore } from '../src/state/persist';
 import { fixedPlanRunner } from './support/fixed-plan';
 
@@ -208,14 +209,55 @@ describe('Identify tab', () => {
         own();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
         expect(jobs[0]!.near).toBe(P);
-        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62), ${formatPlayTime(P + 62 + 3599)} (+3661, 1 changes)`);
+        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62), ${formatPlayTime(P + 62 + 3599)} (+3661, Frame type → 5)`);
+      });
+      it('names the option changes of a play time', async () => {
+        const { runner } = stub();
+        mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('Frame type → 5'));
+        expect(f500Cell()).not.toContain('1 changes');
+      });
+      const f500Row = () => rows().find((x) => x.children[0]!.textContent === 'F500')!;
+      const mountPicking = () => {
+        const { runner } = stub();
+        const onAddLog = vi.fn((_found: Identification, _aim: unknown) => ({ attached: false }));
+        mount({ timesRunner: runner, onAddLog, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        return onAddLog;
+      };
+      it('a clicked row is picked, a second click clears it, and Add to log stores the pick with its offset and changes', async () => {
+        const onAddLog = mountPicking();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        expect(f500Row().getAttribute('aria-selected')).toBe('false');
+        fireEvent.click(f500Row());
+        expect(f500Row().getAttribute('aria-selected')).toBe('true');
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        expect(onAddLog.mock.calls[0]![0]).toMatchObject({ picked: { seed: 0xf500, frames: P + 62, shift: 62, changes: [] } });
+        fireEvent.click(f500Row());
+        expect(f500Row().getAttribute('aria-selected')).toBe('false');
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        expect(onAddLog.mock.calls[1]![0].picked).toBeUndefined();
+      });
+      it('Enter picks the focused row too, and the pick is dropped when its candidate leaves the list', async () => {
+        const onAddLog = mountPicking();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        fireEvent.keyDown(f500Row(), { key: 'Enter' });
+        expect(f500Row().getAttribute('aria-selected')).toBe('true');
+        fireEvent.click(screen.getByLabelText(f500.berry === 'Salac' ? 'Ganlon' : 'Salac')); // F500 is filtered out
+        expect(rows().some((x) => x.children[0]!.textContent === 'F500')).toBe(false);
+        fireEvent.click(screen.getByLabelText('Any'));
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        expect(f500Row().getAttribute('aria-selected')).toBe('false');
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        expect(onAddLog.mock.calls[0]![0].picked).toBeUndefined();
       });
       it('shows plain times when the aimed seed is a typed one, as there is no aimed time for it', async () => {
         const { jobs, runner } = stub();
         mount({ timesRunner: runner, lastAim: { seed: 0x1234, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
         type(screen.getByLabelText('Seed (hex)'), 'F500');
-        await waitFor(() => expect(f500Cell()).toBe(`${formatPlayTime(P + 62)}, ${formatPlayTime(P + 62 + 3599)} (1 changes)`));
+        await waitFor(() => expect(f500Cell()).toBe(`${formatPlayTime(P + 62)}, ${formatPlayTime(P + 62 + 3599)} (Frame type → 5)`));
         expect(jobs.at(-1)!.near).toBeUndefined();
       });
     });

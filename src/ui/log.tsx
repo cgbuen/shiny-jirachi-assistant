@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { MAX_NOTES, type Attempt } from '../core/attemptlog';
+import { MAX_NOTES, type Attempt, type Identification } from '../core/attemptlog';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { frameFor, offsetMs } from '../core/flowplan';
 import { copyText } from './clipboard';
@@ -19,6 +19,21 @@ const readFileText = (f: File): Promise<string> =>
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)}.json`;
+
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+
+/** The Identified cell: the picked candidate with how far it was from the aim, or the counts and the nearest seed. */
+function Identified(props: { found: Identification }) {
+  const f = props.found;
+  if (!f.picked) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} away`}`}</>;
+  const p = f.picked;
+  return (
+    <>
+      <div>{`picked ${hex4(p.seed)}${p.shift === null ? '' : `, ${signed(p.shift)} frames`}`}</div>
+      <div class="mute">{`${f.candidates} candidates${p.changes.length ? ` · ${p.changes.join(', ')}` : ''}`}</div>
+    </>
+  );
+}
 
 function Editor(props: { attempt: Attempt; onSave: (outcome: Attempt['outcome']) => void; onCancel: () => void }) {
   const [result, setResult] = useState<Result>(toResult(props.attempt.outcome.shiny));
@@ -105,7 +120,7 @@ export function Log(props: { log: AttemptLog }) {
                         <td class="m">{a.aim ? `${formatPlayTime(a.aim.frames)} · ${hex4(a.aim.seed)}` : '-'}</td>
                         <td class="m">{a.aim && a.idFrame !== null ? `${frameFor(a.idFrame, a.constants)} / ${offsetMs(a.aim.frames, a.constants)}` : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small">{a.outcome.notes}</div> : null}</td>
-                        <td class="small">{a.identification ? `${a.identification.candidates} candidates, ${a.identification.supported ? 'near the aim' : a.identification.nearestDistance === null ? 'no nearest' : `${a.identification.nearestDistance} away`}` : '-'}</td>
+                        <td class="small">{a.identification ? <Identified found={a.identification} /> : '-'}</td>
                         <td>
                           <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
                           {' · '}
