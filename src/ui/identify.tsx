@@ -21,6 +21,7 @@ const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const SHOWN_TIMES = 3;
+const NATURES_A_Z = [...NATURES].sort((a, b) => a.localeCompare(b));
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
@@ -55,7 +56,7 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
           <label for={`${id}-nature`}>Nature</label>
           <select id={`${id}-nature`} class="input" value={o.nature} onChange={(e) => props.onChange({ nature: e.currentTarget.value })}>
             <option value="" disabled>Choose…</option>
-            {NATURES.map((n) => <option key={n} value={n}>{n}</option>)}
+            {NATURES_A_Z.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
       </FieldGroup>
