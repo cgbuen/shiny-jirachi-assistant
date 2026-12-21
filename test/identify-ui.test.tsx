@@ -221,7 +221,7 @@ describe('Identify tab', () => {
       const f500Row = () => rows().find((x) => x.children[0]!.textContent === 'F500')!;
       const mountPicking = () => {
         const { runner } = stub();
-        const onAddLog = vi.fn((_found: Identification, _aim: unknown) => ({ attached: false }));
+        const onAddLog = vi.fn<(found: Identification, aim: unknown) => { attached: boolean }>(() => ({ attached: false }));
         mount({ timesRunner: runner, onAddLog, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
         return onAddLog;

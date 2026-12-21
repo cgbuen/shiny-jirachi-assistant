@@ -223,7 +223,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 5. **Arm**: shows the Frame and Offset (section 5.9), the target as a play time, `+`/`-` frame buttons and Undo. Arming switches to the **armed view**.
 
 **Armed view.** Tab bar dimmed and disabled; an always-visible **Abort**; time remaining large, elapsed small, the target, the **sweep bar** (always shown; ticks at each cue and a line at the final cue), `-1`/`+1` frame and Undo, a read-only one-line character summary, and the **Nudge panel** (section 5.4a). The **countdown panel** (time remaining, elapsed, target and sweep bar) flashes only during the cue span (final cue in a different color); nothing else on the page flashes. The countdown can last many minutes.
-- After the target time: "Done. Log this attempt" opens a prefilled log entry (section 5.11).
+- After the target time the Run is **finished**: the pill reads DONE, Abort goes (there is nothing to abort), and the other tabs open again (they stay shut from Start until now). The card says "Done. Log this attempt" and Add to log makes a prefilled entry (section 5.11). Its one way out is **New attempt**, which resets the Run (as Start over does). If the attempt is not in the log yet it asks first ("This attempt isn't in the log yet. Start a new one anyway?", Yes, new attempt or Keep this attempt). The Done card stays when you visit another tab and come back. The last Run's TID, SID and aim are kept separately, so Identify and the Calculator still have them.
 
 ### 5.7 Cues
 Cue times come from a pure function (`scheduler.ts`), then are rendered.

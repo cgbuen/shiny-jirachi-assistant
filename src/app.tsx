@@ -19,7 +19,7 @@ import type { PlanRunner } from './worker/plan-job';
 import type { Technique } from './core/planner';
 import type { Character } from './core/checksum';
 import { browserStore, type KeyValueStore } from './state/persist';
-import { identityLocked, choicesLocked, runCharacter } from './state/run';
+import { identityLocked, choicesLocked, runCharacter, tabsLocked } from './state/run';
 import { workerRunner } from './worker/worker-runner';
 import type { Runner } from './worker/protocol';
 
@@ -52,8 +52,8 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const blocked = identityLocked(run)
     ? 'Name and gender are locked in the Run: the TID exists.'
     : choicesLocked(run) ? 'The Run is armed.' : null;
-  // Once the stopwatch is running the console is running too, so the Run is the only tab until Start over or Arm and Abort.
-  const locked = run.startedAt !== null;
+  // Once the stopwatch is running the console is running too, so the Run is the only tab until the armed timer ends or Start over.
+  const locked = tabsLocked(run);
   const optional = props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion };
   // The Run's character with the options and encounters of the last armed target (what the nudge asked for), and the ids.
   const aimedCharacter: Character = {

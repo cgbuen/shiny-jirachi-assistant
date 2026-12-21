@@ -44,6 +44,8 @@ export interface RunState {
   doneItems: string[];
   /** Earlier targets and adjustments, newest last, for Undo in the armed view. */
   history: Array<{ target: number; adjusted: number }>;
+  /** The armed timer has run out: the save is made, and the Run is only waiting to be logged and left. */
+  finished: boolean;
 }
 
 /** Plus and minus can move the target by this many frames at most (5 s). */
@@ -60,7 +62,7 @@ export const variableConfig = (offsetMs: number, fps: number, cues: RunCues = RU
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, adjust: 0, engine: null, armError: null, seen: NOTHING_SEEN, doneItems: [], history: [] });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, adjust: 0, engine: null, armError: null, seen: NOTHING_SEEN, doneItems: [], history: [], finished: false });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -80,11 +82,14 @@ export type RunAction =
   | { type: 'reaim'; frames: number; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'undo'; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'abort' }
+  | { type: 'finish' }
   | { type: 'reset' };
 
 /** Name and gender are fixed in the game once the TID exists. Starter and clock stay open until arming. */
 export const identityLocked = (s: RunState): boolean => s.id !== null;
 export const choicesLocked = (s: RunState): boolean => s.armed;
+/** The other tabs are shut from Start (the console is running) until the armed timer ends. */
+export const tabsLocked = (s: RunState): boolean => s.startedAt !== null && !s.finished;
 
 export const planReady = (p: RunPlan): boolean => Array.from(p.name).length > 0;
 
@@ -133,11 +138,13 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     }
     case 'abort':
       // The console is still running, so the stopwatch and TID stay. Pick a new target.
-      return s.armed ? { ...s, armed: false, engine: null, target: null, adjust: 0, armError: null, step: 'target', seen: NOTHING_SEEN, doneItems: [], history: [] } : s;
+      return s.armed && !s.finished ? { ...s, armed: false, engine: null, target: null, adjust: 0, armError: null, step: 'target', seen: NOTHING_SEEN, doneItems: [], history: [] } : s;
+    case 'finish':
+      return s.armed ? { ...s, finished: true } : s;
     case 'seen':
-      return s.armed ? { ...s, seen: { ...s.seen, ...a.patch } } : s;
+      return s.armed && !s.finished ? { ...s, seen: { ...s.seen, ...a.patch } } : s;
     case 'markDone':
-      return s.armed ? { ...s, doneItems: a.done ? [...new Set([...s.doneItems, a.key])] : s.doneItems.filter((x) => x !== a.key) } : s;
+      return s.armed && !s.finished ? { ...s, doneItems: a.done ? [...new Set([...s.doneItems, a.key])] : s.doneItems.filter((x) => x !== a.key) } : s;
     case 'armedAdjust': {
       if (!s.armed || s.engine === null || s.target === null) return s;
       const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k, a.cues), a.now);

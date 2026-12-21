@@ -4,7 +4,7 @@ import { offsetMs, DEFAULT_PLAN, frameFor } from '../src/core/flowplan';
 import { playTimeFrames } from '../src/core/checksum';
 import {
   MAX_ADJUST, variableConfig,
-  DEFAULT_RUN_PLAN, choicesLocked, identityLocked, initialRun, parsePlan, planReady, runCharacter, runReducer,
+  DEFAULT_RUN_PLAN, choicesLocked, identityLocked, initialRun, parsePlan, planReady, runCharacter, runReducer, tabsLocked,
   type RunAction, type RunState,
 } from '../src/state/run';
 
@@ -188,6 +188,33 @@ describe('Target and Arm', () => {
     expect(choicesLocked(s)).toBe(false);
     expect(identityLocked(s)).toBe(true);
     expect(run(atArm(), { type: 'abort' }).step).toBe('arm'); // nothing to abort
+  });
+});
+
+describe('A finished Run', () => {
+  it('finish marks an armed Run finished, and does nothing before arming', () => {
+    expect(run(atArm(), ARM(1000), { type: 'finish' }).finished).toBe(true);
+    expect(run(atArm(), { type: 'finish' }).finished).toBe(false);
+    expect(run(initialRun(), { type: 'finish' }).finished).toBe(false);
+    expect(initialRun().finished).toBe(false);
+  });
+  it('keeps everything the log and Identify need, and can no longer be aborted or changed', () => {
+    const f = run(atArm(), ARM(1000), { type: 'seen', patch: { zigzagoon: true } }, { type: 'finish' });
+    expect(run(f, { type: 'abort' })).toBe(f);
+    expect(run(f, { type: 'seen', patch: { wurmple: true } }).seen).toEqual(f.seen);
+    expect(f).toMatchObject({ armed: true, startedAt: 1000, id: ROW, seen: { zigzagoon: true } });
+  });
+  it('a reset clears it, a new Run is not finished', () => {
+    const f = run(atArm(), ARM(1000), { type: 'finish' }, { type: 'reset' });
+    expect(f.finished).toBe(false);
+    expect(f.armed).toBe(false);
+  });
+  it('the tabs are locked from Start until the Run finishes, and open again after it', () => {
+    expect(tabsLocked(initialRun())).toBe(false);
+    expect(tabsLocked(started())).toBe(true);
+    expect(tabsLocked(run(atArm(), ARM(1000)))).toBe(true);
+    expect(tabsLocked(run(atArm(), ARM(1000), { type: 'finish' }))).toBe(false);
+    expect(tabsLocked(run(atArm(), ARM(1000), { type: 'finish' }, { type: 'reset' }))).toBe(false);
   });
 });
 

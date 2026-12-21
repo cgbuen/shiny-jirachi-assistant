@@ -21,8 +21,9 @@ export function ArmedView(props: {
   onLog?: (a: Attempt) => void;
 }) {
   const { state: s, plan: k, dispatch } = props;
-  const [done, setDone] = useState(false);
+  const done = s.finished;
   const [logged, setLogged] = useState(false);
+  const [asking, setAsking] = useState(false);
   const left = useRef<HTMLSpanElement>(null);
   const spent = useRef<HTMLSpanElement>(null);
   const engine = s.engine!;
@@ -47,7 +48,7 @@ export function ArmedView(props: {
     if (spent.current) spent.current.textContent = formatStopwatch(elapsed(engine, now));
     const f = live(now);
     if (f.collapsed !== flags.collapsed || f.adjustable !== flags.adjustable) setFlags(f);
-    if (r < -(props.cue.flashMs + 600)) setDone(true);
+    if (r < -(props.cue.flashMs + 600) && !s.finished) dispatch({ type: 'finish' });
   };
 
   const now = () => performance.now();
@@ -55,14 +56,14 @@ export function ArmedView(props: {
   return (
     <div class="armed-view" data-testid="armed">
       <div class="row run-bar">
-        <span class="pill">ARMED</span>
-        <button type="button" class="btn danger" onClick={() => dispatch({ type: 'abort' })}>Abort</button>
+        <span class="pill">{done ? 'DONE' : 'ARMED'}</span>
+        {done ? null : <button type="button" class="btn danger" onClick={() => dispatch({ type: 'abort' })}>Abort</button>}
       </div>
       <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>
       {done ? (
         <div class="card" role="status" data-testid="done">
           <h3>Done. Log this attempt</h3>
-          <p class="mute">Target {formatPlayTime(effective)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi.</p>
+          <p class="mute">Target {formatPlayTime(effective)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
           <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {
@@ -70,8 +71,15 @@ export function ArmedView(props: {
                 if (a) { props.onLog!(a); setLogged(true); }
               }}>{logged ? 'Added to the log' : 'Add to log'}</button>
             ) : null}
-            <button type="button" class="btn" onClick={() => dispatch({ type: 'reset' })}>Back to the Plan</button>
+            {asking ? null : <button type="button" class="btn" onClick={() => (logged ? dispatch({ type: 'reset' }) : setAsking(true))}>New attempt</button>}
           </div>
+          {asking ? (
+            <div class="row start-over">
+              <span class="mute small">This attempt isn't in the log yet. Start a new one anyway?</span>
+              <button type="button" class="btn danger" onClick={() => dispatch({ type: 'reset' })}>Yes, new attempt</button>
+              <button type="button" class="btn" onClick={() => setAsking(false)}>Keep this attempt</button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <>
