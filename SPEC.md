@@ -1,6 +1,6 @@
 # Spec: Shiny Jirachi RNG Manipulation Assistant (web app)
 
-Status: **Draft 4 (phase 1 of 4: Specify), plan and tasks in `tasks/` being revised to match.** Nothing is built yet. Implementation (phase 4) waits for approval of the plan.
+Status: **Built, in final verification (21 Dec 2026).** All features are implemented and the criteria in section 9 are tracked in `tasks/verification.md` (31 met, 3 partly met, 0 unmet). The checksum model is not yet confirmed on hardware (no shiny yet). The wording below is the spec as it stands after the build.
 
 Changes since draft 3: owner decisions on layout (tabs; Run is a stepper; sweep bar always shown; armed view keeps the tabs, dimmed), and a corrected description of the real run order (name and gender first, then clock, starter, rival battle and encounters, then options as a final "nudge"). New: a **Plan** step, a path finder over starter and clock, and a **Nudge** panel (section 5.4a). The Plan step no longer holds encounters or options.
 
@@ -46,7 +46,7 @@ Workflow in the app:
 - **RSChecksum**: calculator, results table around a play time (find, copy), shiny target finder (with optional option tuning).
 - **Gen III dead-battery lookup**: TID and/or SID to frame.
 - **Planner**: path finder over starter and clock, outcome coverage of targets, and the Nudge (the option values for the encounters actually seen).
-- **Timing**: the Variable Offset engine behind the guided Run screen, a single manual Fixed Offset timer, and the visual cue (audio later). No native timer-file compatibility and no separate Variable Offset screen (owner decision).
+- **Timing**: the Variable Offset engine behind the guided Run screen, a single manual Fixed Offset timer, and the visual and audio cues. No native timer-file compatibility and no separate Variable Offset screen (owner decision).
 - **Jirachi identifier**: stats to candidate seeds, near-target check, play times that produce each candidate.
 - **Attempt log**.
 - **Practice mode**: measures press error against the cue and suggests a bias in frames.
@@ -66,7 +66,7 @@ Every number the web app produces for the reference scenarios in section 9 equal
 | UI | Preact (confirmed by the owner). |
 | Tests | Vitest (unit, golden, property); Playwright only if approved |
 | Heavy work | Shiny target search in a Web Worker if a spike shows it works from `file://`; otherwise chunked on the main thread (section 5.3) |
-| Audio (later) | Web Audio API, scheduled on the audio clock |
+| Audio | Web Audio API, scheduled on the audio clock |
 | Storage | `localStorage` for settings and attempt log; JSON import/export |
 | Runtime dependencies | Preact only. No analytics, fonts, CDNs or network calls at runtime. |
 
@@ -76,7 +76,7 @@ Versions as installed in Task 0 (see `package.json`): vite 8.4, preact 11.3, @pr
 
 ## 3. Commands
 
-These are proposed; they do not exist yet.
+All of these exist.
 
 ```
 Install:        npm install
@@ -113,7 +113,7 @@ shiny-jirachi-assistant/
     worker/targets.worker.ts
     ui/                    Preact components: one file per tab
     state/                 shared character, idFrame, plan constants, persistence
-    cues/                  visual cue renderer; audio engine (later)
+    cues/                  visual cue renderer; audio engine
   test/
     golden/*.json          expected values generated from the Swift apps / data files
     *.test.ts
@@ -156,9 +156,9 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
 
 ### 5.4 Shiny targets
 - `Wishmaker.pid(seed)`: with `next(s) = s*0x41C64E6D + 0x6073 mod 2^32` (use `Math.imul`), `r1 = next(seed)`, `r2 = next(r1)`, `pid = (r1>>>16)<<16 | (r2>>>16)`. Shiny iff `(20043 ^ 0 ^ (pid>>>16) ^ (pid & 0xFFFF)) < 8`. The nine shiny seeds are computed at load, not hard-coded; a test pins them: `353D 3D60 7236 7360 9359 A030 CF37 ECDD F500`.
-- **Everything aims at these nine seeds.** The Jirachi's seed is the block-0 checksum; the Jirachi is shiny when its PID satisfies the rule above against its own OT (TID 20043, SID 0), so the player's TID and SID never change which seeds are shiny. Every search, coverage count, nudge and path in this app is "does the checksum land on one of the nine". The nine (PID, IVs and nature checked against `Jirachi_Spreads.txt`; IVs in HP/Atk/Def/SpA/SpD/Spe order; the held berry is from the unverified rule in 5.10):
+- **Everything aims at these nine seeds.** The Jirachi's seed is the block-0 checksum; the Jirachi is shiny when its PID satisfies the rule above against its own OT (TID 20043, SID 0), so the player's TID and SID never change which seeds are shiny. Every search, coverage count, nudge and path in this app is "does the checksum land on one of the nine". The nine (PID, IVs and nature checked against `Jirachi_Spreads.txt`; IVs in HP/Atk/Def/SpA/SpD/Spe order; the held berry is from the rule in 5.10, which is not checked against the game's code):
 
-  | Seed | Nature | IVs | Berry (unverified) |
+  | Seed | Nature | IVs | Berry |
   |---|---|---|---|
   | 353D | Bashful | 24/3/30/12/16/11 | Ganlon |
   | 3D60 | Timid | 15/28/29/3/0/7 | Salac |
@@ -228,9 +228,9 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 ### 5.7 Cues
 Cue times come from a pure function (`scheduler.ts`), then are rendered.
 - **Visual (default).** For each cue time T, flash the **cue panel** (the section holding the countdown and the sweep bar, never the whole page) for 120ms (configurable), using `requestAnimationFrame`: cue on the display frame whose presentation time is nearest T, so the scheduling error is at most half a display frame. The final cue uses a different color. The **sweep bar** (a progress bar across the cue span with a tick at each beep and a line at the final cue) is **shown at all times** while a timer runs, in addition to the flash (owner decision). **Two modes only (owner decision, replacing the earlier full-page flash):** *Panel flash* (default) and *Sweep bar only* ("No flashing"). There is no full-page or small-square option.
-- **Cue latency offset** (ms, signed, default 0): applied to visual cues; a separate one will apply to audio later. This is where the display and capture-card setup is calibrated.
+- **Cue latency offset** (ms, signed, default 0): applied to visual cues; a separate Audio latency applies to audio. This is where the display and capture-card setup is calibrated.
 - **Photosensitivity.** Flash colors are mid-tone by default. If the interval is below 334ms (more than three flashes per second), show a warning and require explicit confirmation. Respect `prefers-reduced-motion` (default to Sweep bar only). A "no flashing" switch is always available.
-- **Audio: later (not version 1), decided for version 2 (owner, 21 Dec 2026).** The cue interface is written so audio can be added without changing the scheduler. What version 2 does:
+- **Audio (built 21 Dec 2026, owner decision).** The cue interface let audio be added without changing the scheduler. What it does:
   - **Cue mode:** Visual, Audio or Both, one setting. The "Never flash" switch stays, because Visual with no flash is the sweep bar only run (Audio hides the flash controls, since it never flashes). A tooltip warns that Both can disagree (the display delay and the audio latency are calibrated separately, so the flash and the sound may not line up and it is unclear which to trust, so pick one for the final press), that Bluetooth often adds 100ms or more, and that Audio alone has no flash, so the photosensitivity warning does not apply.
   - **Sound:** the four beeps bundled with FlowTimer (`ping1` the default, `ping2`, `click1`, `clack`), embedded byte for byte and decoded once with Web Audio. The final cue plays the same sound at a higher pitch (`playbackRate`). Volume is a 0 to 100 gain (default 100) with a "play sound" test button.
   - **Timing:** every cue of a group is scheduled at Start on the audio clock, so a throttled or hidden tab cannot make one late. A separate audio latency (ms, signed) sits next to the display one. The page may show the browser's reported output delay as a hint but never applies it.
@@ -259,7 +259,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 **Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0), and optionally the displayed nature. A second observation (same Jirachi at another level) narrows further; all observations must match. Optional held berry (Salac, Ganlon, unknown). "Aimed seed" (default: the last armed target's seed) and "near window" (default 20, in seed steps, which equal frames).
 
-**Generation from a seed** (all 65,536 seeds, no table file needed): `r1..r4` from the LCG; `pid = (r1>>>16)<<16 | (r2>>>16)`; nature index `pid mod 25`; with `v1 = r3>>>16`, `v2 = r4>>>16`: HP `v1&31`, Atk `(v1>>5)&31`, Def `(v1>>10)&31`, Spe `v2&31`, SpA `(v2>>5)&31`, SpD `(v2>>10)&31`. Held berry from `r5` (the fifth output, `x = r5>>>16`): Salac if `floor(x/3)` is even, otherwise Ganlon. **Berry rule status:** taken from the user's screenshot of a forum post, consistent with the user's Jirachi (it holds Salac and the rule cut 54 candidates to 31), but not verified against the disassembly. The UI labels it "unverified" and treats it as an optional filter.
+**Generation from a seed** (all 65,536 seeds, no table file needed): `r1..r4` from the LCG; `pid = (r1>>>16)<<16 | (r2>>>16)`; nature index `pid mod 25`; with `v1 = r3>>>16`, `v2 = r4>>>16`: HP `v1&31`, Atk `(v1>>5)&31`, Def `(v1>>10)&31`, Spe `v2&31`, SpA `(v2>>5)&31`, SpD `(v2>>10)&31`. Held berry from `r5` (the fifth output, `x = r5>>>16`): Salac if `floor(x/3)` is even, otherwise Ganlon. **Berry rule status:** taken from the user's screenshot of a forum post, consistent with the user's Jirachi (it holds Salac and the rule cut 54 candidates to 31), but not verified against the disassembly. The UI shows no badge for this (owner decision) and treats the berry as an optional filter. The device checklist keeps the check open.
 
 **Stats at level L** (base 100 in every stat): HP = `floor((200 + IV + floor(EV/4)) * L / 100) + L + 10`; other stats = `floor((200 + IV + floor(EV/4)) * L / 100) + 5`, then the nature: +10% is `floor(x * 110 / 100)`, -10% is `floor(x * 90 / 100)`, using the game's standard nature table (index `i`: raised stat `i div 5`, lowered `i mod 5` over Atk, Def, Spe, SpA, SpD; equal means neutral). Note: `Jirachi Search.py` has Adamant and Naughty wrong in its *printed* nature list (it shows +Def); its seed search does not use that table, so results are unaffected, but the web app must use the correct table (test below).
 
@@ -399,7 +399,7 @@ Non-functional
 | # | Decision |
 |---|---|
 | Hardware | Console plus capture card into the app's computer; delays handled by adjustment fields |
-| Cues | Visual first, audio later |
+| Cues | Visual first, then audio (built, with a per-cue-type bias) |
 | Hosting | Local first, possible deploy later |
 | Timer rows | Single row |
 | Identifier | In version 1 |
@@ -423,12 +423,12 @@ Non-functional
 - **Framework:** Preact. SvelteKit is not suited to a `file://` single file; plain Svelte is equally capable, so Preact was chosen for familiarity and size. A local single file is the delivery target, and any framework can build to one.
 
 ### Defaults assumed (not yet answered; change any time)
-- **D. Berry rule:** included as an optional filter labelled "unverified" (section 5.10).
+- **D. Berry rule:** included as an optional filter (section 5.10). Later decision: no "unverified" badge in the UI; the rule is still unchecked and is recorded in the device checklist.
 - **E. Identifier inputs:** up to two observations, with EVs; no stat-judge range input in version 1.
 - **F. Log backup:** JSON export and import is the backup.
 - **G. Run screen margin:** a target counts as reachable only if it is at least the cue span plus 3s ahead of the current elapsed time.
 
-## 11. Milestones (preview only; detailed in phase 2)
+## 11. Milestones (as planned; all built, see `tasks/todo.md` for the detailed tasks and status)
 
 0. Spike: single-file build opening from `file://`, worker versus chunked search, `localStorage` persistence, `requestAnimationFrame` cue test in the user's browser.
 1. Core in TypeScript plus golden data from Swift and the spreads file.

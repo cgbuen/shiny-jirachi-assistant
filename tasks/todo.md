@@ -364,8 +364,8 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Result:** `ui/log.tsx`, `ui/use-log.ts`, `ui/download.ts`, `state/log.ts`. The Log tab has the model banner (also in the title bar), entries newest first (when, character, target and seed, Frame / Offset, result with notes, identification summary), edit of result and notes, delete with a second click, Export JSON (download), Copy JSON, and Import JSON (merge, existing entries win, a bad file changes nothing and says why). The Run's Done card has "Add to log" (once), which builds the entry from the armed character, the options the nudge asked for, constants, cues, idFrame and the aim. Identify's "Add to log" attaches to the newest attempt with the same aim and no identification, else adds a new entry. Storage: entries that cannot be read are kept and written back with the log, shown with a notice and an export before an explicit discard; a failed save or unreadable storage shows a notice with Export and a "log not saved" tag, and loading never overwrites unreadable storage. 26 new tests (471 total). 21 mutations, 20 caught and 1 got a test (idFrame unknown shows no Frame / Offset). Real browser from `file://`: Add to log on Identify, the entry in the Log tab, export captured, reload kept it, re-import added 0, an import with a new id added 1, a bad file was refused with the entry reason, delete worked, no console messages. I cleaned the test entries out of the profile. **Not tried in a browser:** the Done card (covered by a fake-clock test), a real download into the Downloads folder, and a real quota failure.
 
 ### Checkpoint 4: Feature complete
-- [ ] Identifier and log verified against spec criteria; all tests pass
-- [ ] **Review with owner before hardening**
+- [x] Identifier and log verified against spec criteria; all tests pass
+- [x] **Review with owner before hardening** (hardening went ahead on the owner's go-ahead)
 
 ---
 
@@ -374,30 +374,32 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### [x] Task 21: Hardening
 **Description:** Run the mutation list from the spec on the core, keyboard and accessibility pass, bundle-size and zero-network checks, and write the device checklist document.
 **Acceptance criteria:**
-- [ ] Each listed mutation fails at least one test (equivalent mutants noted); results recorded in `tasks/mutation.md`.
-- [ ] Every control reachable by keyboard; readable in light and dark themes.
-- [ ] `dist/index.html` under 500 KB, zero network requests (DevTools), opens from `file://`.
-- [ ] `tasks/device-checklist.md` lists the measurements the owner must run (cue error with the capture setup, practice results) and records any done.
+- [x] Each listed mutation fails at least one test (equivalent mutants noted); results recorded in `tasks/mutation.md`.
+- [x] Every control reachable by keyboard; readable in light and dark themes.
+- [x] `dist/index.html` under 500 KB, zero network requests (DevTools), opens from `file://`.
+- [x] `tasks/device-checklist.md` lists the measurements the owner must run (cue error with the capture setup, practice results) and records any done.
 **Verification:**
 - [ ] `npm run build`, DevTools network panel, size check, manual keyboard pass.
 **Dependencies:** Tasks 15, 20
 **Files likely touched:** `tasks/mutation.md`, `tasks/device-checklist.md`, small fixes across `src/ui/*`
 **Scope:** M
-**Result:** `tasks/mutation.md` (38 core mutations: 2 equivalent, 4 survived the first run and got tests, the rest were caught), `tasks/device-checklist.md` (the owner's measurements, none done yet). Keyboard: every control is reachable and named (checked in all six tabs in a browser); two gaps fixed, the Run target list and the Calculator match list could only be picked with a mouse (rows now take Enter and Space), and the scrolling tables in Identify, Log and the seed list were not focusable. Both are covered by tests. Light and dark themes checked in a browser, and one colour fixed (the light green was 4.25:1 on white, now 5.5:1; the rest are at least 4.9:1). `dist/index.html` is 156 KB (limit 500 KB), the page makes one request (itself) from `file://`, and the only `fetch` in the bundle is the unused module-preload helper. One flaky test found and fixed: the brute-force check in `shiny.test.ts` timed out at 5s under a full parallel run (now 60s). 480 tests. **Not done:** the capture-card cue measurement and the owner's practice presses (they are on the device checklist), and arrow-key movement within the tab bar (the tabs are all reachable with Tab).
+**Result:** `tasks/mutation.md` (38 core mutations: 2 equivalent, 4 survived the first run and got tests, the rest were caught), `tasks/device-checklist.md` (the owner's measurements, none done yet). Keyboard: every control is reachable and named (checked in all six tabs in a browser); two gaps fixed, the Run target list and the Calculator match list could only be picked with a mouse (rows now take Enter and Space), and the scrolling tables in Identify, Log and the seed list were not focusable. Both are covered by tests. Light and dark themes checked in a browser, and one colour fixed (the light green was 4.25:1 on white, now 5.5:1; the rest are at least 4.9:1). `dist/index.html` is 156 KB (limit 500 KB), the page makes one request (itself) from `file://`, and the only `fetch` in the bundle is the unused module-preload helper. One flaky test found and fixed: the brute-force check in `shiny.test.ts` timed out at 5s under a full parallel run (now 60s). 480 tests. **Caveat:** the mutation results predate the Identify rework, the per-cue-type bias and the audio engine, so they were not re-run (an open owner decision). **Not done:** the capture-card cue measurement and the owner's practice presses (they are on the device checklist), and arrow-key movement within the tab bar (the tabs are all reachable with Tab).
 
-### [ ] Task 22: Final verification and README
+### [x] Task 22: Final verification and README
 **Description:** Walk every success criterion in the spec, mark each met, unmet or unverified; write a short README with build, open and usage instructions and the known limits.
 **Acceptance criteria:**
-- [ ] A table of every spec success criterion with status and evidence (test name or measurement).
-- [ ] README covers run from `file://`, local-server fallback, regenerating golden data, known limits (visible tab, no hotkeys, unconfirmed model).
+- [x] A table of every spec success criterion with status and evidence (test name or measurement).
+- [x] README covers run from `file://`, local-server fallback, regenerating golden data, known limits (visible tab, no hotkeys, unconfirmed model).
 **Verification:**
-- [ ] All commands in the spec's section 3 run clean; owner review.
+- [x] All commands in the spec's section 3 run clean.
+- [ ] Owner review.
 **Dependencies:** Task 21
 **Files likely touched:** `README.md`, `tasks/verification.md`
 **Scope:** S
+**Result:** `tasks/verification.md` lists all 34 criteria: 31 met, 3 partly met (#8 untimed search speed, #14 planner responsiveness at 8 to 15 min, #22 cue timing on the capture setup), 0 unmet. Browser pass on `file://`: one request, no console messages, keyboard and contrast clean in both themes. README written. `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass (628 tests, 240,287 bytes). **Not verified:** a real hidden tab, audible and on-time sound on a real output, the Run flow through Arm and light theme screenshots in the browser pass, and everything on the device checklist. Owner review is still to do.
 
 ### Checkpoint: Complete
-- [ ] All acceptance criteria met or explicitly recorded as unmet or unverified
+- [x] All acceptance criteria met or explicitly recorded as unmet or unverified
 - [ ] Ready for owner review
 
 ---
