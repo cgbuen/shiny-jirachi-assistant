@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_FRAMES, checksumAt, playTimeFrames, type Character } from '../src/core/checksum';
 import {
-  DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, matches, nearTarget, nearTargetByTime, playTimesFor, seedDistance, statsAt,
+  DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, insertBest, matches, nearTarget, nearTargetByTime, playTimesFor, seedDistance, statsAt,
   loggedResult, observationNote, validateObservation, type Observation, type Six,
 } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
@@ -192,6 +192,37 @@ describe('play times per candidate', () => {
   it('without a reference time, the order is by time as before', () => {
     const t = playTimesFor(R, [0xf500], false, 5);
     expect(t.map((p) => p.frames)).toEqual([...t.map((p) => p.frames)].sort((a, b) => a - b));
+  });
+  it('keeps only the best few per seed while scanning, with the same result as sorting everything and cutting', () => {
+    const near = 8 * 3600 + 2 * 60 + 27;
+    const seeds = Array.from({ length: 300 }, (_, i) => (i * 211) & 0xffff);
+    const everything = playTimesFor(R, seeds, true, 1e9, near);
+    const capped = playTimesFor(R, seeds, true, 4, near);
+    const reference = [...new Set(everything.map((p) => p.seed))].flatMap((sd) => everything.filter((p) => p.seed === sd).slice(0, 4));
+    expect(capped).toEqual(reference);
+    expect(capped.length).toBeLessThanOrEqual(4 * seeds.length);
+  }, 60_000);
+  describe('insertBest (the bounded list the scan keeps for each seed)', () => {
+    type Item = { n: number; away: number; frames: number; id: number };
+    const cmp = (a: Item, b: Item) => a.n - b.n || a.away - b.away || a.frames - b.frames;
+    it('never grows past the limit and holds the best items in order, earlier ones first on a tie', () => {
+      let seed = 12345;
+      const rand = (m: number) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed % m; };
+      const items: Item[] = Array.from({ length: 500 }, (_, id) => ({ n: rand(4), away: rand(50), frames: rand(30), id }));
+      const list: Item[] = [];
+      for (const it of items) { insertBest(list, it, 7, cmp); expect(list.length).toBeLessThanOrEqual(7); }
+      const expected = items.map((it, i) => ({ it, i })).sort((a, b) => cmp(a.it, b.it) || a.i - b.i).slice(0, 7).map((x) => x.it);
+      expect(list).toEqual(expected);
+    });
+    it('a limit of one keeps the first of equal items, and nothing is lost below the limit', () => {
+      const a = { n: 0, away: 1, frames: 1, id: 1 }, b = { n: 0, away: 1, frames: 1, id: 2 };
+      const one: Item[] = [];
+      insertBest(one, a, 1, cmp); insertBest(one, b, 1, cmp);
+      expect(one).toEqual([a]);
+      const few: Item[] = [];
+      insertBest(few, b, 5, cmp); insertBest(few, a, 5, cmp);
+      expect(few).toEqual([b, a]);
+    });
   });
   it('with every seed wanted it visits every play time of the hour exactly once, the last being 59m59s59f', () => {
     const t = playTimesFor(R, Array.from({ length: 65536 }, (_, i) => i), false, 1e9);

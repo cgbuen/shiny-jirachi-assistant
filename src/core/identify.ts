@@ -133,6 +133,19 @@ export interface PlayTime {
 }
 
 /**
+ * Put `item` into `list` (kept sorted by `cmp`, best first) unless the list already holds `limit` items that are all
+ * at least as good. An item equal to ones already there goes after them, so the first found win a tie. The list never
+ * grows past `limit`, which keeps a scan over thousands of candidates and 1,440 option variants from holding every hit.
+ */
+export function insertBest<T>(list: T[], item: T, limit: number, cmp: (a: T, b: T) => number): void {
+  if (list.length >= limit && cmp(item, list[list.length - 1]!) >= 0) return;
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (cmp(list[mid]!, item) <= 0) lo = mid + 1; else hi = mid; }
+  list.splice(lo, 0, item);
+  if (list.length > limit) list.pop();
+}
+
+/**
  * Play times whose checksum equals one of `seeds`, for this character (its options as set, or every option
  * combination with `tune`). Sorted by seed, then number of option changes, then time. `limitPerSeed` caps each list.
  * With `near` (a play time in frames) the last key is the distance from it instead of the time, so the cap keeps
@@ -142,7 +155,9 @@ export function* playTimesSteps(c: Character, seeds: readonly number[], tune: bo
   const wanted = new Uint8Array(65536);
   for (const s of seeds) wanted[s & 0xffff] = 1;
   const current = variantOf(c);
-  const found: (PlayTime & { n: number })[] = [];
+  type Hit = PlayTime & { n: number; away: number };
+  const best = new Map<number, Hit[]>(); // the best `limitPerSeed` hits of each seed so far
+  const order = (a: Hit, b: Hit) => a.n - b.n || a.away - b.away || a.frames - b.frames;
   const variants = tune ? allVariants() : [current];
   for (const [n, v] of variants.entries()) {
     yield { done: n, total: variants.length };
@@ -157,17 +172,15 @@ export function* playTimesSteps(c: Character, seeds: readonly number[], tune: bo
           const seed = (((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0;
           if (wanted[seed] === 1) {
             changes ??= changesBetween(current, v);
-            found.push({ seed, frames, changes, n: changes.length });
+            let list = best.get(seed);
+            if (list === undefined) best.set(seed, list = []);
+            insertBest(list, { seed, frames, changes, n: changes.length, away: near === undefined ? 0 : Math.abs(frames - near) }, limitPerSeed, order);
           }
         }
       }
     }
   }
-  const away = (frames: number) => (near === undefined ? 0 : Math.abs(frames - near));
-  found.sort((a, b) => a.seed - b.seed || a.n - b.n || away(a.frames) - away(b.frames) || a.frames - b.frames);
-  const kept = new Map<number, number>();
-  return found.filter((p) => { const k = (kept.get(p.seed) ?? 0) + 1; kept.set(p.seed, k); return k <= limitPerSeed; })
-    .map(({ seed, frames, changes }) => ({ seed, frames, changes }));
+  return [...best.keys()].sort((x, y) => x - y).flatMap((seed) => best.get(seed)!.map(({ seed: sd, frames, changes }) => ({ seed: sd, frames, changes })));
 }
 
 /** The same list, computed in one go. */
