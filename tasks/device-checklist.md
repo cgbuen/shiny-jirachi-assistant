@@ -30,6 +30,8 @@ The page schedules each cue to within half a display frame (about 8ms at 60Hz) b
 
 - [ ] **Plan to Arm.** Run tab with the reference character (name, boy, XX:00, Mudkip): Start, read the TID, pick a target, Arm. Confirm Frame and Offset match what the Windows tool gives for the same play time (reference: play time 08m 02s 27F gives Frame 4413 and Offset 494042).
   - Result: ____
+- [ ] **Encounter count per run.** The default extra delay (9726 ms) was calibrated on a route with 3 wild grass encounters (from the YouTube guide's note). A run with more or fewer may need a different value, and the bias cannot fix an error that changes with the count. Write down how many wild encounters each run had (the Log keeps which species were seen, not how many), and put it in the attempt's notes. After a few runs, compare the count with the distance from the aim (section 6). For example, attempt 3 was +62 frames (about 1 s) late and its count was not recorded.
+  - Result so far: not recorded for attempts 1 to 8. Record it from the next run.
 - [x] **Nudge on a live run.** Tick the encounters actually met, set the options the Nudge asks for, mark them done, and confirm the target and the aimed seed make sense.
   - Result: used on every run in section 6. With the options set as listed, the typed-name runs identified with zero option changes.
 - [x] **Save lands on the frame.** After the save, read the checksum with the Windows or macOS checksum tool (or the Calculator) and compare with the aimed seed. Read here from the Jirachi's stats with the Identify tab, not from a checksum tool.

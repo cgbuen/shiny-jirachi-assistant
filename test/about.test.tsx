@@ -12,9 +12,9 @@ const store = (): KeyValueStore => { let v: string | null = null; return { getIt
 const open = () => { render(<App store={store()} reducedMotion={false} />); fireEvent.click(screen.getByRole('tab', { name: 'About' })); return within(document.getElementById('panel-about')!); };
 
 describe('About tab', () => {
-  it('has headings for the background the owner writes up: the dead battery, names, and the shiny seeds', () => {
+  it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Dead battery', 'Names', 'The nine shiny seeds']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'The nine shiny seeds']) expect(about.getByText(h)).toBeTruthy();
   });
 
   it('holds the nine shiny seeds table with each seed, nature, IVs and berry', () => {
