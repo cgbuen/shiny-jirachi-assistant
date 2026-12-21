@@ -34,12 +34,11 @@ function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
   if (!shown) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit} away`}`}</>;
   // With a play time the offset in frames is already shown, so a seed distance is only for a candidate without one.
   const away = shown.shift !== null || !props.aim ? null : seedDistance(shown.seed, props.aim.seed);
-  const time = shown.frames === null ? '' : ` · ${formatPlayTime(shown.frames)}${shown.shift === null ? '' : ` (${signed(shown.shift)} frames)`}`;
   const more = [shown.berry, away === null ? null : `${away} seed steps away`, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
-      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}${time}`}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
-      <div class="mute">{more.join(' · ')}</div>
+      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span>{shown.shift === null ? null : <>{' '}<span class="nw">{`(${signed(shown.shift)} frames)`}</span></>}</>}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
+      <div class="mute">{more.map((x, i) => <Fragment key={i}>{i > 0 ? ' · ' : null}<span class="nw">{x}</span></Fragment>)}</div>
     </>
   );
 }
@@ -125,9 +124,9 @@ export function Log(props: { log: AttemptLog }) {
                     <Fragment key={a.id}>
                       <tr data-testid="log-row">
                         <td class="mute">{when(a.at)}</td>
-                        <td>{a.character.name || '(no name)'}<div class="mute small">{a.character.starter} · {a.character.clock}</div></td>
-                        <td class="m">{a.aim ? `${formatPlayTime(a.aim.frames)} · ${hex4(a.aim.seed)}` : '-'}</td>
-                        <td class="m">{a.aim && a.idFrame !== null ? `${frameFor(a.idFrame, a.constants)} / ${offsetMs(a.aim.frames, a.constants)}` : '-'}</td>
+                        <td>{a.character.name || '(no name)'}<div class="mute small"><span class="nw">{a.character.starter}</span> · <span class="nw">{a.character.clock}</span></div></td>
+                        <td class="m">{a.aim ? <><span class="nw">{formatPlayTime(a.aim.frames)}</span> · <span class="nw">{hex4(a.aim.seed)}</span></> : '-'}</td>
+                        <td class="m">{a.aim && a.idFrame !== null ? <span class="nw">{`${frameFor(a.idFrame, a.constants)} / ${offsetMs(a.aim.frames, a.constants)}`}</span> : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small">{a.outcome.notes}</div> : null}</td>
                         <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} /> : '-'}</td>
                         <td>

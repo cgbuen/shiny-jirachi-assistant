@@ -81,7 +81,7 @@ describe('spec acceptance numbers', () => {
     for (let i = 1; i < a.targets.length; i++) expect(a.targets[i]!.frames - a.targets[i - 1]!.frames).toBe(3599);
     expect(shinyTargets(R, ...minutesToFrames(0, 12), false).totalMatches).toBe(13);
   });
-  it('R, tuned: 1,572 in 5 to 8 min, first four are the no-change F500 rows, then Frame type 5', () => {
+  it('R, tuned: 1,572 in 5 to 8min, first four are the no-change F500 rows, then Frame type 5', () => {
     const t = shinyTargets(R, ...minutesToFrames(5, 8), true);
     expect(t.totalMatches).toBe(1572);
     expect(t.targets.slice(0, 4).every((x) => x.changes.length === 0 && x.seed === 0xf500)).toBe(true);
@@ -107,7 +107,7 @@ describe('search properties', () => {
       expect(shinyTargets(c, 0, MAX_FRAMES, false, 0).totalMatches).toBe(brute(c, 0, MAX_FRAMES, false));
       expect(shinyTargets(c, 30_000, 30_400, true, 0).totalMatches).toBe(brute(c, 30_000, 30_400, true));
     }
-  }, 60_000); // about 1 s alone, but it timed out at 5 s when the whole suite ran at once
+  }, 60_000); // about 1s alone, but it timed out at 5s when the whole suite ran at once
   it('every result reproduces when applied, and ends are inclusive', () => {
     const lo = 5 * 3600 + 100, hi = 8 * 3600;
     const r = shinyTargets(R, lo, hi, true, Infinity);

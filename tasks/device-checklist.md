@@ -6,15 +6,15 @@ Status key: `[ ]` not done, `[x]` done (write the result after the dash).
 
 ## 1. Cue timing on the capture setup
 
-The page schedules each cue to within half a display frame (about 8 ms at 60 Hz) by its own timestamps. That says nothing about the display and capture chain, so measure it.
+The page schedules each cue to within half a display frame (about 8ms at 60Hz) by its own timestamps. That says nothing about the display and capture chain, so measure it.
 
 - [ ] **Display delay.** Timers tab, Cue test: start a test next to the console output on the capture preview and compare when the panel flashes with when the capture shows the console cue (or use a phone camera at 240 fps pointed at the monitor and the capture window). Write the delay in ms here, enter it as "Display delay" in Settings (a positive number draws the flash earlier), and repeat until the flash and the reference line up.
   - Result: ____ ms (date ____)
-- [ ] **Observed error per cue.** With the delay entered, run the Cue test with 5 beeps at 500 ms and read the "observed error" column.
+- [ ] **Observed error per cue.** With the delay entered, run the Cue test with 5 beeps at 500ms and read the "observed error" column.
   - Result: worst error ____ ms
 - [ ] **Browser and display.** Browser and version, display refresh rate, wired or wireless display.
   - Result: ____
-- [ ] **Hidden tab.** Start a Manual timer, switch to another tab for 10 s and come back. The page should warn that the tab was hidden. Confirm it does.
+- [ ] **Hidden tab.** Start a Manual timer, switch to another tab for 10s and come back. The page should warn that the tab was hidden. Confirm it does.
   - Result: ____
 
 ## 2. Practice and bias
@@ -23,7 +23,7 @@ The page schedules each cue to within half a display frame (about 8 ms at 60 Hz)
   - Mean: ____ ms, SD: ____ ms, suggested bias: ____ frames
 - [ ] **Apply bias and check.** Apply the bias, run ten more presses, and confirm the new mean is near zero.
   - Result: ____
-- [ ] **Spread is small enough.** If the SD is above about 25 ms (one and a half frames) the bias cannot fix it. Note it here and decide whether the input path needs work.
+- [ ] **Spread is small enough.** If the SD is above about 25ms (one and a half frames) the bias cannot fix it. Note it here and decide whether the input path needs work.
   - Result: ____
 
 ## 3. A real Run, start to finish
@@ -84,7 +84,7 @@ What this shows:
 
 ## Done so far (by the agent, not the owner)
 
-- Cue scheduling error on a 59.9 Hz display from `file://`: 1.5 to 2.0 ms across 5 cues (Task 10). Capture setup not measured.
-- Practice measured a press that was 40 ms late as +41.3 ms (Task 15). Owner's presses not measured.
+- Cue scheduling error on a 59.9Hz display from `file://`: 1.5 to 2.0ms across 5 cues (Task 10). Capture setup not measured.
+- Practice measured a press that was 40ms late as +41.3ms (Task 15). Owner's presses not measured.
 - Page makes no network requests and opens from `file://` (Task 21).
 - Multi-tab log fix checked in a real browser with two `file://` pages: an entry added in one tab survives a write from the other (21 Dec 2026). The newer Identify near-aim check by play time and the Done-state changes have unit tests but were not run in a real browser by the agent.

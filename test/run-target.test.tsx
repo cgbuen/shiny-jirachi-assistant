@@ -99,22 +99,22 @@ describe('Target step', () => {
     expect(mode('arm')).toBe('active');
   });
 
-  it('greys targets closer than the cue span plus 3 s, with the reason, and will not pick them', async () => {
+  it('greys targets closer than the cue span plus 3s, with the reason, and will not pick them', async () => {
     await toTarget(tech({ windowMinutes: [5, 6], minCoverage: 1 }));
     await waitTargets();
     expect(targets().every((tr) => !tr.className.includes('grey'))).toBe(true);
     // Move the clock to just after the earliest play time of the window: those targets are now behind us.
     const first = Math.min(...targets().map((tr) => targetForPlay(playTimeFrames(Number(cell(tr, 0).slice(0, 2)), Number(cell(tr, 0).slice(4, 6)), Number(cell(tr, 0).slice(8, 10))), 4500, DEFAULT_PLAN)));
-    clock = 1000 + first - 2000; // 2 s before the earliest target: inside the 5 s it needs
+    clock = 1000 + first - 2000; // 2s before the earliest target: inside the 5s it needs
     await waitFor(() => expect(targets().some((tr) => tr.className.includes('grey'))).toBe(true), { timeout: 5000 });
     const grey = targets().find((tr) => tr.className.includes('grey'))!;
     expect(grey.textContent).toContain('too close');
     fireEvent.focus(grey.querySelector('.tip')!);
-    expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 5.0 s (span 2.0 s + 3.0 s)');
+    expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 5.0s (span 2.0s + 3.0s)');
     expect([...document.querySelectorAll('[data-testid=targets] thead th')].map((th) => th.textContent)).not.toContain('Status');
     fireEvent.click(grey);
     expect((run().getByText('Use this target') as HTMLButtonElement).disabled).toBe(true);
-    expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0 s needed/);
+    expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0s needed/);
   });
 
   it('"Next target" moves the selection by 3599 frames', async () => {
@@ -254,9 +254,9 @@ describe('Arm and the armed view', () => {
 
   it('Arm is disabled with the reason when the target is too close', async () => {
     await toArm();
-    clock = 1000 + T_MS - 4000; // 4 s before the target: needs 5 s
+    clock = 1000 + T_MS - 4000; // 4s before the target: needs 5s
     await waitFor(() => expect((run().getByRole('button', { name: 'Arm' }) as HTMLButtonElement).disabled).toBe(true), { timeout: 5000 });
-    expect(stepEl('arm').textContent).toContain('Too close to arm: 1.0 s short of the 5.0 s needed');
+    expect(stepEl('arm').textContent).toContain('Too close to arm: 1.0s short of the 5.0s needed');
   });
 
   it('Abort returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {

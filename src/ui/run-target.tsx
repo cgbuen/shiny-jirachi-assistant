@@ -11,7 +11,7 @@ import { Tip } from './tip';
 import { formatStopwatch } from './stopwatch';
 
 const comboKey = (s: Starter, c: Clock) => `${s}|${c}`;
-const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 /** The Target step: a coverage-ranked list for the current starter and clock, or alternatives when there is no good path. */
 export function TargetStep(props: {
@@ -92,9 +92,9 @@ export function TargetStep(props: {
           <b>Paths for {s.plan.starter} · {s.plan.clock}</b>
           {pref.meetsMinimum
             ? <><span class="tag ok">good paths</span>
-            <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes. Window {t.windowMinutes[0]}–{t.windowMinutes[1]} min.</span></>
+            <span class="mute small">best reachable target covers {pref.coverage} of 8 encounter outcomes. Window {t.windowMinutes[0]}–{t.windowMinutes[1]}min.</span></>
             : <><span class="tag warn">no good path</span>
-            <span class="mute small">no reachable target reaches the minimum encounter coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]} min. Name and gender are fixed, so only starter and clock are offered:</span></>}
+            <span class="mute small">no reachable target reaches the minimum encounter coverage of {t.minCoverage} of 8 in {t.windowMinutes[0]}–{t.windowMinutes[1]}min. Name and gender are fixed, so only starter and clock are offered:</span></>}
         </div>
       ) : null}
 

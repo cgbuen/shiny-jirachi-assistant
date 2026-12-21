@@ -6,7 +6,7 @@ import type { Cue } from '../core/scheduler';
 
 export type FlashKind = 'none' | 'cue' | 'final';
 
-/** Fallback frame period before two frames have been seen: 60 Hz. */
+/** Fallback frame period before two frames have been seen: 60Hz. */
 export const DEFAULT_PERIOD_MS = 1000 / 60;
 const PERIOD_RANGE = { min: 4, max: 100 } as const;
 

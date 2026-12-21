@@ -95,6 +95,10 @@ textarea.input { height: auto; padding: 6px 9px; }
 
 .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 14px; border-radius: 7px; font: inherit; font-weight: 500; cursor: pointer; }
 .btn:disabled { opacity: .45; cursor: default; }
+/* Pressed: a small push down and a darker face, so a click is visible. Not for disabled buttons. */
+.btn:not(:disabled):active, .key:not(:disabled):active { transform: translateY(1px); filter: brightness(.85); }
+/* A value that must not wrap inside itself (a play time, a pair, a tag). */
+.nw { white-space: nowrap; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.danger { color: var(--warn); border-color: var(--warn); }
 .btn.big { font-size: 16px; padding: 8px 24px; }

@@ -92,7 +92,7 @@ export function ArmedView(props: {
             <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: -1, now: now(), k, cues })}>−1 frame</button>
             <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: 1, now: now(), k, cues })}>+1 frame</button>
             <button type="button" class="btn" disabled={s.history.length === 0 || !flags.adjustable} onClick={() => dispatch({ type: 'undo', now: now(), k, cues })}>Undo</button>
-            {!flags.adjustable ? <span class="mute small">Locked: the cue span is about to start ({NUDGE_GUARD_MS} ms guard).</span> : null}
+            {!flags.adjustable ? <span class="mute small">Locked: the cue span is about to start ({NUDGE_GUARD_MS}ms guard).</span> : null}
             {s.armError ? <span class="notice" role="alert">Refused: {s.armError}.</span> : null}
           </div>
           <NudgePanel state={s} dispatch={dispatch} plan={k} cues={cues} collapsed={flags.collapsed} canChange={flags.adjustable} />

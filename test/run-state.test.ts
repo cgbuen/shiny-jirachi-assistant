@@ -11,7 +11,7 @@ import {
 const run = (s: RunState, ...as: RunAction[]) => as.reduce(runReducer, s);
 const named = (): RunState => run(initialRun(), { type: 'plan', patch: { name: 'ＺＺＺ' } });
 const ROW = { frame: 4500, tid: 17070, sid: 2128 };
-// R at 8m02s27f with idFrame 4500: Frame 4413, Offset 494042, timer target 567,928 ms after Start.
+// R at 8m02s27f with idFrame 4500: Frame 4413, Offset 494042, timer target 567,928ms after Start.
 const P = playTimeFrames(8, 2, 27);
 const CFG = variableConfig(offsetMs(P, DEFAULT_PLAN), DEFAULT_PLAN.fps);
 const T_MS = (frameFor(4500, DEFAULT_PLAN) / DEFAULT_PLAN.fps) * 1000 + offsetMs(P, DEFAULT_PLAN); // 567,927.55
@@ -144,7 +144,7 @@ describe('Target and Arm', () => {
     expect(run(atTarget(), { type: 'adjust', delta: 1 }).adjust).toBe(0); // only on the Arm step
   });
 
-  it('arms with Frame 4413 and a target 567,928 ms after Start, and nothing arms by itself', () => {
+  it('arms with Frame 4413 and a target 567,928ms after Start, and nothing arms by itself', () => {
     expect(atArm().armed).toBe(false);
     const s = run(atArm(), ARM(1000 + 60_000));
     expect(s.armed).toBe(true);
@@ -159,8 +159,8 @@ describe('Target and Arm', () => {
     expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS + 2 * (1000 / DEFAULT_PLAN.fps), 6);
   });
 
-  it('refuses to arm when the target is closer than the cue span plus 3 s, and says so', () => {
-    // the limit is 5,000 ms (span 2,000 plus 3,000) before the target
+  it('refuses to arm when the target is closer than the cue span plus 3s, and says so', () => {
+    // the limit is 5,000ms (span 2,000 plus 3,000) before the target
     const edge = 1000 + T_MS - 5000;
     expect(run(atArm(), ARM(edge - 1)).armed).toBe(true);
     const late = run(atArm(), ARM(edge + 1));
@@ -170,7 +170,7 @@ describe('Target and Arm', () => {
   });
 
   it('a pre-arm adjustment that pushes the target inside the margin is refused too', () => {
-    const now = 1000 + T_MS - 5000 - 5; // 5 ms inside the limit: one frame (16.7 ms) matters
+    const now = 1000 + T_MS - 5000 - 5; // 5ms inside the limit: one frame (16.7ms) matters
     expect(run(atArm(), ARM(now)).armed).toBe(true);
     expect(run(atArm(), { type: 'adjust', delta: -1 }, ARM(now)).armed).toBe(false); // one frame earlier is too close
     expect(run(atArm(), { type: 'adjust', delta: 1 }, ARM(now)).armed).toBe(true);
@@ -267,7 +267,7 @@ describe('armed nudge actions', () => {
 
   it('armedAdjust and undo are refused inside the guard before the cue span', () => {
     const b = run(armed(), { type: 'armedAdjust', delta: 1, now: NOW, k: K });
-    const late = T_MS + 1000 - 100; // 100 ms before the target, well inside the cue span
+    const late = T_MS + 1000 - 100; // 100ms before the target, well inside the cue span
     const c = run(b, { type: 'armedAdjust', delta: 1, now: late, k: K });
     expect(c.engine!.adjusted).toBe(1);
     expect(c.armError).not.toBeNull();
@@ -289,13 +289,13 @@ describe('armed nudge actions', () => {
 
   it('reaim is refused when the new time is already too close', () => {
     const a = armed();
-    const b = run(a, { type: 'reaim', frames: P + 30, now: 1000 + T_MS - 1000, k: K }); // half a second later, 1 s before the old target
+    const b = run(a, { type: 'reaim', frames: P + 30, now: 1000 + T_MS - 1000, k: K }); // half a second later, 1s before the old target
     expect(b.target).toBe(P);
     expect(b.armError).not.toBeNull();
   });
 
   it('the cue group in Settings sets how close an adjustment may come', () => {
-    // 20 beeps 5 s apart is a 95 s span: an adjustment 90 s before the target is refused, with the default group it is allowed.
+    // 20 beeps 5s apart is a 95s span: an adjustment 90s before the target is refused, with the default group it is allowed.
     const now = 1000 + T_MS - 90_000;
     expect(run(armed(), { type: 'armedAdjust', delta: 1, now, k: K }).engine!.adjusted).toBe(1);
     const slow = run(armed(), { type: 'armedAdjust', delta: 1, now, k: K, cues: { interval: 5000, beeps: 20 } });

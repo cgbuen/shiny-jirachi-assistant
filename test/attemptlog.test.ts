@@ -21,7 +21,7 @@ const ident = (supported: boolean) => ({ candidates: 54, window: 20, supported, 
 describe('export and import', () => {
   const full = [
     attempt(),
-    attempt({ id: 'a2', at: '2026-02-01T00:00:00.000Z', idFrame: null, aim: null, outcome: { shiny: true, notes: 'Salac, 8 min — ok' }, identification: ident(true) }),
+    attempt({ id: 'a2', at: '2026-02-01T00:00:00.000Z', idFrame: null, aim: null, outcome: { shiny: true, notes: 'Salac, 8min — ok' }, identification: ident(true) }),
     attempt({ id: 'a3', at: '2026-03-01T00:00:00.000Z', cues: { interval: 300, beeps: 3, flashMs: 50, latencyMs: -20, noFlash: true }, constants: { ...DEFAULT_PLAN, biasFrames: -5.97 } }),
   ];
   it('round trips losslessly', () => {

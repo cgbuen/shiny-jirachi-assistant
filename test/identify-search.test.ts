@@ -225,6 +225,12 @@ describe('what Add to log records', () => {
     expect(observationNote(LV5, mild, one.seed, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon');
     expect(observationNote(LV5, [one], null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon'); // one berry left
   });
+  it('leaves the berry out when the log row will already show an identified candidate', () => {
+    const one = mild.find((c) => c.berry === 'Ganlon')!;
+    expect(observationNote(LV5, mild, one.seed, 'any', true)).toBe('Lv5, Mild, 26/15/13/17/15/15');
+    expect(observationNote(LV5, mild, null, 'Salac', true)).toBe('Lv5, Mild, 26/15/13/17/15/15');
+    expect(observationNote(LV5, mild, null, 'Salac', false)).toBe('Lv5, Mild, 26/15/13/17/15/15, Salac');
+  });
   it('without a nature typed in, the note takes the one every candidate shares', () => {
     expect(observationNote({ ...LV5, nature: '' }, mild, null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15');
     expect(observationNote({ ...LV5, nature: undefined }, [spreadOf(0x2354), spreadOf(0xf500)], null, 'any')).toBe('Lv5, 26/15/13/17/15/15'); // they differ

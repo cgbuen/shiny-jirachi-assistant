@@ -33,7 +33,7 @@ export function validateFixed(f: FixedFields): FixedResult {
   const errors: FixedErrors = {};
   const interval = parseUint(f.interval);
   if (interval === null) errors.interval = 'Interval must be a whole number of milliseconds (0 or more).';
-  else if (interval >= FLOW_LIMIT) errors.interval = `Interval must be below ${fmt(FLOW_LIMIT)} ms.`;
+  else if (interval >= FLOW_LIMIT) errors.interval = `Interval must be below ${fmt(FLOW_LIMIT)}ms.`;
 
   const beeps = parseUint(f.beeps);
   if (beeps === null) errors.beeps = 'Beeps must be a whole number (0 or more).';
@@ -55,8 +55,8 @@ export function validateFixed(f: FixedFields): FixedResult {
     const span = interval !== null && beeps !== null && beeps > 0 ? interval * (beeps - 1) : 0;
     const spanKnown = interval !== null && beeps !== null;
     for (const o of offsets) {
-      if (o >= FLOW_LIMIT) { errors.offsets = `Offset ${fmt(o)} must be below ${fmt(FLOW_LIMIT)} ms.`; break; }
-      if (spanKnown && o < span) { errors.offsets = `Offset ${fmt(o)} must be at least interval × (beeps − 1) = ${fmt(span)} ms.`; break; }
+      if (o >= FLOW_LIMIT) { errors.offsets = `Offset ${fmt(o)} must be below ${fmt(FLOW_LIMIT)}ms.`; break; }
+      if (spanKnown && o < span) { errors.offsets = `Offset ${fmt(o)} must be at least interval × (beeps − 1) = ${fmt(span)}ms.`; break; }
     }
   }
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, info: { offsets, interval: interval!, beeps: beeps! } };

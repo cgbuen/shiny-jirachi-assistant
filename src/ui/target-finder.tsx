@@ -76,7 +76,7 @@ export function TargetFinder(props: {
         ) : null}
         {result && phase.kind === 'done' ? (
           <p class="small">
-            <span class="tag ok">done in {(phase.ms / 1000).toFixed(2)} s</span>{' '}
+            <span class="tag ok">done in {(phase.ms / 1000).toFixed(2)}s</span>{' '}
             {result.totalMatches.toLocaleString('en-US')} match{result.totalMatches === 1 ? '' : 'es'}
             {result.totalMatches > result.targets.length ? `, showing the first ${LIST_LIMIT} (fewest option changes, then earliest)` : result.totalMatches > 0 ? ' (fewest option changes, then earliest)' : ''}.
             {f.tune ? ' Option changes are from the options when you searched.' : ''}

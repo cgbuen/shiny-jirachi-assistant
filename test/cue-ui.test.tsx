@@ -22,13 +22,13 @@ function CueTestHarness(props: { store: KeyValueStore; reducedMotion: boolean })
 }
 
 describe('Cue test card', () => {
-  it('starts without a warning at 500 ms', () => {
+  it('starts without a warning at 500ms', () => {
     render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
     expect(screen.queryByRole('alert')).toBeNull();
     expect((screen.getByText('Start cue test') as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('warns below 334 ms and keeps Start disabled until confirmed', () => {
+  it('warns below 334ms and keeps Start disabled until confirmed', () => {
     render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
     type('Test interval (ms)', '333');
     expect(screen.getByRole('alert').textContent).toContain('334');

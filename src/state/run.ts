@@ -48,7 +48,7 @@ export interface RunState {
   finished: boolean;
 }
 
-/** Plus and minus can move the target by this many frames at most (5 s). */
+/** Plus and minus can move the target by this many frames at most (5s). */
 export const MAX_ADJUST = 300;
 
 /** The cue group of a Run: interval between beeps and the number of beeps (editable in Settings). */
@@ -128,7 +128,7 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       return s.step === 'arm' && !s.armed ? { ...s, adjust: 0, armError: null } : s;
     case 'arm': {
       if (s.step !== 'arm' || s.armed || s.startedAt === null || s.target === null) return s;
-      // Submit with the Run margin (cue span plus 3 s), then apply the pre-arm adjustment and check again.
+      // Submit with the Run margin (cue span plus 3s), then apply the pre-arm adjustment and check again.
       const r = submit(startEngine(s.startedAt), a.frame, a.cfg, a.now, RUN_MARGIN_MS);
       if (!r.ok) return { ...s, armError: r.reason };
       const engine: VariableState = { ...r.state, adjusted: s.adjust };

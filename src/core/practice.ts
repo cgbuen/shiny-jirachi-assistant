@@ -34,5 +34,5 @@ export function suggestBias(meanMs: number, fps: number): BiasSuggestion {
   return { ms, frames: (ms * fps) / 1000 };
 }
 
-/** Bias is stored to two decimals of a frame (0.17 ms), far finer than a person can press. */
+/** Bias is stored to two decimals of a frame (0.17ms), far finer than a person can press. */
 export const roundBias = (frames: number): number => Math.round(frames * 100) / 100;

@@ -26,7 +26,7 @@ const spacePress = (timeStamp: number, repeat = false) => {
   act(() => { window.dispatchEvent(e); });
   return e;
 };
-/** The final cue of the running timer is at start + 5000 (the default 5 beeps 500 ms apart fit in 5 s). */
+/** The final cue of the running timer is at start + 5000 (the default 5 beeps 500ms apart fit in 5s). */
 const advance = (ms: number) => act(() => { clock += ms; vi.advanceTimersByTime(ms); });
 
 async function openPractice() {
@@ -44,7 +44,7 @@ describe('Practice', () => {
     fireEvent.input(t.getByLabelText('Presses'), { target: { value: '3' } });
     fireEvent.click(t.getByRole('button', { name: 'Start practice' }));
     expect(screen.getByTestId('practice-progress').textContent).toContain('Press 1 of 3');
-    // Round 1 starts at clock 1000, final cue at 6000. Press 30 ms late, then a repeat and a second press that do not count.
+    // Round 1 starts at clock 1000, final cue at 6000. Press 30ms late, then a repeat and a second press that do not count.
     spacePress(6030);
     spacePress(6040, true);
     spacePress(6100);
@@ -56,10 +56,10 @@ describe('Practice', () => {
     advance(6000);
     expect(screen.getByTestId('practice-progress').textContent).toBe('Done');
     // errors: +30, -10, +40 -> mean 20, sample SD sqrt(((10)^2 + (30)^2 + (20)^2) / 2) = sqrt(700)
-    expect(screen.getByTestId('presses').textContent).toBe('+30.0, -10.0, +40.0 ms');
-    expect(screen.getByTestId('mean').textContent).toBe('+20.0 ms');
-    expect(screen.getByTestId('sd').textContent).toBe('26.5 ms');
-    expect(screen.getByTestId('bias').textContent).toBe('-20.0 ms = -1.19 frames');
+    expect(screen.getByTestId('presses').textContent).toBe('+30.0, -10.0, +40.0ms');
+    expect(screen.getByTestId('mean').textContent).toBe('+20.0ms');
+    expect(screen.getByTestId('sd').textContent).toBe('26.5ms');
+    expect(screen.getByTestId('bias').textContent).toBe('-20.0ms = -1.19 frames');
   });
 
   it('a round with no press is counted and does not count as a press', () => {
@@ -92,11 +92,11 @@ describe('Practice', () => {
     const t = panel('timers');
     fireEvent.input(t.getByLabelText('Presses'), { target: { value: '3' } });
     fireEvent.click(t.getByRole('button', { name: 'Start practice' }));
-    spacePress(6000 + 100);               // 100 ms late
+    spacePress(6000 + 100);               // 100ms late
     advance(6800);
     spacePress(12800 + 100); advance(6800);
     spacePress(19600 + 100); advance(6000);
-    expect(screen.getByTestId('bias').textContent).toBe('-100.0 ms = -5.97 frames');
+    expect(screen.getByTestId('bias').textContent).toBe('-100.0ms = -5.97 frames');
     expect((t.getByRole('button', { name: 'Reset bias to 0' }) as HTMLButtonElement).disabled).toBe(true); // nothing to reset yet
     fireEvent.click(t.getByRole('button', { name: 'Apply bias' }));
     expect((t.getByRole('button', { name: 'Reset bias to 0' }) as HTMLButtonElement).disabled).toBe(false);
@@ -119,7 +119,7 @@ describe('Practice', () => {
     spacePress(6000);
     fireEvent.click(t.getByRole('button', { name: 'Stop' }));
     expect(screen.getByTestId('practice-progress').textContent).toContain('Stopped');
-    expect(screen.getByTestId('mean').textContent).toBe('+0.0 ms'.replace('+', ''));
+    expect(screen.getByTestId('mean').textContent).toBe('+0.0ms'.replace('+', ''));
     expect((t.getByRole('button', { name: 'Apply bias' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

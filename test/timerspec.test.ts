@@ -24,7 +24,7 @@ describe('Fixed timer validation', () => {
   });
   it('allows an offset exactly at interval * (beeps - 1) and rejects one below', () => {
     expect(ok(F('2000')).offsets).toEqual([2000]);
-    expect(bad(F('1999')).offsets).toMatch(/at least interval × \(beeps − 1\) = 2,000 ms/);
+    expect(bad(F('1999')).offsets).toMatch(/at least interval × \(beeps − 1\) = 2,000ms/);
   });
   it('checks every offset, not only the largest', () => {
     expect(bad(F('1000/9000')).offsets).toMatch(/Offset 1,000 /);

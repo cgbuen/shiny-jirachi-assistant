@@ -3,7 +3,7 @@ import { frameFor, offsetMs, type PlanConstants } from '../core/flowplan';
 import { RUN_MARGIN_MS, cueSpan, targetForPlay } from '../core/scheduler';
 import { MAX_ADJUST, variableConfig, type RunCues, type RunAction, type RunState } from '../state/run';
 
-const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 /** The Arm step: the numbers for the timer, the pre-arm frame adjustment, and the Arm button. */
 export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; elapsedMs: number }) {
@@ -34,9 +34,9 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
       </div>
       <div class="row arm-actions">
         <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Arm</button>
-        <span class="mute small">Cues: {beeps} flashes, {interval} ms apart, the last one at the target. Nothing arms by itself. Arm early: the Nudge happens while the timer runs.</span>
+        <span class="mute small">Cues: {beeps} flashes, {interval}ms apart, the last one at the target. Nothing arms by itself. Arm early: the Nudge happens while the timer runs.</span>
       </div>
-      {!ok ? <p class="notice" role="status">Too close to arm: {secs(needed - lead)} short of the {secs(needed)} needed (cue span plus {RUN_MARGIN_MS / 1000} s). Pick a later target.</p> : null}
+      {!ok ? <p class="notice" role="status">Too close to arm: {secs(needed - lead)} short of the {secs(needed)} needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</p> : null}
       {s.armError ? <p class="notice" role="alert">Could not arm: {s.armError}.</p> : null}
       <button type="button" class="btn link" onClick={() => dispatch({ type: 'changeTarget' })}>Pick a different target</button>
     </div>

@@ -26,7 +26,7 @@ describe('manual Fixed Offset timer', () => {
     expect(start().disabled).toBe(false);
   });
 
-  it('accepts 567928/73886/249918 at 500 ms and 5 beeps', () => {
+  it('accepts 567928/73886/249918 at 500ms and 5 beeps', () => {
     render(<Timers store={memoryStore()} reducedMotion={false} />);
     type(OFFSETS, '567928/73886/249918');
     expect(start().disabled).toBe(false);
@@ -72,7 +72,7 @@ describe('manual Fixed Offset timer', () => {
     expect(screen.queryByText(/^(save|load)/i)).toBeNull();
   });
 
-  it('asks for confirmation below 334 ms before Start works', () => {
+  it('asks for confirmation below 334ms before Start works', () => {
     render(<Timers store={memoryStore()} reducedMotion={false} />);
     type('Interval (ms)', '300');
     type(OFFSETS, '5000');
@@ -142,7 +142,7 @@ describe('running the timer', () => {
     expect(start().disabled).toBe(false);
   });
 
-  it('flashes on the cues (3 beeps at 500 ms before 3000 ms: 2000, 2500, 3000) and Stop ends the run', () => {
+  it('flashes on the cues (3 beeps at 500ms before 3000ms: 2000, 2500, 3000) and Stop ends the run', () => {
     const frame = fakeClock();
     render(<Timers store={memoryStore()} reducedMotion={false} />);
     type('Beeps', '3');

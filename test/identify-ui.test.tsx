@@ -287,9 +287,9 @@ describe('Identify tab', () => {
         expect(found).toMatchObject({ nearestSeed: 0xf500, nearestDistance: 62, nearestUnit: 'frames' }); // frames, not seed steps
         const cands = findCandidates([{ level: 5, stats: statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5) as never, evs: NO_EVS, nature: f500.nature }]);
         expect(derived.shiny).toBe(loggedResult(cands, null));
-        expect(derived.notes).toMatch(new RegExp(`^Lv5, ${f500.nature}, ${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`));
+        expect(derived.notes).toBe(`Lv5, ${f500.nature}, ${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`); // the Identified column shows the berry
       });
-      it('with a pick, the result follows the picked candidate and the notes name its berry', async () => {
+      it('with a pick, the result follows the picked candidate and the notes leave the berry to the Identified column', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
         fireEvent.click(f500Row());
@@ -297,7 +297,7 @@ describe('Identify tab', () => {
         const [found, , derived] = onAddLog.mock.calls[0]!;
         expect(found.picked).toMatchObject({ seed: 0xf500, berry: f500.berry });
         expect(derived.shiny).toBe(true); // F500 is one of the nine shiny seeds
-        expect(derived.notes.endsWith(`, ${f500.berry}`)).toBe(true);
+        expect(derived.notes).not.toContain(f500.berry);
       });
       it('records no nearest play time without the Run ids', () => {
         const onAddLog = vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));

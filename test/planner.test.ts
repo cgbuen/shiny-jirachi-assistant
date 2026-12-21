@@ -175,7 +175,7 @@ describe('timing', () => {
     const ms = performance.now() - t0;
     expect(ranked.length).toBeGreaterThanOrEqual(0);
     expect(ms).toBeLessThan(3000);
-    console.log(`planTargets 5-15 min: ${Math.round(ms)} ms, ${ranked.length} targets at coverage >= ${T.minCoverage}`);
+    console.log(`planTargets 5-15min: ${Math.round(ms)} ms, ${ranked.length} targets at coverage >= ${T.minCoverage}`);
   });
 });
 

@@ -92,7 +92,7 @@ describe('Settings tab', () => {
     const rows = [...document.querySelectorAll('[data-testid=targets] tbody tr')].map((tr) => tr.children[0]!.textContent!);
     expect(rows).toContain('08m 02s 27F');
     expect(rows.every((r) => r.startsWith('08m'))).toBe(true);
-    expect(screen.getByTestId('path-banner').textContent).toContain('Window 8–8 min');
+    expect(screen.getByTestId('path-banner').textContent).toContain('Window 8–8min');
     expect(fixed.jobs.at(-1)).toMatchObject({ lo: 8 * 3600, hi: 8 * 3600 + 3599 });
     expect(fixed.jobs.at(-1)).not.toHaveProperty('technique');
   });
@@ -182,7 +182,7 @@ describe('Settings reach the Run', () => {
     mount(store, { planRunner: fixedPlanRunner([playTimeFrames(8, 2, 27)]).runner });
     goto('Settings');
     const s = panel('settings');
-    // 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2 s apart (a 10 s span).
+    // 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2s apart (a 10s span).
     for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
@@ -205,15 +205,15 @@ describe('Settings reach the Run', () => {
 
     const T = targetForPlay(playTimeFrames(8, 2, 27), 4500, { ...DEFAULT_PLAN, idFrameAdjustment: -86 });
     const arm = () => run.getByRole('button', { name: 'Arm' }) as HTMLButtonElement;
-    clock = 1000 + T - 11_000; // 11s ahead: enough for the default 5 beeps, not for a 10 s span plus 3 s
+    clock = 1000 + T - 11_000; // 11s ahead: enough for the default 5 beeps, not for a 10s span plus 3s
     await waitFor(() => expect(arm().disabled).toBe(true), { timeout: 5000 });
-    expect(run.getByText(/Too close to arm/).textContent).toMatch(/2\.0 s short of the 13/);
+    expect(run.getByText(/Too close to arm/).textContent).toMatch(/2\.0s short of the 13/);
     clock = 1000 + T - 15_000;
     await waitFor(() => expect(arm().disabled).toBe(false), { timeout: 5000 });
     fireEvent.click(arm());
     expect(document.querySelector('[data-testid=armed]')).toBeTruthy();
-    expect(document.querySelector('[data-testid=nudge-panel]')).toBeTruthy(); // 15 s left, outside the span plus 1 s
-    clock = 1000 + T - 8000; // inside the 10 s span plus 1 s, so the panel shrinks to one line
+    expect(document.querySelector('[data-testid=nudge-panel]')).toBeTruthy(); // 15s left, outside the span plus 1s
+    clock = 1000 + T - 8000; // inside the 10s span plus 1s, so the panel shrinks to one line
     act(() => { const f = frameCb; frameCb = null; f?.(clock); });
     await waitFor(() => expect(screen.getByTestId('nudge-line')).toBeTruthy());
     expect(document.querySelector('[data-testid=nudge-panel]')).toBeNull();

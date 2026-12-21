@@ -46,7 +46,7 @@ export function FrameOffsetBox(props: {
       <details>
         <summary class="mute">Timing constants</summary>
         <p class="mono mute small">
-          FPS {plan.fps} · ID frame adjustment {plan.idFrameAdjustment} · final frame adjustment {plan.finalFrameAdjustment} · extra delay {plan.extraDelayMs} ms · bias {plan.biasFrames} frames
+          FPS {plan.fps} · ID frame adjustment {plan.idFrameAdjustment} · final frame adjustment {plan.finalFrameAdjustment} · extra delay {plan.extraDelayMs}ms · bias {plan.biasFrames} frames
         </p>
         <p class="mute small">Only FPS is a fact about the console. The rest describe the routine they came from (same encounters, same start sync). Change them in Settings.</p>
       </details>

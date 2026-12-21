@@ -173,7 +173,7 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
   The Calculator shows this table. There is no filter by nature or IVs in version 1 (any of the nine is accepted); a per-seed "accept" tick could be added later.
 - Search: every `j` in `[min, max]` (inclusive, clamped to 0 and 215,999) whose `checksum(j)` is a shiny seed, for the current character. Input is whole minutes, so the range is `[minMin*3600, maxMin*3600 + 3599]`.
 - "Also change the options": repeat for all 1440 combinations of text speed (3), battle scene (2), style (2), sound (2), button mode (3), frame type (20). Each result lists the changes as text, for example `Frame type → 5`.
-- Order: earliest first, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3 s on a recent laptop (the native app takes 0.7 s).
+- Order: earliest first, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3s on a recent laptop (the native app takes 0.7s).
 - **Worker risk:** Chrome blocks workers loaded from a `file://` URL. The plan's first task is a spike (inline Blob worker versus chunked main-thread search); the spec requires only that the UI stay responsive and the page work from `file://`.
 - A selected target can be copied into the Calculator's working copy ("Use this target": play time and options). The Run screen uses the planner's list (5.4a), not this tab.
 
@@ -192,7 +192,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 
 **Nudge panel (armed view).** Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks all six option values as a to-do list, each with a tick "set in game". If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list; the panel warns that a species ticked later can invalidate options already set. The panel collapses to a one-line status when the final cue span starts.
 
-**Performance.** About 8 times the single-outcome tuned search over the planning window, over all 1440 option combinations; target under 3 s for 6 to 15 minutes for one starter and clock. Measured on the dev machine: 0.7 s for one combination, 6.4 s for all nine (shown when there is no good path); the UI stays responsive and shows progress.
+**Performance.** About 8 times the single-outcome tuned search over the planning window, over all 1440 option combinations; target under 3s for 6 to 15 minutes for one starter and clock. Measured on the dev machine: 0.7s for one combination, 6.4s for all nine (shown when there is no good path); the UI stays responsive and shows progress.
 
 **Not claimed.** All of this relies on the checksum model, which has not been confirmed on real hardware (the app does not show a status for it). Per the model the species differences are small constants, so options can compensate: Zigzagoon is +64, which is exactly 8 frame-type steps; Wurmple is +256, exactly the Sound setting; Wingull is +32 in the folded result (4 frame-type steps), exact except where the fold carries. The search is exhaustive and does not depend on this approximation.
 
@@ -219,7 +219,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 1. **Plan**: name (keypad), gender, preferred starter, preferred clock; nothing else. Notes show what is locked in the game and when.
 2. **Start**: big button; stopwatch counts up. The app never starts by itself.
 3. **TID**: enter TID (and SID if known); the lookup panel lists matching frames; picking one sets `idFrame` and the SID.
-4. **Target**: the coverage list and path finder (section 5.4a). Targets already too close to be cued (less than the cue span plus a 3 s margin ahead of the current elapsed time) are greyed with the reason. A "next target (+3599 frames)" button picks the next one.
+4. **Target**: the coverage list and path finder (section 5.4a). Targets already too close to be cued (less than the cue span plus a 3s margin ahead of the current elapsed time) are greyed with the reason. A "next target (+3599 frames)" button picks the next one.
 5. **Arm**: shows the Frame and Offset (section 5.9), the target as a play time, `+`/`-` frame buttons and Undo. Arming switches to the **armed view**.
 
 **Armed view.** Tab bar dimmed and disabled; an always-visible **Abort**; time remaining large, elapsed small, the target, the **sweep bar** (always shown; ticks at each cue and a line at the final cue), `-1`/`+1` frame and Undo, a read-only one-line character summary, and the **Nudge panel** (section 5.4a). The **countdown panel** (time remaining, elapsed, target and sweep bar) flashes only during the cue span (final cue in a different color); nothing else on the page flashes. The countdown can last many minutes.
@@ -227,14 +227,14 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 
 ### 5.7 Cues
 Cue times come from a pure function (`scheduler.ts`), then are rendered.
-- **Visual (default).** For each cue time T, flash the **cue panel** (the section holding the countdown and the sweep bar, never the whole page) for 120 ms (configurable), using `requestAnimationFrame`: cue on the display frame whose presentation time is nearest T, so the scheduling error is at most half a display frame. The final cue uses a different color. The **sweep bar** (a progress bar across the cue span with a tick at each beep and a line at the final cue) is **shown at all times** while a timer runs, in addition to the flash (owner decision). **Two modes only (owner decision, replacing the earlier full-page flash):** *Panel flash* (default) and *Sweep bar only* ("No flashing"). There is no full-page or small-square option.
+- **Visual (default).** For each cue time T, flash the **cue panel** (the section holding the countdown and the sweep bar, never the whole page) for 120ms (configurable), using `requestAnimationFrame`: cue on the display frame whose presentation time is nearest T, so the scheduling error is at most half a display frame. The final cue uses a different color. The **sweep bar** (a progress bar across the cue span with a tick at each beep and a line at the final cue) is **shown at all times** while a timer runs, in addition to the flash (owner decision). **Two modes only (owner decision, replacing the earlier full-page flash):** *Panel flash* (default) and *Sweep bar only* ("No flashing"). There is no full-page or small-square option.
 - **Cue latency offset** (ms, signed, default 0): applied to visual cues; a separate one will apply to audio later. This is where the display and capture-card setup is calibrated.
-- **Photosensitivity.** Flash colors are mid-tone by default. If the interval is below 334 ms (more than three flashes per second), show a warning and require explicit confirmation. Respect `prefers-reduced-motion` (default to Sweep bar only). A "no flashing" switch is always available.
+- **Photosensitivity.** Flash colors are mid-tone by default. If the interval is below 334ms (more than three flashes per second), show a warning and require explicit confirmation. Respect `prefers-reduced-motion` (default to Sweep bar only). A "no flashing" switch is always available.
 - **Audio: later (not version 1).** The cue interface is written so audio can be added without changing the scheduler.
 - **Known limits, shown in the UI:** the page must stay visible (browsers pause drawing for hidden or fully covered tabs, so put it on its own monitor or window area); display latency is not measurable by the page, hence the calibrated offset; keys work only while the tab has focus; Safari Low Power Mode may cap drawing at 30 fps.
 
 ### 5.8 Practice and bias
-- Practice mode runs a short fixed timer (5 s, same cue settings). The user presses Space (or clicks) on the final cue.
+- Practice mode runs a short fixed timer (5s, same cue settings). The user presses Space (or clicks) on the final cue.
 - The page records `event.timeStamp` against the cue target time for each of N presses (default 10) and reports mean error, standard deviation and a suggested bias in ms and in frames (`ms / (1000/59.7275)`).
 - "Apply bias" stores the value in `plan.biasFrames`, added to the Offset (section 5.9). Positive means "you press early", so the cue is delayed.
 - Practice data is kept in memory only; the applied bias persists.
@@ -257,12 +257,12 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 **Stats at level L** (base 100 in every stat): HP = `floor((200 + IV + floor(EV/4)) * L / 100) + L + 10`; other stats = `floor((200 + IV + floor(EV/4)) * L / 100) + 5`, then the nature: +10% is `floor(x * 110 / 100)`, -10% is `floor(x * 90 / 100)`, using the game's standard nature table (index `i`: raised stat `i div 5`, lowered `i mod 5` over Atk, Def, Spe, SpA, SpD; equal means neutral). Note: `Jirachi Search.py` has Adamant and Naughty wrong in its *printed* nature list (it shows +Def); its seed search does not use that table, so results are unaffected, but the web app must use the correct table (test below).
 
 **Outputs.**
-- Candidate list: seed (4 hex), PID, shiny?, IVs, nature, berry, count. Searches all seeds in well under 100 ms.
+- Candidate list: seed (4 hex), PID, shiny?, IVs, nature, berry, count. Searches all seeds in well under 100ms.
 - **Near-target check, by time when it can be.** With the Run's TID and the last armed target's time, each candidate's best play time (fewest option changes, then nearest the aim) is compared with the aimed time, and the window counts **frames**: a candidate is near when its play time is within the window of the aimed time. This matters because the checksum moves 1 per frame only inside a second and 256 per second, so 20 frames early across a second boundary is 216 seed steps. Candidates with no play time are never near, and Add to log waits for the play times. Without a TID, or for a typed seed (no aimed time), it falls back to **seed steps** (checksum distance) and says so. The window label, the status text and the log say which unit. The luck chance is unchanged (a window of 2w+1 frames holds 2w+1 seeds). Previously: whether any candidate lies within the window of the aimed seed, and the chance of that happening by luck (`candidates * (2*window+1) / 65536`, shown as a percentage). Status: *supported* if a candidate is within the window and the chance by luck is under 5%. A near candidate in a window that is likely to hold one anyway is still listed, but the page says there are too many candidates for it to count as support.
 - **Play times per candidate:** for the current character, the play times (with option variants if enabled) whose checksum equals each candidate seed, so a candidate can be compared with when the save was actually made. When the aimed seed is the last armed target's, each seed's times are ordered nearest to the aimed time first (after fewest option changes), the cap keeps the nearest, and each time shows its distance in frames from the aimed time (for example `08m 04s 02F (+62)`). A typed seed has no aimed time and keeps the plain order by time.
 - **Option changes** a play time needs are named, not counted (for example `(+68, Sound → Stereo)`), so they can be checked against the Options screen photo.
 - **Pick a candidate.** Clicking a row (or Enter on it) picks that candidate, clicking again clears it, and the pick is dropped when its candidate leaves the list (a berry filter, new stats). It is not saved between visits.
-- "Add to log": attaches the observation and result to an attempt (section 5.11). With a pick, the log also keeps that candidate's seed, its play time (fewest option changes, then nearest the aim), the offset in frames from the aimed time (null with no aimed time) and the option changes. With no pick the log keeps the nearest candidate to the aimed seed instead, with the same details (its play time and offset, when the play times are known), plus the counts and the nearest seed. Add to log also works out the attempt's **result** and **notes**, filling only what is still empty: the result is Not shiny when no candidate is shiny, Shiny when the picked candidate (or every candidate) is, and stays Pending when the stats fit both; the notes read like `Lv5, Hasty, 26/15/14/15/15/16, Ganlon` (the berry only when it is known: picked, filtered or shared by every candidate).
+- "Add to log": attaches the observation and result to an attempt (section 5.11). With a pick, the log also keeps that candidate's seed, its play time (fewest option changes, then nearest the aim), the offset in frames from the aimed time (null with no aimed time) and the option changes. With no pick the log keeps the nearest candidate to the aimed seed instead, with the same details (its play time and offset, when the play times are known), plus the counts and the nearest seed. Add to log also works out the attempt's **result** and **notes**, filling only what is still empty: the result is Not shiny when no candidate is shiny, Shiny when the picked candidate (or every candidate) is, and stays Pending when the stats fit both; the notes read like `Lv5, Hasty, 26/15/14/15/15/16` (the level, nature and stats). The berry is added (`, Ganlon`) only when no candidate is picked or nearest, because the Identified column shows the berry of the candidate it lists, and only when it is known (filtered or shared by every candidate). In the Log, a play time, a Frame / Offset pair, a clock and a `(+9 frames)` shift never break across lines. The cell wraps between them.
 
 ### 5.11 Attempt log
 - One record per attempt: timestamp, character snapshot, constants, cue settings, `idFrame`, aimed target (play time, seed), outcome (shiny yes/no, free notes), optional identifier observation and result (candidate count, nearest candidate to the aim and its distance). When a candidate was picked, its seed, play time, offset from the aim in frames and option changes. The Log's Identified column shows the picked candidate, or the nearest when none was picked, as `picked 7338 · 08m 04s 02F (+62 frames)` with a muted line under it (berry, how many seeds away from the aim, the candidate count and any option changes) and a `hit` tag when it is the aimed seed. Older entries and entries without play times show the counts and the distance, as before.
@@ -343,7 +343,7 @@ Shiny targets
 - [ ] The nine shiny seeds equal the list in section 5.4.
 - [ ] R, current options, range 0 to 15 minutes (minute 15 included, so up to 15m59s59f): **16** matches, all F500, spaced **3599** frames, first at 0m02s35f, last at 15m02s20f, including 8m02s27f, 9m02s26f, 10m02s25f. (0 to 12 minutes gives 13.)
 - [ ] R, tuned, range 5 to 8 minutes: **1,572** matches; the first four are `05m02s30f`, `06m02s29f`, `07m02s28f`, `08m02s27f` (no changes); the next is `05m02s06f` with `Frame type → 5`.
-- [ ] R, tuned, range 0 to 59 minutes: **11,232** matches, in under 3 s, UI responsive meanwhile.
+- [ ] R, tuned, range 0 to 59 minutes: **11,232** matches, in under 3s, UI responsive meanwhile.
 
 Planner (section 5.4a)
 - [ ] For several characters, `coverage(P)` equals a brute-force count over all 8 outcomes and all 1440 variants; the nudge returned for (P, outcome) reproduces: applying its option changes at P gives a shiny seed.
@@ -351,14 +351,14 @@ Planner (section 5.4a)
 - [ ] The ranking is coverage (high), then earlier play time, then a stable key; ties are deterministic.
 - [ ] The path finder lists alternatives only when the preferred starter and clock have no reachable target at the minimum coverage; the rival's starter follows the starter; all three clocks are considered and 00:00 is flagged as hard to set; name and gender are never offered.
 - [ ] `P'` search: the returned P' is the nearest play time with a nudge for the ticked outcome that is at least cue span + 3s ahead; none when none exists.
-- [ ] A 6 to 15 minute planning window search finishes in under 3 s in the browser with the UI responsive.
+- [ ] A 6 to 15 minute planning window search finishes in under 3s in the browser with the UI responsive.
 
 Gen III
 - [ ] TID 17070 finds frame **4500**, SID **2128**. Frame 4413 gives TID 15456, SID 42066.
 
 Timers and Run
 - [ ] Fixed `567928/73886/249918`, interval 500, beeps 5 is accepted; the last cue of each offset is at the offset.
-- [ ] With `idFrame` 4500 and R at 8m02s27f (28947 frames): Frame **4413**, Offset **494042**; `73886 + 494042 = 567928`. For 9m02s26f the offset is 60,256 or 60,257 ms larger.
+- [ ] With `idFrame` 4500 and R at 8m02s27f (28947 frames): Frame **4413**, Offset **494042**; `73886 + 494042 = 567928`. For 9m02s26f the offset is 60,256 or 60,257ms larger.
 - [ ] Fixed timer validation gives a specific error per field (offset below `interval*(beeps-1)`, over the limit, bad numbers).
 - [ ] In the Run screen, after Arm the remaining time counts down to the target; targets already too close are greyed with a reason; Undo and `+`/`-` work; nothing starts or arms without a click.
 - [ ] The Plan step holds only name, gender, starter and clock; name and gender lock after the TID is entered; starter and clock lock when armed; the armed view keeps the dimmed tab bar and the sweep bar is visible in every armed state.
@@ -366,7 +366,7 @@ Timers and Run
 
 Cues and practice
 - [ ] Visual cue scheduling error is at most half a display frame in a recorded test (from `requestAnimationFrame` timestamps), and a real-device measurement with the capture setup is recorded.
-- [ ] A hidden tab or an interval below 334 ms produces the specified warning.
+- [ ] A hidden tab or an interval below 334ms produces the specified warning.
 - [ ] Practice mode reports mean, standard deviation and bias in ms and frames; Apply bias changes the offset by the expected amount.
 
 Identifier and log
@@ -396,7 +396,7 @@ Non-functional
 | Timer rows | Single row |
 | Identifier | In version 1 |
 | Attempt log | In version 1 |
-| Constants | Keep the sheet's values as defaults (-87, -20, 9726 ms) |
+| Constants | Keep the sheet's values as defaults (-87, -20, 9726ms) |
 | Starter frame | Dropped |
 | Out forever | Gen IV/V, IGT, global hotkeys, EonTimer, starter frame |
 | Navigation | Tabs; no accordion layout |

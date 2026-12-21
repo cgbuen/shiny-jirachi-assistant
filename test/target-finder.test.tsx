@@ -75,7 +75,7 @@ describe('target finder UI', () => {
     expect(container.querySelector('.checksum .tag')?.textContent).toBe('shiny seed');
   });
 
-  it('R, current options, 0 to 15 min: 16 matches, first 00m 02s 35F', async () => {
+  it('R, current options, 0 to 15min: 16 matches, first 00m 02s 35F', async () => {
     const { container } = render(<Calculator store={seeded()} runner={chunkedRunner} />);
     await search(container);
     expect(container.querySelector('.finder-status')!.textContent).toMatch(/16 matches/);
@@ -85,7 +85,7 @@ describe('target finder UI', () => {
     expect(rows[15]!.textContent).toContain('15m 02s 20F');
   });
 
-  it('tuned 5 to 8 min: 1,572 matches, list capped at 500 with the native wording', async () => {
+  it('tuned 5 to 8min: 1,572 matches, list capped at 500 with the native wording', async () => {
     const { container } = render(<Calculator store={seeded({ fromMinutes: 5, toMinutes: 8, tune: true })} runner={chunkedRunner} />);
     await search(container);
     expect(container.querySelector('.finder-status')!.textContent).toMatch(/1,572 matches, showing the first 500 \(fewest option changes, then earliest\)/);

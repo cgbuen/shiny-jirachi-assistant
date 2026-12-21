@@ -201,14 +201,15 @@ export function Identify(props: {
   const addToLog = () => {
     if (!props.onAddLog) return;
     const nearestSeed = near?.nearest?.spread.seed;
+    const nearestShown = nearestSeed !== undefined && (timesBySeed.get(nearestSeed)?.length ?? 0) > 0;
     const found: Identification = {
       candidates: listed.length, window: s.window, supported: near?.supported ?? false,
       nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null,
       ...(near?.unit === 'frames' ? { nearestUnit: 'frames' as const } : {}), level: entered[0]?.level ?? null,
       ...(pickedSeed === null ? {} : { picked: candidateFor(pickedSeed) }),
-      ...(nearestSeed !== undefined && (timesBySeed.get(nearestSeed)?.length ?? 0) > 0 ? { nearest: candidateFor(nearestSeed) } : {}),
+      ...(nearestShown ? { nearest: candidateFor(nearestSeed) } : {}),
     };
-    const derived: DerivedOutcome = { shiny: loggedResult(listed, pickedSeed), notes: entered[0] ? observationNote(entered[0], listed, pickedSeed, s.berry) : '' };
+    const derived: DerivedOutcome = { shiny: loggedResult(listed, pickedSeed), notes: entered[0] ? observationNote(entered[0], listed, pickedSeed, s.berry, pickedSeed !== null || nearestShown) : '' };
     const r = props.onAddLog(found, aimFromRun ? props.lastAim : null, derived);
     setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
   };

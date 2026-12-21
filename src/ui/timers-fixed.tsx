@@ -64,7 +64,7 @@ export function FixedTimer(props: { store: KeyValueStore | undefined; settings: 
       </FieldGroup>
       {needConfirm && (
         <div class="notice" role="alert">
-          An interval below {FAST_INTERVAL_MS} ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
+          An interval below {FAST_INTERVAL_MS}ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
           <Check label="I understand, flash anyway" checked={confirmed} onChange={setConfirmed} />
         </div>
       )}

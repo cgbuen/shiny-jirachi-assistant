@@ -44,7 +44,7 @@ describe('nearest frame selection', () => {
         expect(fired.map((f) => f.index)).toEqual([0, 1, 2, 3, 4]);
         expect(fired.map((f) => f.final)).toEqual([false, false, false, false, true]);
         for (const f of fired) {
-          // The first cue may not have a measured period yet, but 1/60 s is the right size for 60 Hz and
+          // The first cue may not have a measured period yet, but 1/60s is the right size for 60Hz and
           // the bound below uses the true period for the others.
           if (f.index > 0) expect(Math.abs(f.errorMs), `${hz} Hz phase ${phase} cue ${f.index}`).toBeLessThanOrEqual(d.period / 2 + 1e-9);
         }
@@ -152,11 +152,11 @@ describe('loop control', () => {
 
 describe('photosensitivity gating', () => {
   const s = DEFAULT_CUES;
-  it('defaults: 120 ms flash, no delay, follow the system setting', () => {
+  it('defaults: 120ms flash, no delay, follow the system setting', () => {
     expect(s).toEqual({ flashMs: 120, latencyMs: 0, noFlash: null });
   });
 
-  it('an interval below 334 ms (more than three flashes a second) needs confirmation, 334 does not', () => {
+  it('an interval below 334ms (more than three flashes a second) needs confirmation, 334 does not', () => {
     expect(FAST_INTERVAL_MS).toBe(334);
     expect(needsConfirmation(333, 5, s, false)).toBe(true);
     expect(needsConfirmation(334, 5, s, false)).toBe(false);

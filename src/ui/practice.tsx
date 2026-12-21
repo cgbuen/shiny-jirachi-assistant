@@ -85,7 +85,7 @@ export function Practice(props: {
   return (
     <>
       <Card title="Practice">
-        <p class="mute">Each round is a short timer with the Run's cue group ({beeps} beep{beeps === 1 ? '' : 's'}, {interval} ms apart). Press Space, or the pad below, exactly on the final cue. The page compares your press with the cue and suggests a bias for the Offset. Keep this window in front and on the display you will really use.</p>
+        <p class="mute">Each round is a short timer with the Run's cue group ({beeps} beep{beeps === 1 ? '' : 's'}, {interval}ms apart). Press Space, or the pad below, exactly on the final cue. The page compares your press with the cue and suggests a bias for the Offset. Keep this window in front and on the display you will really use.</p>
         <FieldGroup id="practice-row">
           <NumberField label="Presses" id="practice-presses" narrow value={total} min={PRESS_RANGE.min} max={PRESS_RANGE.max} onChange={setTotal} />
           {running ? <button type="button" class="btn" onClick={stop}>Stop</button>
@@ -105,14 +105,14 @@ export function Practice(props: {
         <Card title="Result" aside={<span class="mute small">{stats.n} press{stats.n === 1 ? '' : 'es'}</span>}>
           <table data-testid="practice-stats">
             <tbody>
-              <tr><th>Mean error</th><td class="m" data-testid="mean">{sign(stats.meanMs)} ms</td><td class="mute small">{stats.meanMs > 0 ? 'you press late' : stats.meanMs < 0 ? 'you press early' : 'on the cue'}</td></tr>
-              <tr><th>Standard deviation</th><td class="m" data-testid="sd">{stats.sdMs === null ? 'needs 2 presses' : `${fmt(stats.sdMs)} ms`}</td><td class="mute small">spread between presses</td></tr>
-              <tr><th>Suggested bias</th><td class="m" data-testid="bias">{sign(bias.ms)} ms = {sign(bias.frames, 2)} frames</td><td class="mute small">{bias.ms > 0 ? 'delays the cue' : bias.ms < 0 ? 'brings the cue earlier' : ''}</td></tr>
+              <tr><th>Mean error</th><td class="m" data-testid="mean">{sign(stats.meanMs)}ms</td><td class="mute small">{stats.meanMs > 0 ? 'you press late' : stats.meanMs < 0 ? 'you press early' : 'on the cue'}</td></tr>
+              <tr><th>Standard deviation</th><td class="m" data-testid="sd">{stats.sdMs === null ? 'needs 2 presses' : `${fmt(stats.sdMs)}ms`}</td><td class="mute small">spread between presses</td></tr>
+              <tr><th>Suggested bias</th><td class="m" data-testid="bias">{sign(bias.ms)}ms = {sign(bias.frames, 2)} frames</td><td class="mute small">{bias.ms > 0 ? 'delays the cue' : bias.ms < 0 ? 'brings the cue earlier' : ''}</td></tr>
               <tr><th>Bias now</th><td class="m" data-testid="bias-now">{props.plan.biasFrames} frames</td><td /></tr>
             </tbody>
           </table>
           {stats.sdMs !== null && Math.abs(bias.ms) < stats.sdMs / Math.sqrt(stats.n) ? (
-            <p class="mute small">The mean is within the noise of {stats.n} presses (SD / √n = {fmt(stats.sdMs / Math.sqrt(stats.n))} ms). More presses give a steadier suggestion.</p>
+            <p class="mute small">The mean is within the noise of {stats.n} presses (SD / √n = {fmt(stats.sdMs / Math.sqrt(stats.n))}ms). More presses give a steadier suggestion.</p>
           ) : null}
           <div class="row center">
             <button type="button" class="btn primary" disabled={running} onClick={() => props.onApplyBias(roundBias(bias.frames))}>Apply bias</button>
@@ -121,7 +121,7 @@ export function Practice(props: {
           </div>
           <details>
             <summary class="mute">Each press</summary>
-            <p class="mono small" data-testid="presses">{errors.map((e) => sign(e)).join(', ')} ms</p>
+            <p class="mono small" data-testid="presses">{errors.map((e) => sign(e)).join(', ')}ms</p>
           </details>
         </Card>
       ) : null}

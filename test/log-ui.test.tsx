@@ -57,6 +57,19 @@ describe('Log tab', () => {
     expect(r[1]!.textContent).toContain('pending');
   });
 
+  it('keeps each play time, pair and tag in one piece so a narrow window wraps between them, not inside them', () => {
+    const picked = { seed: 0x3546, berry: 'Salac' as const, frames: P + 9, shift: 9, changes: [] };
+    mount(withLog([entry({ identification: { candidates: 31, window: 20, supported: false, nearestSeed: 0x3546, nearestDistance: 9, nearestUnit: 'frames', level: 5, picked } })]));
+    goto('Log');
+    const whole = [...rows()[0]!.querySelectorAll('.nw')].map((e) => e.textContent);
+    expect(whole).toContain('08m 02s 27F'); // the target time
+    expect(whole).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`); // Frame / Offset together
+    expect(whole).toContain('Mudkip');
+    expect(whole).toContain('XX:00');
+    expect(whole).toContain(formatPlayTime(P + 9)); // the picked play time
+    expect(whole).toContain('(+9 frames)');
+  });
+
   it('shows the picked candidate with how many frames off it was, and the option changes it needed', () => {
     const picked = { seed: 0x7338, frames: P + 62, shift: 62, changes: ['Sound → Stereo'] };
     mount(withLog([entry({ identification: { candidates: 34, window: 1000, supported: false, nearestSeed: 0x73b6, nearestDistance: 384, level: 5, picked } })]));

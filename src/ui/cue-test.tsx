@@ -57,7 +57,7 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
 
   return (
     <Card title="Cue test">
-      <p class="mute">Runs one group of cues {finalAt / 1000} s after you press Start, so you can see the panel flash and the sweep bar and read the timing the page achieved on this display. Keep this window in front.</p>
+      <p class="mute">Runs one group of cues {finalAt / 1000}s after you press Start, so you can see the panel flash and the sweep bar and read the timing the page achieved on this display. Keep this window in front.</p>
       <FieldGroup id="cue-fields">
         <NumberField label="Test interval (ms)" value={interval} min={1} max={60_000} onChange={setInterval_} id="cue-interval" />
         <NumberField label="Test beeps" value={beeps} min={1} max={20} onChange={setBeeps} id="cue-beeps" />
@@ -69,7 +69,7 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
         note={settings.noFlash === null && reduced ? 'Following your system "reduce motion" setting.' : ''} />
       {needConfirm && (
         <div class="notice" role="alert">
-          An interval below {FAST_INTERVAL_MS} ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
+          An interval below {FAST_INTERVAL_MS}ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
           <Check label="I understand, flash anyway" checked={confirmed} onChange={setConfirmed} />
         </div>
       )}
@@ -91,8 +91,8 @@ export function CueTest(props: { settings: CueSettings; onSettings: (patch: Part
             </tbody>
           </table>
           {stats && (
-            <p class="mute">Mean error {fmt(stats.mean)} ms, largest {fmt(stats.maxAbs)} ms
-              {half !== null && periodMs !== null ? `. Display ${fmt(1000 / periodMs)} Hz, so half a frame is ${fmt(half)} ms.` : '.'}</p>
+            <p class="mute">Mean error {fmt(stats.mean)}ms, largest {fmt(stats.maxAbs)}ms
+              {half !== null && periodMs !== null ? `. Display ${fmt(1000 / periodMs)}Hz, so half a frame is ${fmt(half)}ms.` : '.'}</p>
           )}
         </div>
       )}

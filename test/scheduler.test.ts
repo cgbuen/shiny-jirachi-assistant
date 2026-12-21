@@ -29,7 +29,7 @@ describe('cue times', () => {
     expect(cueSpan(500, 5)).toBe(2000);
   });
 
-  it('Fixed 567928/73886/249918 at 500 ms and 5 beeps: each last cue is on its offset', () => {
+  it('Fixed 567928/73886/249918 at 500ms and 5 beeps: each last cue is on its offset', () => {
     const r = validateFixed({ offsets: '567928/73886/249918', interval: '500', beeps: '5' });
     if (!r.ok) throw new Error('should validate');
     const cues = fixedCues(r.info);
@@ -51,7 +51,7 @@ describe('cue times', () => {
 
 describe('Variable Offset target and remaining time', () => {
   it('target = frame/fps*1000 + offset + adjusted frames', () => {
-    const s = must(submit(started(), 600, cfg, 10_000)); // 600/60 = 10 s
+    const s = must(submit(started(), 600, cfg, 10_000)); // 600/60 = 10s
     expect(targetMs(s, cfg)).toBe(11_000);
     expect(targetMs({ ...s, adjusted: 3 }, cfg)).toBeCloseTo(11_050, 9);
     expect(targetMs({ ...s, adjusted: -2 }, cfg)).toBeCloseTo(10_966.6666667, 6);
@@ -96,7 +96,7 @@ describe('Submit enable rules', () => {
   });
 
   it('accepts a target exactly cue-span ahead and refuses one millisecond closer', () => {
-    // target 11000 ms on the timer; span 2000; so elapsed 9000 is the last accepted moment
+    // target 11000ms on the timer; span 2000; so elapsed 9000 is the last accepted moment
     expect(canSubmit(started(0), 600, cfg, 9000)).toBe(true);
     expect(canSubmit(started(0), 600, cfg, 9001)).toBe(false);
     expect(submit(started(0), 600, cfg, 9001)).toEqual({ ok: false, reason: 'too close' });
@@ -153,7 +153,7 @@ describe('plus, minus and Undo', () => {
     expect(canAdjust(started(0), cfg, 0)).toBe(false);
   });
 
-  it('is allowed while the target is more than span + 50 ms ahead, refused at exactly that', () => {
+  it('is allowed while the target is more than span + 50ms ahead, refused at exactly that', () => {
     expect(NUDGE_GUARD_MS).toBe(50);
     const s = sub(); // target 11000, span 2000, so the limit is elapsed 8950
     expect(canAdjust(s, cfg, 8949)).toBe(true);
@@ -185,11 +185,11 @@ describe('reachability (Run screen)', () => {
   const idFrame = 4500;
   const R = playTimeFrames(8, 2, 27);
 
-  it('R target: frame 4413 / 59.7275 + offset 494042 ms', () => {
+  it('R target: frame 4413 / 59.7275 + offset 494042ms', () => {
     expect(targetForPlay(R, idFrame, k)).toBeCloseTo((4413 / 59.7275) * 1000 + 494_042, 6);
   });
 
-  it('flags a play time closer than span + 3 s with the shortfall', () => {
+  it('flags a play time closer than span + 3s with the shortfall', () => {
     const t = targetForPlay(R, idFrame, k);
     const need = cueSpan(500, 5) + RUN_MARGIN_MS; // 5000
     const ok = reachability(R, idFrame, t - need, 500, 5, k);

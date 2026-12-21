@@ -47,7 +47,7 @@ describe('parseTechnique', () => {
 });
 
 describe('parseRunCues and runCueSettings', () => {
-  it('defaults to 5 beeps 500 ms and no fast-flash consent', () => {
+  it('defaults to 5 beeps 500ms and no fast-flash consent', () => {
     expect(parseRunCues(undefined)).toEqual(DEFAULT_RUN_CUES);
     expect(DEFAULT_RUN_CUES).toEqual({ interval: 500, beeps: 5, fastOk: false });
   });

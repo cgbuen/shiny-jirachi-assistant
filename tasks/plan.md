@@ -76,7 +76,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 - [x] T7a Core: path finder (starter and clock)
 - [x] T8 Core: Frame/Offset plan and Fixed timer validation
 
-**Checkpoint 2:** all core modules golden-tested; Calculator target finder shows 16 / 1,572 / 11,232 for the reference cases; tuned full-range search under 3 s with a responsive UI.
+**Checkpoint 2:** all core modules golden-tested; Calculator target finder shows 16 / 1,572 / 11,232 for the reference cases; tuned full-range search under 3s with a responsive UI.
 
 ### Phase 3: Timer and Run screen
 - [x] T9 Core: scheduler (cue times, submit rules, reachability)
@@ -115,7 +115,7 @@ Core-only tasks T5, T7, T8, T16/T17 are independent after T3 and can run in para
 | Golden tooling depends on macOS and Swift | Medium | Golden JSON is committed; tooling only needed to regenerate; documented |
 | The checksum model has never matched a real hit | High (correctness of the whole technique) | Spec forbids claiming it; attempt log banner (T19/T20) says Unconfirmed until a shiny result is logged |
 | Held-berry rule is from an unverified forum post | Low | Optional filter labelled "unverified" (default D); never used to hide results silently |
-| Planner search costs about 8 times the plain target search (8 outcomes), 6 starter/clock combos on top | Medium (responsiveness) | Restrict to the planning window (5 to 15 min); measure in T5a and T7a; chunk or worker per the T1 decision |
+| Planner search costs about 8 times the plain target search (8 outcomes), 6 starter/clock combos on top | Medium (responsiveness) | Restrict to the planning window (5 to 15min); measure in T5a and T7a; chunk or worker per the T1 decision |
 | The nudge relies on the unconfirmed checksum model (species differences are small constants that options can offset) | High (if wrong, the plan is wrong) | Search is exhaustive and does not rely on the offset identities; the Confirmed banner stays off until a real shiny result is logged |
 | Task sizes creep (Run screen, cue renderer) | Medium | Run screen split into T12/T13; each task capped at about 5 files; re-split if a task exceeds that |
 | Spreads file (about 65k rows) as test data | Low | Test reads `../Jirachi_Spreads.txt` read-only; a recorded digest guards against a missing or edited file |

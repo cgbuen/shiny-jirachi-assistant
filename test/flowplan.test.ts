@@ -21,7 +21,7 @@ describe('Frame and Offset', () => {
     }
   });
 
-  it('9m02s26f differs from 8m02s27f by one play-time minute less one frame: 60,256 or 60,257 ms', () => {
+  it('9m02s26f differs from 8m02s27f by one play-time minute less one frame: 60,256 or 60,257ms', () => {
     const a = offsetMs(playTimeFrames(8, 2, 27), DEFAULT_PLAN), b = offsetMs(playTimeFrames(9, 2, 26), DEFAULT_PLAN);
     expect([60_256, 60_257]).toContain(b - a);
   });

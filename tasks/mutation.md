@@ -50,4 +50,4 @@ Each line breaks one thing in `src/core` and runs the whole suite (`npm test`). 
 
 ## A flaky test found on the way
 
-`matches brute force (checksumAt)` in `test/shiny.test.ts` takes about 1 s alone but timed out at the default 5 s once or twice in a dozen full runs, because 31 workers share the machine. It now has a 60 s timeout. Rows that listed only `test/shiny.test.ts` for an unrelated mutation (range start, nudge search limit, level range) were that timeout, not a real catch. Those three were re-run and found to survive, which is how the new tests came about.
+`matches brute force (checksumAt)` in `test/shiny.test.ts` takes about 1s alone but timed out at the default 5s once or twice in a dozen full runs, because 31 workers share the machine. It now has a 60s timeout. Rows that listed only `test/shiny.test.ts` for an unrelated mutation (range start, nudge search limit, level range) were that timeout, not a real catch. Those three were re-run and found to survive, which is how the new tests came about.

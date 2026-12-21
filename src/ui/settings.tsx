@@ -42,7 +42,7 @@ function ConstantsCard(props: { plan: PlanConstants; onChange: (p: Partial<PlanC
         <DecimalField id="set-bias" label="Bias" unit="frames" value={k.biasFrames} min={-PLAN_LIMITS.bias} max={PLAN_LIMITS.bias} onChange={(v) => onChange({ biasFrames: v })} />
       </FieldGroup>
       {problem ? <p class="notice" role="alert">{problem}</p> : null}
-      <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs} ms, bias {DEFAULT_PLAN.biasFrames}. Bias is normally set by Practice.</p>
+      <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs}ms, bias {DEFAULT_PLAN.biasFrames}. Bias is normally set by Practice.</p>
     </Card>
   );
 }
@@ -79,7 +79,7 @@ function CuesCard(props: {
   const [bl, bh] = RUN_CUE_LIMITS.beeps;
   return (
     <Card title="Cues">
-      <p class="mute">The cue group of a Run is {run.beeps} beep{run.beeps === 1 ? '' : 's'} {run.interval} ms apart, the last one on the target. The Timers tab has a Cue test to see and measure it.</p>
+      <p class="mute">The cue group of a Run is {run.beeps} beep{run.beeps === 1 ? '' : 's'} {run.interval}ms apart, the last one on the target. The Timers tab has a Cue test to see and measure it.</p>
       <FieldGroup id="set-cues">
         <NumberField label="Run interval (ms)" id="set-run-interval" value={run.interval} min={il} max={ih} onChange={(v) => props.onRun({ interval: v, fastOk: false })} />
         <NumberField label="Run beeps" id="set-run-beeps" narrow value={run.beeps} min={bl} max={bh} onChange={(v) => props.onRun({ beeps: v })} />
@@ -91,7 +91,7 @@ function CuesCard(props: {
         note={cue.noFlash === null && props.reducedMotion ? 'Following your system "reduce motion" setting.' : ''} />
       {fast ? (
         <div class="notice" role="alert">
-          An interval below {FAST_INTERVAL_MS} ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing. Until you agree, the Run uses the sweep bar only.
+          An interval below {FAST_INTERVAL_MS}ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing. Until you agree, the Run uses the sweep bar only.
           <Check label="I understand, flash anyway" checked={run.fastOk} onChange={(v) => props.onRun({ fastOk: v })} />
         </div>
       ) : null}

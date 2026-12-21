@@ -1,6 +1,6 @@
 import type { Progress } from '../core/planner';
 
-// One way to run a long job as a generator, either in a worker or in 8 ms slices on the main thread.
+// One way to run a long job as a generator, either in a worker or in 8ms slices on the main thread.
 // The plan scoring and the Identify play times use it. The Calculator's target search has its own older
 // pair of files (`chunked-runner.ts`, `worker-runner.ts`) with the same shape.
 
@@ -8,7 +8,7 @@ import type { Progress } from '../core/planner';
 export interface Running<R> { done: Promise<R | null>; cancel(): void }
 export type FromWorker<R> = { kind: 'progress'; progress: Progress } | { kind: 'done'; result: R };
 
-/** The generator on the main thread in 8 ms slices. The fallback when no worker can be made, and used in tests. */
+/** The generator on the main thread in 8ms slices. The fallback when no worker can be made, and used in tests. */
 export function runChunked<J, R>(job: J, make: (job: J) => Generator<Progress, R>, onProgress: (p: Progress) => void): Running<R> {
   let cancelled = false;
   const done = new Promise<R | null>((resolve) => {
@@ -49,7 +49,7 @@ export function runInWorker<J, R>(job: J, makeWorker: () => Worker, fallback: ()
   return { done, cancel: () => { worker.terminate(); finish(null); } };
 }
 
-/** The worker side: run the generator, posting progress at most every 30 ms, then the result. */
+/** The worker side: run the generator, posting progress at most every 30ms, then the result. */
 export function serveJob<J, R>(make: (job: J) => Generator<Progress, R>): void {
   const ctx = self as unknown as { postMessage(m: FromWorker<R>): void; onmessage: ((e: MessageEvent<J>) => void) | null };
   ctx.onmessage = (e) => {

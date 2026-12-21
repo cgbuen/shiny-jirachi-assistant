@@ -10,7 +10,7 @@ import { Check } from './controls';
 
 /** How far from the planned play time the re-aim looks, in frames (keeps the page responsive). */
 const REAIM_RADIUS = 20_000;
-const secs = (ms: number) => `${(ms / 1000).toFixed(0)} s`;
+const secs = (ms: number) => `${(ms / 1000).toFixed(0)}s`;
 
 /**
  * The Nudge panel (SPEC 5.4a): tick the species you met, set the listed options in the game, or re-aim at a
