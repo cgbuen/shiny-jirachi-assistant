@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
-import {
-  SUPPORT_LUCK, findCandidates, loggedResult, nearTarget, nearTargetByTime, observationNote, validateObservation, type Observation, type PlayTime,
-} from '../core/identify';
+import { SUPPORT_LUCK, type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
-  MAX_OBSERVATIONS, emptyObservation, enteredObservations, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
+  MAX_OBSERVATIONS, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
-import { workerTimesRunner } from '../worker/times-runner';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
-import type { DerivedOutcome, Identification, PickedCandidate } from '../core/attemptlog';
+import type { DerivedOutcome, Identification } from '../core/attemptlog';
 import { copyText } from './clipboard';
 import { Tip } from './tip';
-import { TYPING_PAUSE_MS, useLingering } from './use-lingering';
+import { buildLogEntry } from '../state/identify-log';
+import { useCandidates, useNear, usePlayTimes } from './use-identify';
 import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField } from './controls';
 
 const SECTION = 'identify';
@@ -91,35 +89,7 @@ export function Identify(props: {
     setS((x) => ({ ...x, observations: x.observations.map((o, j) => (j === i ? { ...o, ...(typeof patch === 'function' ? patch(o) : patch) } : o)) }));
   const [note, setNote] = useState('');
 
-  // Keyed by content: a keystroke that leaves the numbers as they were (a letter, a repeated digit) changes nothing,
-  // and a rebuilt list would restart the play time scan.
-  const enteredNow = enteredObservations(s);
-  const enteredLatest = useRef(enteredNow);
-  enteredLatest.current = enteredNow;
-  const enteredKey = JSON.stringify(enteredNow);
-  const entered = useMemo(() => enteredLatest.current, [enteredKey]);
-  const problem = useMemo(() => {
-    for (const [i, o] of entered.entries()) {
-      const p = validateObservation(o as Observation);
-      if (p) return `Observation ${i + 1}: ${p}`;
-      // The nature is on the Pokemon's summary screen, so it is always known and always required.
-      if (o.nature === undefined) return `Observation ${i + 1}: Choose the nature (shown on the summary screen).`;
-    }
-    return null;
-  }, [entered]);
-
-  const found = useMemo(() => (problem || entered.length === 0 ? [] : findCandidates(entered)), [entered, problem]);
-  // Typing a number passes through values that match nothing. The last list stays on screen through those
-  // for a moment, so the table does not flash away and back.
-  const lastFound = useRef(found);
-  if (found.length > 0) lastFound.current = found;
-  const holding = useLingering(found.length > 0, TYPING_PAUSE_MS);
-  const all = found.length > 0 || !holding ? found : lastFound.current;
-  const problemShown = holding && found.length === 0 && all.length > 0 ? null : problem;
-  const salac = all.filter((c) => c.berry === 'Salac').length;
-  const ganlon = all.length - salac;
-  // Memoised: the play-time scan restarts whenever this list changes identity.
-  const listed = useMemo(() => (s.berry === 'any' ? all : all.filter((c) => c.berry === (s.berry as Berry))), [all, s.berry]);
+  const { entered, all, listed, problemShown, salac, ganlon, catchingUp } = useCandidates(s);
 
   const aim = typedAim(s.aim) ?? props.lastAim?.seed ?? null;
   const aimBad = /[^0-9A-F]/i.test(s.aim.trim());
@@ -128,48 +98,11 @@ export function Identify(props: {
   const aimFrames = props.lastAim !== null && aim === props.lastAim.seed ? props.lastAim.frames : null;
 
   // Play times need the Run's TID and SID. The options stay as set; "every option" can take a few seconds.
-  const [times, setTimes] = useState<{ seeds: Set<number>; list: PlayTime[] } | null>(null);
-  const [timesError, setTimesError] = useState<string | null>(null);
-  const [timesProgress, setTimesProgress] = useState(0);
-  const charKey = JSON.stringify(props.character); // a new but equal character must not restart the scan
-  const scanSetup = `${charKey}|${props.hasIds}|${s.tune}|${aimFrames}`;
-  const lastSetup = useRef(scanSetup);
-  useEffect(() => {
-    // A new list of candidates keeps the old play times on screen until the scan finishes; a new character or
-    // option setting makes them wrong, so those clear.
-    if (lastSetup.current !== scanSetup) { lastSetup.current = scanSetup; setTimes(null); }
-    setTimesError(null);
-    setTimesProgress(0);
-    if (!props.hasIds || listed.length === 0) return;
-    const seeds = listed.map((c) => c.seed);
-    const run = (props.timesRunner ?? workerTimesRunner)(
-      { character: props.character, seeds, tune: s.tune, limitPerSeed: 50, near: aimFrames ?? undefined },
-      (p) => setTimesProgress(p.total === 0 ? 0 : p.done / p.total),
-    );
-    run.done.then((r) => { if (r) setTimes({ seeds: new Set(seeds), list: r }); }, (e: unknown) => setTimesError(e instanceof Error ? e.message : 'The play time search failed.'));
-    return () => run.cancel();
-  }, [listed, scanSetup]);
-  const timesBySeed = useMemo(() => {
-    const m = new Map<number, PlayTime[]>();
-    for (const t of times?.list ?? []) m.set(t.seed, [...(m.get(t.seed) ?? []), t]);
-    return m;
-  }, [times]);
-
-  // Near the aim: by frames of play time when the aimed time and the play times are known (a miss that crosses a
-  // second is far in seed steps but near in time), otherwise by seed steps.
-  const byTime = props.hasIds && aimFrames !== null && timesError === null;
-  const playTimesIn = times !== null && listed.every((c) => times.seeds.has(c.seed));
-  const near = useMemo(() => {
-    if (aim === null || listed.length === 0) return null;
-    if (!byTime) return nearTarget(listed, aim, s.window);
-    if (!playTimesIn) return null;
-    const shifts = new Map<number, number>();
-    for (const c of listed) { const best = timesBySeed.get(c.seed)?.[0]; if (best) shifts.set(c.seed, best.frames - aimFrames!); }
-    return nearTargetByTime(listed, shifts, s.window);
-  }, [aim, listed, s.window, byTime, playTimesIn, timesBySeed, aimFrames]);
-  const checking = byTime && !playTimesIn && listed.length > 0;
+  const { times, timesError, timesProgress, timesBySeed, playTimesIn } = usePlayTimes({
+    character: props.character, hasIds: props.hasIds, tune: s.tune, aimFrames, listed, runner: props.timesRunner,
+  });
+  const { near, byTime, checking } = useNear({ aim, aimFrames, listed, window: s.window, hasIds: props.hasIds, timesError, playTimesIn, timesBySeed });
   // Add to log needs the play times (a typed aim records them too) and a list that matches what is typed.
-  const catchingUp = holding && found.length === 0;
   const scanning = props.hasIds && timesError === null && !playTimesIn && listed.length > 0;
   const addBlocked = catchingUp ? 'Wait a moment: the list is catching up with what you typed.'
     : checking || scanning ? 'Wait for the play times: they say how near each candidate is.' : undefined;
@@ -193,28 +126,9 @@ export function Identify(props: {
   useEffect(() => { if (picked !== null && pickedSeed === null) setPicked(null); }, [picked, pickedSeed]);
   const togglePick = (seed: number) => setPicked(pickedSeed === seed ? null : seed);
 
-  // A candidate as kept in the log: its berry and the best play time found for it (fewest option changes, nearest the aim).
-  const candidateFor = (seed: number): PickedCandidate => {
-    const best = timesBySeed.get(seed)?.[0];
-    const berry = listed.find((c) => c.seed === seed)?.berry;
-    return {
-      seed, ...(berry ? { berry } : {}), frames: best?.frames ?? null,
-      shift: best && aimFrames !== null ? best.frames - aimFrames : null, changes: best?.changes ?? [],
-    };
-  };
-
   const addToLog = () => {
     if (!props.onAddLog) return;
-    const nearestSeed = near?.nearest?.spread.seed;
-    const nearestShown = nearestSeed !== undefined && (timesBySeed.get(nearestSeed)?.length ?? 0) > 0;
-    const found: Identification = {
-      candidates: listed.length, window: s.window, supported: near?.supported ?? false,
-      nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null,
-      ...(near?.unit === 'frames' ? { nearestUnit: 'frames' as const } : {}), level: entered[0]?.level ?? null,
-      ...(pickedSeed === null ? {} : { picked: candidateFor(pickedSeed) }),
-      ...(nearestShown ? { nearest: candidateFor(nearestSeed) } : {}),
-    };
-    const derived: DerivedOutcome = { shiny: loggedResult(listed, pickedSeed), notes: entered[0] ? observationNote(entered[0], listed, pickedSeed, s.berry, pickedSeed !== null || nearestShown) : '' };
+    const { found, derived } = buildLogEntry({ listed, first: entered[0], window: s.window, near, pickedSeed, timesBySeed, aimFrames, berryFilter: s.berry });
     const r = props.onAddLog(found, aimFrames !== null ? props.lastAim : null, derived);
     setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
   };
