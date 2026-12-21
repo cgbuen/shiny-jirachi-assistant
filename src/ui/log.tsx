@@ -30,10 +30,12 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
   const f = props.found;
   const shown = f.picked ?? f.nearest;
-  if (!shown) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} away`}`}</>;
-  const away = props.aim ? seedDistance(shown.seed, props.aim.seed) : f.picked ? null : f.nearestDistance;
+  const unit = f.nearestUnit === 'frames' ? 'frames' : 'seed steps'; // older entries measured seed steps
+  if (!shown) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit} away`}`}</>;
+  // With a play time the offset in frames is already shown, so a seed distance is only for a candidate without one.
+  const away = shown.shift !== null || !props.aim ? null : seedDistance(shown.seed, props.aim.seed);
   const time = shown.frames === null ? '' : ` · ${formatPlayTime(shown.frames)}${shown.shift === null ? '' : ` (${signed(shown.shift)} frames)`}`;
-  const more = [shown.berry, away === null ? null : `${away} away`, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
+  const more = [shown.berry, away === null ? null : `${away} seed steps away`, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
       <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}${time}`}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>

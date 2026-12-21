@@ -141,15 +141,15 @@ describe('Identify tab', () => {
     });
 
     it('shows the luck percentage: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
-      mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
+      mount({ hasIds: false, lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
-      expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 of F500');
+      expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 seed steps of F500');
       expect(screen.getByTestId('near-status').textContent).not.toContain('supported');
       expect(screen.getByTestId('luck').textContent).toContain('3.4%');
       expect(screen.getByTestId('luck').textContent).toContain('54 × 41 / 65,536');
       fireEvent.click(screen.getByLabelText('Salac'));
       expect(screen.getByTestId('luck').textContent).toContain('1.9%');
-      type(screen.getByLabelText('Near window (frames)'), '0');
+      type(screen.getByLabelText('Near window (seed steps)'), '0');
       expect(screen.getByTestId('luck').textContent).toContain('31 × 1 / 65,536');
     });
 
@@ -157,14 +157,52 @@ describe('Identify tab', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       type(screen.getByLabelText('Seed (hex)'), '2354');
-      type(screen.getByLabelText('Near window (frames)'), '1000');
+      type(screen.getByLabelText('Near window (seed steps)'), '1000');
       const text = screen.getByTestId('near-status').textContent!;
       expect(text).toContain('2354 (0)'); // the near candidates are still listed
       expect(text).not.toContain('supported');
       expect(text).toContain('Too many candidates');
-      type(screen.getByLabelText('Near window (frames)'), '20');
+      type(screen.getByLabelText('Near window (seed steps)'), '20');
       expect(screen.getByTestId('near-status').textContent).toContain('supported'); // 54 * 41 / 65536 = 3.4%
       expect(screen.getByTestId('near-status').textContent).not.toContain('Too many candidates');
+    });
+
+    describe('by time, once the play times are known', () => {
+      const P = playTimeFrames(8, 3, 0);
+      const f500 = spreadOf(0xf500);
+      const own = () => {
+        fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: f500.nature } });
+        type(obs(1).getByLabelText('Level'), '5');
+        statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).forEach((v, i) => type(obs(1).getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
+      };
+      const lastAim = { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN };
+      // F500's best time is 62 frames after the aimed time; no other candidate has a play time.
+      const runner = { done: Promise.resolve([{ seed: 0xf500, frames: P + 62, changes: [] }]), cancel: () => {} };
+      it('measures the window in frames of play time, with the window labelled that way', async () => {
+        mount({ lastAim, timesRunner: (() => runner) as never });
+        own();
+        expect(screen.getByLabelText('Near window (frames)')).toBeTruthy();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 frames of the aimed time (08m 03s 00F). The nearest is F500, 62 frames away.'));
+        type(screen.getByLabelText('Near window (frames)'), '100');
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of the aimed time (08m 03s 00F): F500 (+62).'));
+        expect(screen.getByTestId('luck').textContent).toContain('× 201 / 65,536');
+      });
+      it('says it is checking while the play times are on their way, and uses seed steps if the search fails', async () => {
+        mount({ lastAim, timesRunner: (() => ({ done: new Promise(() => {}), cancel: () => {} })) as never });
+        own();
+        expect(screen.getByTestId('near-status').textContent).toContain('Checking play times');
+        cleanup();
+        mount({ lastAim, timesRunner: (() => ({ done: Promise.reject(new Error('boom')), cancel: () => {} })) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('seed steps'));
+      });
+      it('highlights the rows that are near in time', async () => {
+        mount({ lastAim, timesRunner: (() => runner) as never });
+        own();
+        type(screen.getByLabelText('Near window (frames)'), '100');
+        await waitFor(() => expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.className).toContain('sel'));
+        expect(rows().filter((x) => x.className.includes('sel'))).toHaveLength(1);
+      });
     });
 
     it('says so when there is no aim', () => {
@@ -246,6 +284,7 @@ describe('Identify tab', () => {
         const [found, , derived] = onAddLog.mock.calls[0]!;
         expect(found.picked).toBeUndefined();
         expect(found.nearest).toMatchObject({ seed: 0xf500, berry: f500.berry, frames: P + 62, shift: 62, changes: [] });
+        expect(found).toMatchObject({ nearestSeed: 0xf500, nearestDistance: 62, nearestUnit: 'frames' }); // frames, not seed steps
         const cands = findCandidates([{ level: 5, stats: statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5) as never, evs: NO_EVS, nature: f500.nature }]);
         expect(derived.shiny).toBe(loggedResult(cands, null));
         expect(derived.notes).toMatch(new RegExp(`^Lv5, ${f500.nature}, ${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`));

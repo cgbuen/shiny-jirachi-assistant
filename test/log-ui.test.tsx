@@ -51,7 +51,7 @@ describe('Log tab', () => {
     expect(r).toHaveLength(2);
     expect(r[0]!.textContent).toContain('Not shiny');
     expect(r[0]!.textContent).toContain('missed by 3');
-    expect(r[0]!.textContent).toContain('54 candidates, 9 away');
+    expect(r[0]!.textContent).toContain('54 candidates, 9 seed steps away'); // an older entry: no unit means seed steps
     expect(r[1]!.textContent).toContain('08m 02s 27F · F500');
     expect(r[1]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
     expect(r[1]!.textContent).toContain('pending');
@@ -77,6 +77,16 @@ describe('Log tab', () => {
     expect(rows()[1]!.textContent).toContain('picked 2354');
     expect(rows()[1]!.textContent).not.toContain('frames');
   });
+  it('an entry measured in frames says frames, and a candidate with no play time shows its distance in seed steps', () => {
+    mount(withLog([
+      entry({ id: 'u1', identification: { candidates: 5, window: 20, supported: false, nearestSeed: 0x2354, nearestDistance: 20, nearestUnit: 'frames', level: 5 } }),
+      entry({ id: 'u2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0xf4ff, frames: null, shift: null, changes: [] } } }),
+    ]));
+    goto('Log');
+    expect(rows()[1]!.textContent).toContain('5 candidates, 20 frames away');
+    expect(rows()[0]!.textContent).toContain('picked F4FF');
+    expect(rows()[0]!.textContent).toContain('1 seed steps away'); // F500 is 1 step from F4FF
+  });
   it('with no pick it shows the nearest candidate, its berry and how far it is, and says when it is the aimed seed', () => {
     const nearest = { seed: 0xf500, berry: 'Ganlon' as const, frames: P + 4, shift: 4, changes: [] };
     mount(withLog([
@@ -87,7 +97,7 @@ describe('Log tab', () => {
     const hit = rows()[1]!.textContent!; // newest first
     expect(hit).toContain(`nearest F500 · ${formatPlayTime(P + 4)} (+4 frames)`);
     expect(hit).toContain('Ganlon');
-    expect(hit).toContain('0 away');
+    expect(hit).not.toContain('away'); // the offset in frames is shown, so no seed distance as well
     expect(hit).toContain('32 candidates');
     expect(hit).toContain('hit');
     const miss = rows()[0]!.textContent!;
@@ -364,13 +374,17 @@ describe('hooks from Run and Identify', () => {
     fireEvent.change(id.getByLabelText('Nature'), { target: { value: s.nature } });
     type(id.getByLabelText('Level'), '50');
     statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 50).forEach((v, i) => type(id.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
+    // Add to log waits for the play times, which say how near each candidate is in time.
+    await waitFor(() => expect((id.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
     fireEvent.click(id.getByRole('button', { name: 'Add to log' }));
     expect(id.getByText(/Added to the attempt with this aim/)).toBeTruthy();
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1); // attached, not a second entry
-    expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, level: 50 });
+    expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, nearestUnit: 'frames', level: 50 });
     goto('Log');
-    expect(rows()[0]!.textContent).toContain('near the aim');
+    expect(rows()[0]!.textContent).toContain('nearest F500');
+    expect(rows()[0]!.textContent).toContain('(0 frames)');
+    expect(rows()[0]!.textContent).toContain('hit');
     // The identified Jirachi is the aimed shiny seed, so the result is filled in and the notes say what was entered.
     expect(log[0]!.outcome.shiny).toBe(true);
     expect(log[0]!.outcome.notes).toMatch(/^Lv50, /);

@@ -116,6 +116,12 @@ describe('validation', () => {
     expect((picked('Salac') as Attempt).identification!.picked!.berry).toBe('Salac');
     expect(picked(7)).toBe('picked candidate is not valid');
   });
+  it('keeps the unit of the nearest distance, and rejects an unknown one', () => {
+    const withUnit = (nearestUnit: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), nearestUnit } });
+    expect((withUnit('frames') as Attempt).identification!.nearestUnit).toBe('frames');
+    expect((withUnit(undefined) as Attempt).identification!.nearestUnit).toBeUndefined(); // older entries: seed steps
+    expect(withUnit('furlongs')).toBe('identification is not valid');
+  });
   it('rejects a picked candidate that is not valid', () => {
     const p = { seed: 0x7338, frames: 100, shift: 5, changes: [] };
     const withPicked = (picked: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), picked } });

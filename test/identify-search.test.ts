@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FRAMES, type Character } from '../src/core/checksum';
+import { MAX_FRAMES, checksumAt, playTimeFrames, type Character } from '../src/core/checksum';
 import {
-  DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, matches, nearTarget, playTimesFor, seedDistance, statsAt,
+  DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, matches, nearTarget, nearTargetByTime, playTimesFor, seedDistance, statsAt,
   loggedResult, observationNote, validateObservation, type Observation, type Six,
 } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
@@ -228,5 +228,42 @@ describe('what Add to log records', () => {
   it('without a nature typed in, the note takes the one every candidate shares', () => {
     expect(observationNote({ ...LV5, nature: '' }, mild, null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15');
     expect(observationNote({ ...LV5, nature: undefined }, [spreadOf(0x2354), spreadOf(0xf500)], null, 'any')).toBe('Lv5, 26/15/13/17/15/15'); // they differ
+  });
+});
+
+describe('near the aim by time', () => {
+  const [a, b, c] = [0x7288, 0x1000, 0x2000].map(spreadOf);
+  const shifts = new Map([[0x7288, -20], [0x1000, 500]]); // 0x2000 has no play time
+  it('20 frames across a second is 216 seed steps, which is why the seed distance is not the time', () => {
+    const f = playTimeFrames(8, 37, 3);
+    expect(seedDistance(checksumAt(R, f), checksumAt(R, f - 20))).toBe(216);
+    expect(seedDistance(checksumAt(R, f), checksumAt(R, f - 2))).toBe(2); // inside one second they agree
+  });
+  it('counts a candidate by how many frames its play time is from the aimed time', () => {
+    const r = nearTargetByTime([a!, b!, c!], shifts, 20);
+    expect(r.unit).toBe('frames');
+    expect(r.within.map((w) => [w.spread.seed, w.distance, w.shift])).toEqual([[0x7288, 20, -20]]);
+    expect(r.nearest).toMatchObject({ distance: 20, shift: -20, spread: { seed: 0x7288 } });
+    expect(r.supported).toBe(true);
+    expect(r.window).toBe(20);
+  });
+  it('the window is in frames: 19 misses the candidate 20 frames away, and a candidate with no play time never counts', () => {
+    const r = nearTargetByTime([a!, b!, c!], shifts, 19);
+    expect(r.within).toEqual([]);
+    expect(r.supported).toBe(false);
+    expect(r.nearest).toMatchObject({ distance: 20 });
+    const none = nearTargetByTime([c!], shifts, 1000);
+    expect(none.nearest).toBeNull();
+    expect(none.supported).toBe(false);
+  });
+  it('keeps the luck chance and the 5% rule of the seed version, and the seed version says its unit', () => {
+    const r = nearTargetByTime([a!, b!, c!], shifts, 20);
+    expect(r.luck).toBeCloseTo((3 * 41) / 65536, 12);
+    expect(nearTarget([a!], 0x7360, 300).unit).toBe('seed steps');
+    const many = allSpreads().slice(0, 100);
+    const wide = nearTargetByTime(many, new Map(many.map((s) => [s.seed, 3])), 20);
+    expect(wide.within).toHaveLength(100);
+    expect(wide.luck).toBeCloseTo((100 * 41) / 65536, 12);
+    expect(wide.supported).toBe(false); // 6.3% by luck is not under 5%
   });
 });

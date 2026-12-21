@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import {
-  findCandidates, loggedResult, nearTarget, observationNote, validateObservation, type Observation, type PlayTime,
+  findCandidates, loggedResult, nearTarget, nearTargetByTime, observationNote, validateObservation, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
@@ -21,6 +21,12 @@ const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const SHOWN_TIMES = 3;
+
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+
+/** "frames of the aimed time (08m 02s 03F)" or "seed steps of ECDD". */
+const nearWhere = (near: { unit: 'seed steps' | 'frames' }, aim: number, aimFrames: number | null): string =>
+  near.unit === 'frames' ? `frames of the aimed time (${formatPlayTime(aimFrames!)})` : `seed steps of ${hex4(aim)}`;
 
 /** A play time, with its distance from the aimed time (when known) and its option changes. */
 function timeLabel(t: PlayTime, aimFrames: number | null): string {
@@ -119,7 +125,6 @@ export function Identify(props: {
   const aimFromRun = typedAim(s.aim) === null && props.lastAim !== null;
   // The aimed time is only known for the seed that was armed; a typed seed has none.
   const aimFrames = props.lastAim !== null && aim === props.lastAim.seed ? props.lastAim.frames : null;
-  const near = useMemo(() => (aim === null || listed.length === 0 ? null : nearTarget(listed, aim, s.window)), [aim, listed, s.window]);
 
   // Play times need the Run's TID and SID. The options stay as set; "every option" can take a few seconds.
   const [times, setTimes] = useState<{ seeds: Set<number>; list: PlayTime[] } | null>(null);
@@ -148,6 +153,20 @@ export function Identify(props: {
     for (const t of times?.list ?? []) m.set(t.seed, [...(m.get(t.seed) ?? []), t]);
     return m;
   }, [times]);
+
+  // Near the aim: by frames of play time when the aimed time and the play times are known (a miss that crosses a
+  // second is far in seed steps but near in time), otherwise by seed steps.
+  const byTime = props.hasIds && aimFrames !== null && timesError === null;
+  const playTimesIn = times !== null && listed.every((c) => times.seeds.has(c.seed));
+  const near = useMemo(() => {
+    if (aim === null || listed.length === 0) return null;
+    if (!byTime) return nearTarget(listed, aim, s.window);
+    if (!playTimesIn) return null;
+    const shifts = new Map<number, number>();
+    for (const c of listed) { const best = timesBySeed.get(c.seed)?.[0]; if (best) shifts.set(c.seed, best.frames - aimFrames!); }
+    return nearTargetByTime(listed, shifts, s.window);
+  }, [aim, listed, s.window, byTime, playTimesIn, timesBySeed, aimFrames]);
+  const checking = byTime && !playTimesIn && listed.length > 0;
 
   // Once every play time is in, candidates that no save gives for this character are hidden (the Copy list and the
   // counts keep them) unless the box is ticked: the character may be wrong, or the option changes scan may be off.
@@ -183,7 +202,8 @@ export function Identify(props: {
     const nearestSeed = near?.nearest?.spread.seed;
     const found: Identification = {
       candidates: listed.length, window: s.window, supported: near?.supported ?? false,
-      nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null, level: entered[0]?.level ?? null,
+      nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null,
+      ...(near?.unit === 'frames' ? { nearestUnit: 'frames' as const } : {}), level: entered[0]?.level ?? null,
       ...(pickedSeed === null ? {} : { picked: candidateFor(pickedSeed) }),
       ...(nearestSeed !== undefined && (timesBySeed.get(nearestSeed)?.length ?? 0) > 0 ? { nearest: candidateFor(nearestSeed) } : {}),
     };
@@ -214,7 +234,7 @@ export function Identify(props: {
             <TextField id="id-aim" label="Seed (hex)" class="narrow" maxLength={4} placeholder={props.lastAim ? hex4(props.lastAim.seed) : ''} value={s.aim}
               error={aimBad ? 'A seed is 4 hex digits, 0 to 9 and A to F.' : null} errorLabel=""
               onInput={(v) => set({ aim: v.toUpperCase() })} />
-            <NumberField label="Near window (frames)" id="id-window" narrow value={s.window} min={0} max={1000} onChange={(window) => set({ window })} />
+            <NumberField label={byTime ? 'Near window (frames)' : 'Near window (seed steps)'} id="id-window" narrow value={s.window} min={0} max={1000} onChange={(window) => set({ window })} />
           </FieldGroup>
           <p class="mute small" data-testid="aim-source">
             {aim === null ? 'No aimed seed yet. Arm a Run, or type the seed you aimed at to check for a near miss.'
@@ -230,12 +250,12 @@ export function Identify(props: {
           {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level and the EVs.</p> : null}
           {entered.length > 0 && !problemShown && all.length > 0 ? (
             <>
-              {near ? (
+              {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
                 <p data-testid="near-status">
                   {near.supported ? <><span class="tag ok">supported</span>{' '}</> : null}
                   {near.within.length > 0
-                    ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} of {hex4(aim!)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.distance})`).join(', ')}.</>
-                    : <>No candidate is within {near.window} of {hex4(aim!)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} away` : 'none'}.</>}
+                    ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
+                    : <>No candidate is within {near.window} {nearWhere(near, aim!, aimFrames)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
                   {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
                   {' '}<span data-testid="luck">Chance that a miss lands on one of the {listed.length} candidates by luck: <b>{pct(near.luck)}</b> ({listed.length} × {2 * near.window + 1} / 65,536).</span>
                 </p>
@@ -273,7 +293,7 @@ export function Identify(props: {
               {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
-                {props.onAddLog ? <button type="button" class="btn" onClick={addToLog}>Add to log</button> : null}
+                {props.onAddLog ? <button type="button" class="btn" disabled={checking} title={checking ? 'Wait for the play times: they say how near each candidate is.' : undefined} onClick={addToLog}>Add to log</button> : null}
                 {note ? <span class="mute small" role="status">{note}</span> : null}
               </div>
             </>
