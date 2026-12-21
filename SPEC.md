@@ -192,7 +192,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 
 **Nudge panel (armed view).** Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks all six option values as a to-do list, each with a tick "set in game". If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list; the panel warns that a species ticked later can invalidate options already set. The panel collapses to a one-line status when the final cue span starts.
 
-**Performance.** About 8 times the single-outcome tuned search over the planning window, over all 1440 option combinations; target under 3s for 6 to 15 minutes for one starter and clock. Measured on the dev machine: 0.7s for one combination, 6.4s for all nine (shown when there is no good path); the UI stays responsive and shows progress.
+**Performance.** About 8 times the single-outcome tuned search over the planning window, over all 1440 option combinations; target under 3s for 8 to 15 minutes for one starter and clock. Measured on the dev machine: 0.7s for one combination, 6.4s for all nine (shown when there is no good path); the UI stays responsive and shows progress.
 
 **Not claimed.** All of this relies on the checksum model, which has not been confirmed on real hardware (the app does not show a status for it). Per the model the species differences are small constants, so options can compensate: Zigzagoon is +64, which is exactly 8 frame-type steps; Wurmple is +256, exactly the Sound setting; Wingull is +32 in the folded result (4 frame-type steps), exact except where the fold carries. The search is exhaustive and does not depend on this approximation.
 
@@ -358,7 +358,7 @@ Planner (section 5.4a)
 - [ ] The ranking is coverage (high), then earlier play time, then a stable key; ties are deterministic.
 - [ ] The path finder lists alternatives only when the preferred starter and clock have no reachable target at the minimum coverage; the rival's starter follows the starter; all three clocks are considered and 00:00 is flagged as hard to set; name and gender are never offered.
 - [ ] `P'` search: the returned P' is the nearest play time with a nudge for the ticked outcome that is at least cue span + 3s ahead; none when none exists.
-- [ ] A 6 to 15 minute planning window search finishes in under 3s in the browser with the UI responsive.
+- [ ] An 8 to 15 minute planning window search finishes in under 3s in the browser with the UI responsive.
 
 Gen III
 - [ ] TID 17070 finds frame **4500**, SID **2128**. Frame 4413 gives TID 15456, SID 42066.

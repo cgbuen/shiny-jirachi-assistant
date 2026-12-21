@@ -21,11 +21,6 @@ const opts = <T extends string>(...pairs: [T, string?][]) => pairs.map(([value, 
 const shortTime = (j: number) =>
   `${Math.floor(j / 3600)}m${String(Math.floor(j / 60) % 60).padStart(2, '0')}s${String(j % 60).padStart(2, '0')}f`;
 
-/** The two starters the game marks as seen, shown as read-only text. */
-const SEEN_NOTE: Record<Starter, string> = {
-  Treecko: 'Treecko and Torchic', Torchic: 'Torchic and Mudkip', Mudkip: 'Treecko and Mudkip',
-};
-
 /** What the Run tab offers the Calculator. */
 export interface RunLink {
   character: Character;

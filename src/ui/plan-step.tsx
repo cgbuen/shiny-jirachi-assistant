@@ -1,5 +1,4 @@
 import type { Clock, Gender, Starter } from '../core/checksum';
-import { RIVAL_STARTER } from '../core/pathfinder';
 import { choicesLocked, identityLocked, planReady, type RunAction, type RunState } from '../state/run';
 import { Segmented } from './controls';
 import { NameKeypad } from './name-keypad';
