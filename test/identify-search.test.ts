@@ -251,21 +251,21 @@ describe('what Add to log records', () => {
     expect(loggedResult([], null)).toBeNull();
   });
   it('the note gives the level, nature, stats and, when it is known, the berry', () => {
-    expect(observationNote(LV5, mild, null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15'); // the candidates hold both berries
-    expect(observationNote(LV5, mild, null, 'Salac')).toBe('Lv5, Mild, 26/15/13/17/15/15, Salac');
+    expect(observationNote(LV5, mild, null, 'any')).toBe('Lv 5, Mild\n26/15/13/17/15/15'); // the candidates hold both berries
+    expect(observationNote(LV5, mild, null, 'Salac')).toBe('Lv 5, Salac, Mild\n26/15/13/17/15/15');
     const one = mild.find((c) => c.berry === 'Ganlon')!;
-    expect(observationNote(LV5, mild, one.seed, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon');
-    expect(observationNote(LV5, [one], null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon'); // one berry left
+    expect(observationNote(LV5, mild, one.seed, 'any')).toBe('Lv 5, Ganlon, Mild\n26/15/13/17/15/15');
+    expect(observationNote(LV5, [one], null, 'any')).toBe('Lv 5, Ganlon, Mild\n26/15/13/17/15/15'); // one berry left
   });
   it('leaves the berry out when the log row will already show an identified candidate', () => {
     const one = mild.find((c) => c.berry === 'Ganlon')!;
-    expect(observationNote(LV5, mild, one.seed, 'any', true)).toBe('Lv5, Mild, 26/15/13/17/15/15');
-    expect(observationNote(LV5, mild, null, 'Salac', true)).toBe('Lv5, Mild, 26/15/13/17/15/15');
-    expect(observationNote(LV5, mild, null, 'Salac', false)).toBe('Lv5, Mild, 26/15/13/17/15/15, Salac');
+    expect(observationNote(LV5, mild, one.seed, 'any', true)).toBe('Lv 5, Mild\n26/15/13/17/15/15');
+    expect(observationNote(LV5, mild, null, 'Salac', true)).toBe('Lv 5, Mild\n26/15/13/17/15/15');
+    expect(observationNote(LV5, mild, null, 'Salac', false)).toBe('Lv 5, Salac, Mild\n26/15/13/17/15/15');
   });
   it('without a nature typed in, the note takes the one every candidate shares', () => {
-    expect(observationNote({ ...LV5, nature: '' }, mild, null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15');
-    expect(observationNote({ ...LV5, nature: undefined }, [spreadOf(0x2354), spreadOf(0xf500)], null, 'any')).toBe('Lv5, 26/15/13/17/15/15'); // they differ
+    expect(observationNote({ ...LV5, nature: '' }, mild, null, 'any')).toBe('Lv 5, Mild\n26/15/13/17/15/15');
+    expect(observationNote({ ...LV5, nature: undefined }, [spreadOf(0x2354), spreadOf(0xf500)], null, 'any')).toBe('Lv 5\n26/15/13/17/15/15'); // they differ
   });
 });
 

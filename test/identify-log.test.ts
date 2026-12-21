@@ -31,13 +31,13 @@ describe('buildLogEntry', () => {
   it('counts the candidates and keeps the window and level, with no pick or nearest when there is nothing to show', () => {
     const { found, derived } = buildLogEntry(input());
     expect(found).toEqual({ candidates: 54, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5 });
-    expect(derived).toEqual({ shiny: false, notes: 'Lv5, Mild, 26/15/13/17/15/15' });
+    expect(derived).toEqual({ shiny: false, notes: 'Lv 5, Mild\n26/15/13/17/15/15' });
   });
   it('keeps the picked candidate, and leaves its berry out of the notes', () => {
     const { found, derived } = buildLogEntry(input({ pickedSeed: one.seed, aimFrames: AIM, timesBySeed: times([one.seed, AIM + 4]) }));
     expect(found.picked).toEqual({ seed: one.seed, berry: 'Ganlon', frames: AIM + 4, shift: 4, changes: [] });
     expect(found.nearest).toBeUndefined();
-    expect(derived.notes).toBe('Lv5, Mild, 26/15/13/17/15/15');
+    expect(derived.notes).toBe('Lv 5, Mild\n26/15/13/17/15/15');
   });
   it('keeps the nearest candidate in frames when it has a play time, and says so with the unit', () => {
     const near = nearTargetByTime(listed, new Map([[one.seed, 4], [other.seed, -30]]), 20);
@@ -49,7 +49,7 @@ describe('buildLogEntry', () => {
     const near = nearTargetByTime(listed, new Map([[one.seed, 4]]), 20);
     const { found, derived } = buildLogEntry(input({ near, aimFrames: AIM, timesBySeed: new Map(), berryFilter: 'Ganlon', listed: listed.filter((c) => c.berry === 'Ganlon') }));
     expect(found.nearest).toBeUndefined();
-    expect(derived.notes).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon');
+    expect(derived.notes).toBe('Lv 5, Ganlon, Mild\n26/15/13/17/15/15');
   });
   it('has empty notes and no level with no observation', () => {
     const { found, derived } = buildLogEntry(input({ first: undefined }));

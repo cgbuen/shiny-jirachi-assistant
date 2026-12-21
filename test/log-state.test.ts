@@ -117,7 +117,7 @@ describe('attachIdentification', () => {
     expect(none.attempts[0]!.identification).toBeNull();
   });
   describe('with a derived result', () => {
-    const derived = { shiny: false, notes: 'Lv5, Mild, 26/15/13/17/15/15' };
+    const derived = { shiny: false, notes: 'Lv 5, Mild\n26/15/13/17/15/15' };
     it('fills a pending result and empty notes on the attempt it attaches to', () => {
       const r = attachIdentification([base('a', AIM)], found(), AIM, fb(), derived);
       expect(r.attempts[0]!.outcome).toEqual({ shiny: false, notes: derived.notes });

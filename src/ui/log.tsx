@@ -18,10 +18,13 @@ const RESULT_TEXT: Record<Result, string> = { pending: 'pending', shiny: 'Shiny'
 const readFileText = (f: File): Promise<string> =>
   typeof f.text === 'function' ? f.text() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(f); });
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const whenDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
+const whenTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' });
 const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)}.json`;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+/** "(+9 frames, late)": a positive shift is a play time after the aimed time. */
+const shiftText = (n: number) => `(${signed(n)} frames${n === 0 ? '' : n > 0 ? ', late' : ', early'})`;
 
 /**
  * The Identified cell: the candidate the player picked, or the one nearest the aim, with its play time and how many
@@ -37,7 +40,8 @@ function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
   const more = [shown.berry, away === null ? null : `${away} seed steps away`, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
-      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span>{shown.shift === null ? null : <>{' '}<span class="nw">{`(${signed(shown.shift)} frames)`}</span></>}</>}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
+      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span></>}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
+      {shown.frames === null || shown.shift === null ? null : <div><span class="nw">{shiftText(shown.shift)}</span></div>}
       <div class="mute">{more.map((x, i) => <Fragment key={i}>{i > 0 ? ' · ' : null}<span class="nw">{x}</span></Fragment>)}</div>
     </>
   );
@@ -116,22 +120,22 @@ export function Log(props: { log: AttemptLog }) {
         {sorted.length === 0 ? <p class="mute" data-testid="empty">No attempts yet. Finish a Run, or use "Add to log" on the Identify tab.</p> : (
           <div class="table-wrap" tabIndex={0} role="region" aria-label="Attempts">
             <table data-testid="log-table">
-              <thead><tr><th>When</th><th>Character</th><th>Target</th><th class="m">Frame / Offset</th><th>Result</th><th>Identified</th><th /></tr></thead>
+              <thead><tr><th>When</th><th>Character</th><th>Target</th><th class="m">Timing</th><th>Result</th><th>Identified</th><th /></tr></thead>
               <tbody>
                 {sorted.map((a) => {
                   const r = toResult(a.outcome.shiny);
                   return (
                     <Fragment key={a.id}>
                       <tr data-testid="log-row">
-                        <td class="mute">{when(a.at)}</td>
-                        <td>{a.character.name || '(no name)'}<div class="mute small"><span class="nw">{a.character.starter}</span> · <span class="nw">{a.character.clock}</span></div></td>
-                        <td class="m">{a.aim ? <><span class="nw">{formatPlayTime(a.aim.frames)}</span> · <span class="nw">{hex4(a.aim.seed)}</span></> : '-'}</td>
-                        <td class="m">{a.aim && a.idFrame !== null ? <span class="nw">{`${frameFor(a.idFrame, a.constants)} / ${offsetMs(a.aim.frames, a.constants)}`}</span> : '-'}</td>
-                        <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small">{a.outcome.notes}</div> : null}</td>
+                        <td class="mute"><div>{whenDate(a.at)}</div><div>{whenTime(a.at)}</div></td>
+                        <td>{a.character.name || '(no name)'}<div class="mute small nw">{a.character.starter}</div><div class="mute small nw">{a.character.clock}</div></td>
+                        <td class="m">{a.aim ? <><div class="nw">{formatPlayTime(a.aim.frames)}</div><div class="nw">{`Seed ${hex4(a.aim.seed)}`}</div></> : '-'}</td>
+                        <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div></> : '-'}</td>
+                        <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes">{a.outcome.notes}</div> : null}</td>
                         <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} /> : '-'}</td>
                         <td>
                           <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
-                          {' · '}
+                          {' '}
                           {deleting === a.id
                             ? <><button type="button" class="btn link" onClick={() => { log.remove(a.id); setDeleting(null); setEditing(null); }}>confirm delete</button> <button type="button" class="btn link" onClick={() => setDeleting(null)}>keep</button></>
                             : <button type="button" class="btn link" onClick={() => setDeleting(a.id)}>delete</button>}

@@ -214,3 +214,4 @@ details[open] > summary + * { margin-top: var(--s2); }
 .tip { cursor: default; }
 .tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); font-size: 12.5px; line-height: 1.4; font-weight: 400; box-shadow: 0 4px 14px rgb(0 0 0 / .28); pointer-events: none; }
 .tooltip[hidden] { display: none; }
+.notes { white-space: pre-line; }

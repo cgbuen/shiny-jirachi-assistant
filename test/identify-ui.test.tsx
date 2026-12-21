@@ -306,7 +306,7 @@ describe('Identify tab', () => {
         expect(found).toMatchObject({ nearestSeed: 0xf500, nearestDistance: 62, nearestUnit: 'frames' }); // frames, not seed steps
         const cands = findCandidates([{ level: 5, stats: statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5) as never, evs: NO_EVS, nature: f500.nature }]);
         expect(derived.shiny).toBe(loggedResult(cands, null));
-        expect(derived.notes).toBe(`Lv5, ${f500.nature}, ${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`); // the Identified column shows the berry
+        expect(derived.notes).toBe(`Lv 5, ${f500.nature}\n${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`); // the Identified column shows the berry
       });
       it('with a pick, the result follows the picked candidate and the notes leave the berry to the Identified column', async () => {
         const onAddLog = mountPicking();

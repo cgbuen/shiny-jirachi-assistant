@@ -44,7 +44,7 @@ describe('Log tab', () => {
     expect((panel('log').getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('lists saved entries newest first with the target, Frame / Offset and result', () => {
+  it('lists saved entries newest first with the target, timing and result', () => {
     mount(withLog([entry(), entry({ id: 'e2', at: '2026-02-01T00:00:00.000Z', outcome: { shiny: false, notes: 'missed by 3' }, aim: null, identification: { candidates: 54, window: 20, supported: false, nearestSeed: 0x2354, nearestDistance: 9, level: 5 } })]));
     goto('Log');
     const r = rows();
@@ -52,8 +52,8 @@ describe('Log tab', () => {
     expect(r[0]!.textContent).toContain('Not shiny');
     expect(r[0]!.textContent).toContain('missed by 3');
     expect(r[0]!.textContent).toContain('54 candidates, 9 seed steps away'); // an older entry: no unit means seed steps
-    expect(r[1]!.textContent).toContain('08m 02s 27F · F500');
-    expect(r[1]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
+    expect(r[1]!.textContent).toContain('08m 02s 27FSeed F500');
+    expect(r[1]!.textContent).toContain(`Frame ${frameFor(4500, DEFAULT_PLAN)}Offset ${offsetMs(P, DEFAULT_PLAN)}`);
     expect(r[1]!.textContent).toContain('pending');
   });
 
@@ -63,11 +63,13 @@ describe('Log tab', () => {
     goto('Log');
     const whole = [...rows()[0]!.querySelectorAll('.nw')].map((e) => e.textContent);
     expect(whole).toContain('08m 02s 27F'); // the target time
-    expect(whole).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`); // Frame / Offset together
+    expect(whole).toContain(`Frame ${frameFor(4500, DEFAULT_PLAN)}`);
+    expect(whole).toContain(`Offset ${offsetMs(P, DEFAULT_PLAN)}`);
+    expect(whole).toContain('Seed F500');
     expect(whole).toContain('Mudkip');
     expect(whole).toContain('XX:00');
     expect(whole).toContain(formatPlayTime(P + 9)); // the picked play time
-    expect(whole).toContain('(+9 frames)');
+    expect(whole).toContain('(+9 frames, late)');
   });
 
   it('shows the picked candidate with how many frames off it was, and the option changes it needed', () => {
@@ -75,7 +77,7 @@ describe('Log tab', () => {
     mount(withLog([entry({ identification: { candidates: 34, window: 1000, supported: false, nearestSeed: 0x73b6, nearestDistance: 384, level: 5, picked } })]));
     goto('Log');
     const text = rows()[0]!.textContent!;
-    expect(text).toContain(`picked 7338 · ${formatPlayTime(P + 62)} (+62 frames)`);
+    expect(text).toContain(`picked 7338 · ${formatPlayTime(P + 62)}(+62 frames, late)`);
     expect(text).toContain('Sound → Stereo');
     expect(text).toContain('34 candidates');
     expect(text).not.toContain('384 away');
@@ -86,7 +88,7 @@ describe('Log tab', () => {
       entry({ id: 'p2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: P - 5, shift: -5, changes: [] } } }),
     ]));
     goto('Log');
-    expect(rows()[0]!.textContent).toContain(`picked 2354 · ${formatPlayTime(P - 5)} (-5 frames)`);
+    expect(rows()[0]!.textContent).toContain(`picked 2354 · ${formatPlayTime(P - 5)}(-5 frames, early)`);
     expect(rows()[1]!.textContent).toContain('picked 2354');
     expect(rows()[1]!.textContent).not.toContain('frames');
   });
@@ -108,7 +110,7 @@ describe('Log tab', () => {
     ]));
     goto('Log');
     const hit = rows()[1]!.textContent!; // newest first
-    expect(hit).toContain(`nearest F500 · ${formatPlayTime(P + 4)} (+4 frames)`);
+    expect(hit).toContain(`nearest F500 · ${formatPlayTime(P + 4)} hit(+4 frames, late)`);
     expect(hit).toContain('Ganlon');
     expect(hit).not.toContain('away'); // the offset in frames is shown, so no seed distance as well
     expect(hit).toContain('32 candidates');
@@ -119,7 +121,22 @@ describe('Log tab', () => {
     expect(miss).not.toMatch(/\bhit\b/);
   });
 
-  it('shows no Frame / Offset when the idFrame was not known', () => {
+  it('puts the date, time, starter, clock, target and seed, and frame and offset each on their own line, and says nothing early or late for an exact hit', () => {
+    const picked = { seed: 0xf500, frames: P, shift: 0, changes: [] };
+    mount(withLog([entry({ outcome: { shiny: null, notes: 'Lv 5, Mild\n26/15/13/17/15/15' }, identification: { candidates: 1, window: 20, supported: true, nearestSeed: 0xf500, nearestDistance: 0, nearestUnit: 'frames', level: 5, picked } })]));
+    goto('Log');
+    const cells = [...rows()[0]!.children] as HTMLElement[];
+    const lines = (c: HTMLElement) => [...c.querySelectorAll(':scope > div')].map((d) => d.textContent);
+    expect(lines(cells[0]!)).toHaveLength(2);
+    expect(lines(cells[1]!)).toEqual(['Mudkip', 'XX:00']);
+    expect(lines(cells[2]!)).toEqual(['08m 02s 27F', 'Seed F500']);
+    expect(lines(cells[3]!)).toEqual([`Frame ${frameFor(4500, DEFAULT_PLAN)}`, `Offset ${offsetMs(P, DEFAULT_PLAN)}`]);
+    expect(cells[4]!.querySelector('.notes')!.textContent).toBe('Lv 5, Mild\n26/15/13/17/15/15');
+    expect(cells[5]!.textContent).toContain('(0 frames)');
+    expect(cells[5]!.textContent).not.toMatch(/early|late/);
+  });
+
+  it('shows no timing when the idFrame was not known', () => {
     mount(withLog([entry({ idFrame: null })]));
     goto('Log');
     expect(rows()[0]!.children[3]!.textContent).toBe('-');
@@ -366,7 +383,7 @@ describe('hooks from Run and Identify', () => {
     expect(rows()[0]!.textContent).toContain('ＺＺＺＧＧ');
     expect(rows()[0]!.textContent).toContain('08m 02s 27F');
     expect(rows()[0]!.textContent).toContain('pending');
-    expect(rows()[0]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
+    expect(rows()[0]!.textContent).toContain(`Frame ${frameFor(4500, DEFAULT_PLAN)}Offset ${offsetMs(P, DEFAULT_PLAN)}`);
     const saved = (store.dump().log as Attempt[])[0]!;
     expect(saved).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 }, cues: { interval: 500, beeps: 5 } });
   });
@@ -399,7 +416,7 @@ describe('hooks from Run and Identify', () => {
     expect(rows()[0]!.textContent).toContain('hit');
     // The identified Jirachi is the aimed shiny seed, so the result is filled in and the notes say what was entered.
     expect(log[0]!.outcome.shiny).toBe(true);
-    expect(log[0]!.outcome.notes).toMatch(/^Lv50, /);
+    expect(log[0]!.outcome.notes).toMatch(/^Lv 50, /);
     expect(rows()[0]!.textContent).toContain('Shiny');
   });
 
@@ -423,7 +440,7 @@ describe('hooks from Run and Identify', () => {
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 } }); // not 0, 0 and null
     goto('Log');
-    expect(rows()[0]!.textContent).toContain(`${frameFor(4500, DEFAULT_PLAN)} / ${offsetMs(P, DEFAULT_PLAN)}`);
+    expect(rows()[0]!.textContent).toContain(`Frame ${frameFor(4500, DEFAULT_PLAN)}Offset ${offsetMs(P, DEFAULT_PLAN)}`);
   });
 
   it('an identification with no matching attempt becomes a new entry', () => {
@@ -440,7 +457,7 @@ describe('hooks from Run and Identify', () => {
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });
     // None of the 54 candidates is shiny, so the result is known without being typed in.
-    expect(log[0]!.outcome).toEqual({ shiny: false, notes: 'Lv5, Mild, 26/15/13/17/15/15' });
+    expect(log[0]!.outcome).toEqual({ shiny: false, notes: 'Lv 5, Mild\n26/15/13/17/15/15' });
     goto('Log');
   });
 });

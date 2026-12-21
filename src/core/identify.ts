@@ -198,7 +198,7 @@ export function loggedResult(candidates: readonly Spread[], pickedSeed: number |
   return candidates.some((c) => c.shiny) ? null : false;
 }
 
-/** A one line note for the log: level, nature, stats and the berry when it is known (picked, filtered or shared). */
+/** The log note: `Lv 5, berry, nature` on the first line (the berry only when it is known and no candidate is shown) and the stats on the second. */
 export function observationNote(o: Observation, candidates: readonly Spread[], pickedSeed: number | null, berryFilter: 'any' | Berry, identified = false): string {
   const picked = pickedSeed === null ? undefined : candidates.find((c) => c.seed === pickedSeed);
   const shared = <T,>(values: readonly T[]): T | undefined => (values.length > 0 && values.every((v) => v === values[0]) ? values[0] : undefined);
@@ -206,5 +206,6 @@ export function observationNote(o: Observation, candidates: readonly Spread[], p
   const nature = typed ?? picked?.nature ?? shared(candidates.map((c) => c.nature));
   // A log row that shows an identified candidate already gives its berry, so the note does not repeat it.
   const berry = identified ? undefined : picked?.berry ?? (berryFilter === 'any' ? shared(candidates.map((c) => c.berry)) : berryFilter);
-  return [`Lv${o.level}`, nature, o.stats.join('/'), berry].filter((x): x is string => x !== undefined && x !== '').join(', ');
+  const head = [`Lv ${o.level}`, berry, nature].filter((x): x is string => x !== undefined && x !== '').join(', ');
+  return `${head}\n${o.stats.join('/')}`;
 }
