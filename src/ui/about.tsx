@@ -9,9 +9,9 @@ export function About() {
   return (
     <>
       <Card title="Overview">
-        <p>Given a dead battery cartridge, non-default trainer name, and gender, find paths (choices to make and encounters) to a frame to save on that would trigger a shiny Jirachi distribution.</p>
-        <p>After TID/SID generation, paths are dictated by wild encounters and game options.</p>
-        <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum bonus disc seem to depend on two frame-perfect inputs (an optimally pre-decided TID/SID to land to, followed by the Jirachi checksum save approximately 8 minutes later). This tool is meant to help eliminate the need for the first frame-perfect input. (The other frame-perfect input is still necessary.)</p>
+        <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
+        <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options to adjust update accordingly, and the target countdown time moves only if no game option adjustments allow you to reach a shiny seed.</p>
+        <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum bonus disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
       </Card>
       <Card title="Required hardware">
         <ul>
