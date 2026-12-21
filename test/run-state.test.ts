@@ -186,6 +186,15 @@ describe('A finished Run', () => {
     expect(run(f, { type: 'seen', patch: { wurmple: true } }).seen).toEqual(f.seen);
     expect(f).toMatchObject({ armed: true, startedAt: 1000, id: ROW, seen: { zigzagoon: true } });
   });
+  it('a finished Run cannot be adjusted, re-aimed or undone, as the buttons are already hidden', () => {
+    const adjusted = run(atArm(), ARM(1000), { type: 'armedAdjust', delta: 1, now: 1100, k: DEFAULT_PLAN });
+    expect(adjusted.history).toHaveLength(1); // the actions work before the Run finishes
+    const f = run(adjusted, { type: 'finish' });
+    expect(run(f, { type: 'armedAdjust', delta: 1, now: 1200, k: DEFAULT_PLAN })).toBe(f);
+    expect(run(f, { type: 'armedAdjust', delta: -1, now: 1200, k: DEFAULT_PLAN })).toBe(f);
+    expect(run(f, { type: 'reaim', frames: P + 60, now: 1200, k: DEFAULT_PLAN })).toBe(f);
+    expect(run(f, { type: 'undo', now: 1200, k: DEFAULT_PLAN })).toBe(f);
+  });
   it('a reset clears it, a new Run is not finished', () => {
     const f = run(atArm(), ARM(1000), { type: 'finish' }, { type: 'reset' });
     expect(f.finished).toBe(false);

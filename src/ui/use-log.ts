@@ -48,19 +48,28 @@ export function useAttemptLog(store: KeyValueStore | undefined): AttemptLog {
   /** The same for entries that could not be read (by their text), so discarding one does not bring it back. */
   const knownBad = useRef(new Set(initial.stored.unusable.map((u) => JSON.stringify(u))));
   /** The state was just taken from storage, so it needs no write. */
-  const fromStorage = useRef(false);
+  const skipWrite = useRef<{ attempts: Attempt[]; unusable: unknown[] } | null>(null);
+  /** The stored log section as this tab last saw it. A storage event that leaves it alone is for another section. */
+  const seenRaw = useRef(JSON.stringify(readAll(store).data[SECTION] ?? null));
+  const problemRef = useRef<string | null>(initial.problem);
+  problemRef.current = saveProblem;
 
   useEffect(() => {
     // Do not write on load: an unchanged log needs no write, and a broken store must stay as it is.
     if (first.current) { first.current = false; return; }
-    if (fromStorage.current) { fromStorage.current = false; return; }
+    const skip = skipWrite.current;
+    skipWrite.current = null;
+    // Taken from storage and not changed since: nothing to write. An edit made in the same moment has new lists, so it is written.
+    if (skip && skip.attempts === attempts && skip.unusable === unusable) return;
     const now = readLog(store);
     const mine = new Set(attempts.map((a) => a.id));
     const added = now === null ? [] : now.attempts.filter((a) => !mine.has(a.id) && !known.current.has(a.id));
     const strangers = now === null ? [] : now.unusable.filter((u) => !knownBad.current.has(JSON.stringify(u)));
     for (const a of [...attempts, ...added]) known.current.add(a.id);
     for (const u of [...unusable, ...strangers]) knownBad.current.add(JSON.stringify(u));
-    const ok = writeSection(store, SECTION, [...attempts, ...added, ...unusable, ...strangers]);
+    const list = [...attempts, ...added, ...unusable, ...strangers];
+    const ok = writeSection(store, SECTION, list);
+    if (ok) seenRaw.current = JSON.stringify(list);
     setSaveProblem(ok ? null : 'The log could not be saved in this browser. Export it now so nothing is lost.');
     // Show what was kept; the write that follows finds nothing new and stores the same list.
     if (ok && added.length > 0) setAttempts((x) => [...x, ...added]);
@@ -70,11 +79,22 @@ export function useAttemptLog(store: KeyValueStore | undefined): AttemptLog {
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== null && e.key !== STORAGE_KEY) return;
-      const now = readLog(store);
-      if (now === null) return; // unreadable right now: keep this tab's list rather than replace it with nothing
+      const loaded = readAll(store);
+      if (loaded.kind !== undefined) return; // unreadable right now: keep this tab's list rather than replace it with nothing
+      // Any section of the one stored blob fires this (Identify writes on every keystroke). Only a change to the log matters.
+      const raw = JSON.stringify(loaded.data[SECTION] ?? null);
+      if (raw === seenRaw.current) return;
+      seenRaw.current = raw;
+      const now = readStoredLog(loaded.data[SECTION]);
       for (const a of now.attempts) known.current.add(a.id);
       for (const u of now.unusable) knownBad.current.add(JSON.stringify(u));
-      fromStorage.current = true;
+      if (problemRef.current !== null) {
+        // This tab holds entries that could not be saved. Replacing its list would lose them, so add what the other tab has.
+        setAttempts((x) => { const have = new Set(x.map((a) => a.id)); return [...x, ...now.attempts.filter((a) => !have.has(a.id))]; });
+        setUnusable((x) => { const have = new Set(x.map((u) => JSON.stringify(u))); return [...x, ...now.unusable.filter((u) => !have.has(JSON.stringify(u)))]; });
+        return;
+      }
+      skipWrite.current = { attempts: now.attempts, unusable: now.unusable };
       setAttempts(now.attempts);
       setUnusable(now.unusable);
     };

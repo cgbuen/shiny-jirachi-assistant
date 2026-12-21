@@ -4,7 +4,7 @@ import { playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_PLAN } from '../src/core/flowplan';
 import { START_OPTIONS, bestNudgeAt, OUTCOMES } from '../src/core/planner';
 import { DEFAULT_CUES } from '../src/cues/gating';
-import { attachIdentification, attemptFromRun, standaloneAttempt, type Context } from '../src/state/log';
+import { ATTACH_WINDOW_MS, attachIdentification, attemptFromRun, standaloneAttempt, type Context } from '../src/state/log';
 import { initialRun, runCharacter, runReducer, type RunAction, type RunState } from '../src/state/run';
 import { offsetMs, frameFor } from '../src/core/flowplan';
 import { variableConfig } from '../src/state/run';
@@ -68,7 +68,7 @@ describe('attemptFromRun', () => {
 });
 
 describe('attachIdentification', () => {
-  const base = (id: string, aim: Attempt['aim'], at = '2026-01-01T00:00:00.000Z'): Attempt =>
+  const base = (id: string, aim: Attempt['aim'], at = '2026-01-02T00:00:00.000Z'): Attempt =>
     ({ ...attemptFromRun(armed(), { ...CTX, id })!, aim, at });
   const fb = () => standaloneAttempt(armed(), { ...CTX, id: 'new' });
   const AIM = { frames: P, seed: 0xf500 };
@@ -80,6 +80,23 @@ describe('attachIdentification', () => {
     expect(r.id).toBe('b');
     expect(r.attempts.map((x) => x.identification !== null)).toEqual([false, true, false]);
     expect(r.attempts).toHaveLength(3);
+  });
+  it('attaches only to an attempt made in the last 24 hours, otherwise it starts a new entry', () => {
+    const now = Date.parse(fb().at);
+    expect(ATTACH_WINDOW_MS).toBe(24 * 3600 * 1000);
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const inside = base('in', AIM, iso(now - ATTACH_WINDOW_MS)); // exactly 24 hours is still inside
+    expect(attachIdentification([inside], found(), AIM, fb())).toMatchObject({ attached: true, id: 'in' });
+    const old = base('old', AIM, iso(now - ATTACH_WINDOW_MS - 1));
+    const r = attachIdentification([old], found(), AIM, fb());
+    expect(r).toMatchObject({ attached: false, id: 'new' });
+    expect(r.attempts[0]!.identification).toBeNull(); // the old entry is left alone
+    expect(r.attempts[1]).toMatchObject({ aim: AIM, identification: { candidates: 54 } });
+    // an old and a recent attempt with the same aim: the recent one gets it
+    const recent = base('recent', AIM, iso(now - 60_000));
+    expect(attachIdentification([old, recent], found(), AIM, fb()).id).toBe('recent');
+    // an attempt dated in the future (a clock change) still counts as recent
+    expect(attachIdentification([base('future', AIM, iso(now + 3600_000))], found(), AIM, fb()).attached).toBe(true);
   });
   it('skips an attempt that already has an identification', () => {
     const a = base('a', AIM), b = { ...base('b', AIM), identification: found() };

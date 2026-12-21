@@ -135,20 +135,20 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     case 'markDone':
       return s.armed && !s.finished ? { ...s, doneItems: a.done ? [...new Set([...s.doneItems, a.key])] : s.doneItems.filter((x) => x !== a.key) } : s;
     case 'armedAdjust': {
-      if (!s.armed || s.engine === null || s.target === null) return s;
+      if (!s.armed || s.finished || s.engine === null || s.target === null) return s;
       const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k, a.cues), a.now);
       if (!r.ok) return { ...s, armError: r.reason };
       return { ...s, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
     }
     case 'reaim': {
-      if (!s.armed || s.engine === null || s.engine.frame === null || s.target === null || s.startedAt === null) return s;
+      if (!s.armed || s.finished || s.engine === null || s.engine.frame === null || s.target === null || s.startedAt === null) return s;
       const r = submit(startEngine(s.startedAt), s.engine.frame, cfgFor(a.frames, a.k, a.cues), a.now, RUN_MARGIN_MS);
       if (!r.ok) return { ...s, armError: r.reason };
       return { ...s, target: a.frames, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
     }
     case 'undo': {
       const prev = s.history[s.history.length - 1];
-      if (!s.armed || s.engine === null || prev === undefined) return s;
+      if (!s.armed || s.finished || s.engine === null || prev === undefined) return s;
       const cfg = cfgFor(prev.target, a.k, a.cues);
       const restored: VariableState = { ...s.engine, adjusted: prev.adjusted };
       const left = remaining(restored, cfg, a.now);

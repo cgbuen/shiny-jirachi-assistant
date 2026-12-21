@@ -26,6 +26,60 @@ const stored = (s: { raw: () => string | null }) => (JSON.parse(s.raw()!).log as
 const ids = (h: { result: { current: { attempts: Attempt[] } } }) => h.result.current.attempts.map((a) => a.id);
 const storageEvent = () => act(() => { window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY })); });
 const tab = (s: KeyValueStore) => renderHook(() => useAttemptLog(s));
+/** A store whose writes can be made to fail, as when the browser's storage is full. */
+const flaky = (initial?: unknown) => {
+  const inner = shared(initial);
+  const f = { failing: false, ...inner, setItem: (k: string, v: string) => { if (f.failing) throw new Error('QuotaExceededError'); inner.setItem(k, v); } };
+  return f;
+};
+
+describe('the attempt log when a save failed or another section changed', () => {
+  it('an event for a different section leaves the list alone, even one with an unsaved entry', () => {
+    const s = flaky({ log: [at('a')] });
+    const t = tab(s);
+    s.failing = true;
+    act(() => t.result.current.add(at('b')));
+    expect(t.result.current.saveProblem).not.toBeNull(); // b is only in memory
+    s.failing = false;
+    s.setItem(STORAGE_KEY, JSON.stringify({ log: [at('a')], identify: { x: 1 } })); // another tab typed in Identify
+    storageEvent();
+    expect(ids(t)).toEqual(['a', 'b']);
+    expect(t.result.current.saveProblem).not.toBeNull();
+  });
+
+  it('a change to the same list while a save failed is merged with the unsaved entries, not replaced', () => {
+    const s = flaky({ log: [at('a')] });
+    const t = tab(s);
+    s.failing = true;
+    act(() => t.result.current.add(at('b')));
+    s.failing = false;
+    s.setItem(STORAGE_KEY, JSON.stringify({ log: [at('a'), at('c')] }));
+    storageEvent();
+    expect(ids(t).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('an event that did not change the list keeps the same list, without a rerender of it', () => {
+    const s = shared({ log: [at('a')] });
+    const t = tab(s);
+    const before = t.result.current.attempts;
+    s.setItem(STORAGE_KEY, JSON.stringify({ log: [at('a')], settings: { y: 2 } }));
+    storageEvent();
+    expect(t.result.current.attempts).toBe(before);
+  });
+
+  it('an edit made in the same moment as a storage event is still saved', () => {
+    const s = shared({ log: [at('a')] });
+    const t = tab(s);
+    const x = tab(s);
+    act(() => x.result.current.add(at('five')));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY }));
+      t.result.current.add(at('six'));
+    });
+    expect(ids(t).sort()).toEqual(['a', 'five', 'six']);
+    expect(stored(s).sort()).toEqual(['a', 'five', 'six']); // six is in storage, not waiting for the next change
+  });
+});
 
 describe('the attempt log with two tabs open', () => {
   it('a tab opened earlier keeps the entry the other tab added, when it logs its own', () => {

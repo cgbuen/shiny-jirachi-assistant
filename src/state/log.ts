@@ -43,9 +43,13 @@ export function attemptFromRun(run: RunState, ctx: Context): Attempt | null {
   };
 }
 
+/** An identification attaches only to an attempt made this recently. A Run and its Identify are minutes apart. */
+export const ATTACH_WINDOW_MS = 24 * 3600 * 1000;
+
 /**
- * Put an identifier result on the newest attempt with the same aim that has none yet, or start a new entry
- * (from `fallback`, the Run's current character and constants) when there is none.
+ * Put an identifier result on the newest attempt with the same aim that has none yet and was made in the last
+ * `ATTACH_WINDOW_MS` (measured to the new entry's own time), or start a new entry (from `fallback`, the Run's
+ * current character and constants) when there is none. An old entry with the same target is never touched.
  */
 export function attachIdentification(
   attempts: readonly Attempt[], found: Identification, aim: { frames: number; seed: number } | null, fallback: Attempt, derived?: DerivedOutcome,
@@ -54,7 +58,10 @@ export function attachIdentification(
   const outcome = (o: Attempt['outcome']): Attempt['outcome'] =>
     ({ shiny: o.shiny ?? derived?.shiny ?? null, notes: o.notes === '' ? derived?.notes ?? '' : o.notes });
   if (aim !== null) {
-    const target = [...attempts].reverse().find((a) => a.aim !== null && a.aim.frames === aim.frames && a.aim.seed === aim.seed && a.identification === null);
+    const now = Date.parse(fallback.at);
+    // A time that cannot be read, or one in the future (the clock moved), is treated as not too old.
+    const recent = (a: Attempt) => { const t = Date.parse(a.at); return Number.isNaN(now) || Number.isNaN(t) ? false : now - t <= ATTACH_WINDOW_MS; };
+    const target = [...attempts].reverse().find((a) => a.aim !== null && a.aim.frames === aim.frames && a.aim.seed === aim.seed && a.identification === null && recent(a));
     if (target) return { attempts: attempts.map((a) => (a === target ? { ...a, identification: found, outcome: outcome(a.outcome) } : a)), id: target.id, attached: true };
   }
   const entry: Attempt = { ...fallback, aim, identification: found, outcome: outcome(fallback.outcome) };
