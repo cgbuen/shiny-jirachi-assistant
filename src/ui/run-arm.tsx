@@ -5,7 +5,7 @@ import { MAX_ADJUST, variableConfig, type RunCues, type RunAction, type RunState
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
-/** The Arm step: the numbers for the timer, the pre-arm frame adjustment, and the Arm button. */
+/** The Arm step: the target and lead time, the Frame and Offset in a collapsed Details section, the pre-arm frame adjustment, and the Arm button. */
 export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; elapsedMs: number }) {
   const { state: s, dispatch, plan: k } = props;
   if (s.target === null || s.id === null) return null;
@@ -20,11 +20,14 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
   const cfg = variableConfig(offset, k.fps, props.cues);
   return (
     <div class="stack">
-      <div class="row arm-numbers">
-        <div><div class="mute small">Frame (submitted)</div><output class="bignum" aria-label="Frame">{frame}</output><div class="mute small">frame {s.id.frame} {k.idFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.idFrameAdjustment)}</div></div>
-        <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
-      </div>
       <p class="mute small">Target play time {formatPlayTime(s.target)} · final cue <span data-testid="from-now">{lead >= 0 ? `${secs(lead)} from now` : `${secs(-lead)} ago`}</span>.</p>
+      <details data-testid="arm-details">
+        <summary class="mute">Details</summary>
+        <div class="row arm-numbers">
+          <div><div class="mute small">Frame (submitted)</div><output class="bignum" aria-label="Frame">{frame}</output><div class="mute small">frame {s.id.frame} {k.idFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.idFrameAdjustment)}</div></div>
+          <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
+        </div>
+      </details>
       <div class="row adjust">
         <span class="mute">Adjust frame</span>
         <button type="button" class="btn" aria-label="Minus one frame" disabled={s.adjust <= -MAX_ADJUST} onClick={() => dispatch({ type: 'adjust', delta: -1 })}>−</button>

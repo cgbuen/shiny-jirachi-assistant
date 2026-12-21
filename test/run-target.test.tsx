@@ -249,6 +249,20 @@ describe('Arm and the armed view', () => {
     expect(document.querySelector('.sweep')).toBeTruthy();
   });
 
+  it('keeps Frame and Offset in a collapsed Details section, with the Arm button and the target time outside it', async () => {
+    await toArm();
+    const details = document.querySelector('[data-testid=arm-details]') as HTMLDetailsElement;
+    expect(details.tagName).toBe('DETAILS');
+    expect(details.open).toBe(false); // collapsed until the owner wants to check the numbers
+    expect(details.querySelector('summary')!.textContent).toBe('Details');
+    expect(details.contains(run().getByLabelText('Frame'))).toBe(true);
+    expect(details.contains(run().getByLabelText('Offset'))).toBe(true);
+    expect(run().getByLabelText('Offset').textContent).toBe(String(offsetMs(R_PLAY, DEFAULT_PLAN)));
+    expect(details.textContent).toContain('Frame (submitted)');
+    expect(details.contains(run().getByRole('button', { name: 'Arm' }))).toBe(false);
+    expect(details.contains(screen.getByTestId('from-now'))).toBe(false);
+  });
+
   it('plus and minus adjust the Arm target by one frame each, and Reset clears them', async () => {
     await toArm();
     const out = () => screen.getByTestId('from-now').textContent;
