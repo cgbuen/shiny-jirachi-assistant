@@ -5,6 +5,7 @@ import { App } from '../src/app';
 import { DEFAULT_PLAN, frameFor, offsetMs } from '../src/core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { playTimeFrames } from '../src/core/checksum';
+import { spreadOf } from '../src/core/jirachi';
 import { targetForPlay } from '../src/core/scheduler';
 import type { KeyValueStore } from '../src/state/persist';
 import type { PlanRunner } from '../src/worker/plan-job';
@@ -49,7 +50,7 @@ describe('Target step', () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     expect(mode('target')).toBe('active');
     await waitTargets();
-    const cov = targets().map((tr) => Number(cell(tr, 2).split(' / ')[0]));
+    const cov = targets().map((tr) => Number(cell(tr, 3).split(' / ')[0]));
     expect(cov.every((n) => n >= 1 && n <= 8)).toBe(true);
     expect(targets().length).toBeLessThanOrEqual(10);
     expect(cov).toEqual([...cov].sort((a, b) => b - a)); // coverage never goes up down the list
@@ -128,11 +129,22 @@ describe('Target step', () => {
     expect(playTimeFrames(+after[1]!, +after[2]!, +after[3]!)).toBe(frames + 3599);
   });
 
+  it('gives the nature of each shiny seed, in the same order as the seeds, in both tables', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    for (const id of ['targets', 'alternatives']) {
+      expect([...document.querySelectorAll(`[data-testid=${id}] thead th`)].map((th) => th.firstChild?.textContent)).toContain('Natures');
+      const rows = [...document.querySelectorAll(`[data-testid=${id}] tbody tr`)].filter((tr) => cell(tr, 1) !== '-');
+      expect(rows.length).toBeGreaterThan(0);
+      for (const tr of rows) expect(cell(tr, 2)).toBe(cell(tr, 1).split(', ').map((sd) => spreadOf(parseInt(sd, 16)).nature).join(', '));
+    }
+  });
+
   it('explains that Time until cue includes the bias settings', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
     const tips = [...document.querySelectorAll('[data-testid=targets] thead .info')].map((e) => e.getAttribute('aria-label'));
-    expect(tips).toHaveLength(3); // Shiny seeds, Coverage and Time until cue
+    expect(tips).toHaveLength(4); // Shiny seeds, Natures, Coverage and Time until cue
     expect(tips.filter((t) => t!.includes('bias'))).toHaveLength(1);
   });
 
@@ -181,16 +193,16 @@ describe('no good path', () => {
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
     expect(alts.length).toBeLessThanOrEqual(9); // starters and clocks only, never name or gender
     // a combination that reaches no shiny seed at all is not offered (the current choice always is)
-    for (const tr of alts) if (tr.getAttribute('aria-current') !== 'true') expect(cell(tr, 2)).not.toBe('0 / 8');
+    for (const tr of alts) if (tr.getAttribute('aria-current') !== 'true') expect(cell(tr, 3)).not.toBe('0 / 8');
     const current = alts.filter((tr) => tr.getAttribute('aria-current') === 'true');
     expect(current).toHaveLength(1); // the current choice is shown, highlighted, with no Use button
-    expect(`${cell(current[0]!, 3)}|${cell(current[0]!, 4)}`).toBe('Mudkip|XX:00');
+    expect(`${cell(current[0]!, 4)}|${cell(current[0]!, 5)}`).toBe('Mudkip|XX:00');
     expect(current[0]!.classList.contains('sel')).toBe(true);
     expect(within(current[0] as HTMLElement).queryByRole('button')).toBeNull();
     expect(current[0]!.querySelector('button')).toBeNull(); // nothing to press on the current row
-    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 6)).toEqual(['Best play time', 'Shiny seeds', 'Best coverage', 'Starter', 'Clock', 'Note']);
+    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 7)).toEqual(['Best play time', 'Shiny seeds', 'Natures', 'Best coverage', 'Starter', 'Clock', 'Note']);
     for (const phrase of ['(no change)', '(nudge)', 'mash A', 'hard to set exactly']) expect(document.querySelector('[data-testid=alternatives]')!.textContent).not.toContain(phrase);
-    const torchic = alts.find((tr) => cell(tr, 3) === 'Torchic' && cell(tr, 4) === 'XX:00')!;
+    const torchic = alts.find((tr) => cell(tr, 4) === 'Torchic' && cell(tr, 5) === 'XX:00')!;
     fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
     expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
     await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Torchic · XX:00'), { timeout: 30_000 });
@@ -202,7 +214,7 @@ describe('no good path', () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
-    const cov = alts.map((tr) => Number(cell(tr, 2).split(' / ')[0]));
+    const cov = alts.map((tr) => Number(cell(tr, 3).split(' / ')[0]));
     expect(cov).toEqual([...cov].sort((a, b) => b - a)); // best coverage first
     const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
     for (const tr of alts) {

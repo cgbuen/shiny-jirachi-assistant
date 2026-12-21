@@ -3,6 +3,7 @@ import { MAX_FRAMES, formatPlayTime, hex4, type Clock, type Starter } from '../c
 import type { PlanConstants } from '../core/flowplan';
 import { CLOCKS, STARTERS, rankOptions, summarize, visibleList, windowFor } from '../core/pathfinder';
 import { rankTargets, type Technique } from '../core/planner';
+import { spreadOf } from '../core/jirachi';
 import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
@@ -12,6 +13,8 @@ import { formatStopwatch } from './stopwatch';
 
 const comboKey = (s: Starter, c: Clock) => `${s}|${c}`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+const natures = (seeds: readonly number[]) => seeds.map((seed) => spreadOf(seed).nature).join(', ');
+const NATURES_TIP = 'The nature of the Jirachi each shiny seed gives, in the same order as the seeds.';
 
 /** The Target step: a coverage-ranked list for the current starter and clock, or alternatives when there is no good path. */
 export function TargetStep(props: {
@@ -102,7 +105,7 @@ export function TargetStep(props: {
       {alternatives ? (
         <div class="table-wrap alt-wrap" tabIndex={0} aria-label="Starter and clock options">
           <table class="fit-cols" data-testid="alternatives">
-            <thead><tr><th class="m">Best play time</th><th class="m c">Shiny seeds</th><th class="m c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th><th /></tr></thead>
+            <thead><tr><th class="m">Best play time</th><th class="m c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="m c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th><th /></tr></thead>
             <tbody>
               {alternatives.map((o) => ({ o, current: o.starter === s.plan.starter && o.clock === s.plan.clock }))
                 .filter(({ o, current }) => o.coverage > 0 || current) // a combination with no nudge at all is no option
@@ -111,6 +114,7 @@ export function TargetStep(props: {
                 <tr key={comboKey(o.starter, o.clock)} class={current ? 'sel' : ''} aria-current={current ? 'true' : undefined}>
                   <td class="m">{o.best ? formatPlayTime(o.best.frames) : '-'}</td>
                   <td class="m c">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
+                  <td class="c">{o.best ? natures(o.best.seeds) : '-'}</td>
                   <td class="m c">{o.coverage} / 8</td>
                   <td>{o.starter}</td><td>{o.clock}</td>
                   <td class="grow">{o.meetsMinimum ? '' : 'below minimum encounter coverage'}</td>
@@ -128,14 +132,14 @@ export function TargetStep(props: {
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table class="fit-cols" data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="m c">Coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny." /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
+              <thead><tr><th>Play time</th><th class="m c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="m c">Coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny." /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
               <tbody>
                 {list.map(({ row, reachable }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
                   return (
                     <tr key={row.frames} class={[reachable ? '' : 'grey', selected === row.frames ? 'sel' : ''].join(' ').trim()}
                       {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
-                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="m c">{row.coverage} / 8</td>
+                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="c">{natures(row.seeds)}</td><td class="m c">{row.coverage} / 8</td>
                       <td class="m">{secs(r.leadMs)}{reachable ? null : <> <Tip text={`Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}><span class="tag bad">too close</span></Tip></>}</td><td class="grow" aria-hidden="true" />
                     </tr>
                   );
