@@ -34,9 +34,19 @@ Status of each SPEC section 9 criterion. **Met** has evidence named. **Unmet** i
 | 28 | Second observation keeps only seeds matching both | Met | `identify-search.test.ts` |
 | 29 | Luck chance in a tooltip, 3.4% and 1.9% | Met | `identify-search.test.ts` (the formula), `identify-ui.test.tsx` (the tooltip, `data-testid="luck"`) |
 | 30 | Log round trip: save, reload, export, import | Met | `attemptlog.test.ts` "round trips losslessly", `log-ui.test.tsx` "keeps the log across a reload", "Import merges a file..." |
-| 31 | Single file under 500 KB, opens from file://, zero network | Partly | 238 KB now (was 156 KB at Task 21, the sounds are most of the growth). Zero network was checked at Task 21 and must be re-checked after the audio and rename changes. **Re-verify** |
+| 31 | Single file under 500 KB, opens from file://, zero network | Met | Browser pass, 21 Dec 2026: `dist/index.html` is 240,287 bytes (limit 500 KB), opened from `file://` in Chrome, one network request (the file itself) after load, all seven tabs, a Cue test run and a Log view, and no console messages. The only `http://` strings in the bundle are XML namespace URLs, not requests |
 | 32 | Settings and log persist across reloads from the chosen location | Met | `tasks/spike.md` (survives restart and a moved copy). The key was renamed and an old-key fallback was added, covered by `persist.test.ts` |
-| 33 | Every control reachable by keyboard, light and dark themes | Partly | Checked at Task 21 in six tabs. There are now seven tabs and new controls (About, audio controls). **Re-verify** |
-| 34 | test, typecheck, lint pass, mutation list run and recorded | Met | 623 tests, typecheck and lint clean, `tasks/mutation.md` (38 mutations, none uncaught). The mutation run predates the Identify rework and bias change. Re-run if you want it current |
+| 33 | Every control reachable by keyboard, light and dark themes | Met (automated) | Browser pass, 21 Dec 2026, all seven tabs on `file://`: every visible interactive element has an accessible name and is reachable (tabindex 0 or higher), and every scrolling table is focusable. Contrast: 0 failures in light and in dark (672 text elements in dark, WCAG AA 4.5:1, or 3:1 for large text), measured on the states shown, not on disabled controls, placeholders or the flash colours. Arrow-key movement inside the tab bar is not built (Tab reaches every tab). A person tabbing through by hand has not been done |
+| 34 | test, typecheck, lint pass, mutation list run and recorded | Met | 628 tests, typecheck and lint clean, `tasks/mutation.md` (38 mutations, none uncaught). The mutation run predates the Identify rework and bias change. Re-run if you want it current |
 
-Counts: 29 Met, 5 Partly (#8, #14, #22, #31, #33), 0 Unmet. What is left: the browser pass (including the hidden tab warning), the zero-network recheck, and the measurements only you can make.
+Counts: 31 Met, 3 Partly (#8, #14, #22), 0 Unmet. What is left: your measurements (cue timing on the capture setup, shiny confirmation), the timing and responsiveness of #8 and #14 in a browser, and the README.
+
+## Browser pass (21 Dec 2026, Chrome via DevTools, `dist/index.html` from `file://`)
+
+- Network: 1 request (the page). Console: no messages. Size 240,287 bytes.
+- All seven tabs opened with no errors. Keyboard and contrast results are in rows 31 and 33.
+- New Log layout checked with a seeded entry in dark: date and time on two lines, name then starter then clock, `08m 42s 27F` over `Seed 353D`, `Frame 4130` over `Offset 534225`, notes on two lines (`Lv 5, Serious` then the IV spread), and Identified as `picked 3546 · 08m 42s 36F`, `(+9 frames, late)`, `Salac · 31 candidates`. No bullets outside the Identified column. Edit and delete sit next to each other with no bullet.
+- Cue type controls checked in dark on the Cue test card: Visual, Audio and Both, the Sound menu with the four sounds, Volume, Audio delay, both preview buttons and the tooltip icon. The flash controls stay in Visual and Both.
+- Audio schedule checked in an earlier pass (C4 slice 1): five `ping2` sounds 500 ms apart, the last at rate 1.5. Not heard by a person.
+- Hidden tab warning: the real bundle shows the notice (with the sound sentence in Both mode), it stays after the run ends, and it is gone before a run. The tab was hidden by overriding `document.hidden` and firing `visibilitychange`. The automation browser keeps every tab visible, so a real hidden tab was **not** reproduced. The check on your device (device checklist section 1) is still yours.
+- Not done in this pass: the Run tab through Start, TID, Target and Arm, the Calculator and Identify screens with real data, and the light theme by screenshot (light was checked by the contrast script only).
