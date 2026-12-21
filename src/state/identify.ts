@@ -57,6 +57,9 @@ function parseObs(raw: unknown): ObsForm {
   };
 }
 
+/** Largest near window the field accepts. 100 frames is about 1.7 s, already far wider than a good miss. */
+export const MAX_WINDOW = 100;
+
 export function parseIdentify(raw: unknown): IdentifyState {
   const r = isRecord(raw) ? raw : {};
   const d = DEFAULT_IDENTIFY;
@@ -66,7 +69,7 @@ export function parseIdentify(raw: unknown): IdentifyState {
     observations: obs.length > 0 ? obs : [emptyObservation()],
     berry: r.berry === 'Salac' || r.berry === 'Ganlon' ? r.berry : 'any',
     aim: typeof r.aim === 'string' && /^[0-9a-fA-F]{0,4}$/.test(r.aim.trim()) ? r.aim.trim().toUpperCase() : d.aim,
-    window: num(r.window, 0, 1000, d.window),
+    window: num(r.window, 0, MAX_WINDOW, d.window),
     tune: r.tune === true,
   };
 }

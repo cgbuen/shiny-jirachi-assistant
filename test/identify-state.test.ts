@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { NO_EVS } from '../src/core/identify';
 import { NOTHING_SEEN } from '../src/core/nudge';
 import { START_OPTIONS } from '../src/core/planner';
-import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY } from '../src/state/identify';
+import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY, MAX_WINDOW } from '../src/state/identify';
+
+describe('near window limit', () => {
+  it('caps a saved window at 100 and keeps 0 to 100 as they are', () => {
+    expect(parseIdentify({ window: 1000 }).window).toBe(MAX_WINDOW);
+    expect(parseIdentify({ window: 101 }).window).toBe(100);
+    expect(parseIdentify({ window: 100 }).window).toBe(100);
+    expect(parseIdentify({ window: 0 }).window).toBe(0);
+    expect(parseIdentify({ window: -5 }).window).toBe(0);
+    expect(MAX_WINDOW).toBe(100);
+  });
+});
 
 describe('setSix', () => {
   it('replaces only the chosen entry and leaves the original alone', () => {

@@ -4,7 +4,7 @@ import { SUPPORT_LUCK, type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
-  MAX_OBSERVATIONS, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
+  MAX_OBSERVATIONS, MAX_WINDOW, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
@@ -155,7 +155,7 @@ export function Identify(props: {
             <TextField id="id-aim" label="Seed (hex)" class="narrow" maxLength={4} placeholder={props.lastAim ? hex4(props.lastAim.seed) : ''} value={s.aim}
               error={aimBad ? 'A seed is 4 hex digits, 0 to 9 and A to F.' : null} errorLabel=""
               onInput={(v) => set({ aim: v.toUpperCase() })} />
-            <NumberField label={byTime ? 'Near window (frames)' : 'Near window (seed steps)'} id="id-window" narrow value={s.window} min={0} max={1000} onChange={(window) => set({ window })} />
+            <NumberField label={byTime ? 'Near window (frames)' : 'Near window (seed steps)'} id="id-window" narrow value={s.window} min={0} max={MAX_WINDOW} onChange={(window) => set({ window })} />
           </FieldGroup>
           <p class="mute small" data-testid="aim-source">
             {aim === null ? 'No aimed seed yet. Arm a Run, or type the seed you aimed at to check for a near miss.'

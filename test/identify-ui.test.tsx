@@ -163,7 +163,7 @@ describe('Identify tab', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       type(screen.getByLabelText('Seed (hex)'), '2354');
-      type(screen.getByLabelText('Near window (seed steps)'), '1000');
+      type(screen.getByLabelText('Near window (seed steps)'), '100');
       const text = screen.getByTestId('near-status').textContent!;
       expect(text).toContain('2354 (0)'); // the near candidates are still listed
       expect(text).not.toContain('supported');
