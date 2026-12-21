@@ -1,4 +1,4 @@
-import type { Attempt, Identification } from '../core/attemptlog';
+import type { Attempt, DerivedOutcome, Identification } from '../core/attemptlog';
 import { newAttemptId } from '../core/attemptlog';
 import type { Character } from '../core/checksum';
 import type { PlanConstants } from '../core/flowplan';
@@ -47,13 +47,16 @@ export function attemptFromRun(run: RunState, ctx: Context): Attempt | null {
  * (from `fallback`, the Run's current character and constants) when there is none.
  */
 export function attachIdentification(
-  attempts: readonly Attempt[], found: Identification, aim: { frames: number; seed: number } | null, fallback: Attempt,
+  attempts: readonly Attempt[], found: Identification, aim: { frames: number; seed: number } | null, fallback: Attempt, derived?: DerivedOutcome,
 ): { attempts: Attempt[]; id: string; attached: boolean } {
+  // What the player already set is never replaced: only a pending result and empty notes are filled in.
+  const outcome = (o: Attempt['outcome']): Attempt['outcome'] =>
+    ({ shiny: o.shiny ?? derived?.shiny ?? null, notes: o.notes === '' ? derived?.notes ?? '' : o.notes });
   if (aim !== null) {
     const target = [...attempts].reverse().find((a) => a.aim !== null && a.aim.frames === aim.frames && a.aim.seed === aim.seed && a.identification === null);
-    if (target) return { attempts: attempts.map((a) => (a === target ? { ...a, identification: found } : a)), id: target.id, attached: true };
+    if (target) return { attempts: attempts.map((a) => (a === target ? { ...a, identification: found, outcome: outcome(a.outcome) } : a)), id: target.id, attached: true };
   }
-  const entry: Attempt = { ...fallback, aim, identification: found };
+  const entry: Attempt = { ...fallback, aim, identification: found, outcome: outcome(fallback.outcome) };
   return { attempts: [...attempts, entry], id: entry.id, attached: false };
 }
 

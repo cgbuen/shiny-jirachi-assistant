@@ -149,3 +149,25 @@ export function playTimesFor(c: Character, seeds: readonly number[], tune: boole
   while (!step.done) step = g.next();
   return step.value;
 }
+
+/**
+ * What the Jirachi's shininess must be, judged from its candidate seeds: false when none is shiny, true when
+ * the picked one (or every one) is, and null when the stats fit both a shiny and a plain seed.
+ */
+export function loggedResult(candidates: readonly Spread[], pickedSeed: number | null): boolean | null {
+  const picked = pickedSeed === null ? undefined : candidates.find((c) => c.seed === pickedSeed);
+  if (picked) return picked.shiny;
+  if (candidates.length === 0) return null;
+  if (candidates.every((c) => c.shiny)) return true;
+  return candidates.some((c) => c.shiny) ? null : false;
+}
+
+/** A one line note for the log: level, nature, stats and the berry when it is known (picked, filtered or shared). */
+export function observationNote(o: Observation, candidates: readonly Spread[], pickedSeed: number | null, berryFilter: 'any' | Berry): string {
+  const picked = pickedSeed === null ? undefined : candidates.find((c) => c.seed === pickedSeed);
+  const shared = <T,>(values: readonly T[]): T | undefined => (values.length > 0 && values.every((v) => v === values[0]) ? values[0] : undefined);
+  const typed = o.nature?.trim() ? o.nature.trim() : undefined;
+  const nature = typed ?? picked?.nature ?? shared(candidates.map((c) => c.nature));
+  const berry = picked?.berry ?? (berryFilter === 'any' ? shared(candidates.map((c) => c.berry)) : berryFilter);
+  return [`Lv${o.level}`, nature, o.stats.join('/'), berry].filter((x): x is string => x !== undefined && x !== '').join(', ');
+}

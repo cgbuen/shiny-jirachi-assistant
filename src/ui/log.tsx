@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { MAX_NOTES, type Attempt, type Identification } from '../core/attemptlog';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { frameFor, offsetMs } from '../core/flowplan';
+import { seedDistance } from '../core/identify';
 import { copyText } from './clipboard';
 import { Card, Segmented } from './controls';
 import { downloadText } from './download';
@@ -22,15 +23,21 @@ const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
-/** The Identified cell: the picked candidate with how far it was from the aim, or the counts and the nearest seed. */
-function Identified(props: { found: Identification }) {
+/**
+ * The Identified cell: the candidate the player picked, or the one nearest the aim, with its play time and how many
+ * frames off the aimed time it was. Entries with no candidate details (older ones, or no TID) show the counts instead.
+ */
+function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
   const f = props.found;
-  if (!f.picked) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} away`}`}</>;
-  const p = f.picked;
+  const shown = f.picked ?? f.nearest;
+  if (!shown) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} away`}`}</>;
+  const away = props.aim ? seedDistance(shown.seed, props.aim.seed) : f.picked ? null : f.nearestDistance;
+  const time = shown.frames === null ? '' : ` · ${formatPlayTime(shown.frames)}${shown.shift === null ? '' : ` (${signed(shown.shift)} frames)`}`;
+  const more = [shown.berry, away === null ? null : `${away} away`, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
-      <div>{`picked ${hex4(p.seed)}${p.shift === null ? '' : `, ${signed(p.shift)} frames`}`}</div>
-      <div class="mute">{`${f.candidates} candidates${p.changes.length ? ` · ${p.changes.join(', ')}` : ''}`}</div>
+      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}${time}`}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
+      <div class="mute">{more.join(' · ')}</div>
     </>
   );
 }
@@ -120,7 +127,7 @@ export function Log(props: { log: AttemptLog }) {
                         <td class="m">{a.aim ? `${formatPlayTime(a.aim.frames)} · ${hex4(a.aim.seed)}` : '-'}</td>
                         <td class="m">{a.aim && a.idFrame !== null ? `${frameFor(a.idFrame, a.constants)} / ${offsetMs(a.aim.frames, a.constants)}` : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small">{a.outcome.notes}</div> : null}</td>
-                        <td class="small">{a.identification ? <Identified found={a.identification} /> : '-'}</td>
+                        <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} /> : '-'}</td>
                         <td>
                           <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
                           {' · '}

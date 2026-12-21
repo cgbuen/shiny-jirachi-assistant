@@ -99,6 +99,25 @@ describe('attachIdentification', () => {
     expect(none.attempts[1]!.aim).toBeNull();
     expect(none.attempts[0]!.identification).toBeNull();
   });
+  describe('with a derived result', () => {
+    const derived = { shiny: false, notes: 'Lv5, Mild, 26/15/13/17/15/15' };
+    it('fills a pending result and empty notes on the attempt it attaches to', () => {
+      const r = attachIdentification([base('a', AIM)], found(), AIM, fb(), derived);
+      expect(r.attempts[0]!.outcome).toEqual({ shiny: false, notes: derived.notes });
+    });
+    it('never replaces a result or notes that were already set', () => {
+      const a = { ...base('a', AIM), outcome: { shiny: true, notes: 'my own note' } };
+      const r = attachIdentification([a], found(), AIM, fb(), derived);
+      expect(r.attempts[0]!.outcome).toEqual({ shiny: true, notes: 'my own note' });
+      const half = { ...base('b', AIM), outcome: { shiny: null, notes: 'kept' } };
+      expect(attachIdentification([half], found(), AIM, fb(), derived).attempts[0]!.outcome).toEqual({ shiny: false, notes: 'kept' });
+    });
+    it('a new entry starts with it', () => {
+      const r = attachIdentification([], found(), null, fb(), { shiny: null, notes: 'x' });
+      expect(r.attempts[0]!.outcome).toEqual({ shiny: null, notes: 'x' });
+      expect(attachIdentification([], found(), null, fb()).attempts[0]!.outcome).toEqual({ shiny: null, notes: '' });
+    });
+  });
   it('standalone entries are valid even without a TID', () => {
     const s = standaloneAttempt(initialRun(), CTX);
     expect(validateAttempt(s)).toEqual(s);

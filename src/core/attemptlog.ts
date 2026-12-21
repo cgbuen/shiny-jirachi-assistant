@@ -1,4 +1,5 @@
 import { MAX_FRAMES, MAX_NAME_LENGTH, type Character } from './checksum';
+import type { Berry } from './jirachi';
 import { CHARSET } from './charset';
 import type { PlanConstants } from './flowplan';
 
@@ -13,9 +14,11 @@ export const MAX_NOTES = 2000;
 /** The cue settings in force for the attempt. */
 export interface CueSnapshot { interval: number; beeps: number; flashMs: number; latencyMs: number; noFlash: boolean | null }
 
-/** The candidate the player picked as the one that made their Jirachi. */
+/** A candidate seed kept with the log entry: the one the player picked, or the nearest to the aim. */
 export interface PickedCandidate {
   seed: number;
+  /** The held berry the unverified rule gives this seed. */
+  berry?: Berry;
   /** The play time that gives this seed for the character (fewest option changes, nearest the aim), or null when unknown. */
   frames: number | null;
   /** Frames from the aimed time to `frames` (positive is late), or null when either is unknown. */
@@ -37,7 +40,12 @@ export interface Identification {
   level: number | null;
   /** The candidate picked on the Identify tab, when one was. */
   picked?: PickedCandidate;
+  /** The candidate nearest the aimed seed with its play time, when the play times were known. */
+  nearest?: PickedCandidate;
 }
+
+/** What Add to log works out for the attempt's result and notes. It fills only what is still empty. */
+export interface DerivedOutcome { shiny: boolean | null; notes: string }
 
 export interface Attempt {
   id: string;
@@ -106,14 +114,18 @@ function cues(v: unknown): CueSnapshot | string {
 const MAX_CHANGE_TEXT = 60;
 const MAX_CHANGES = 6;
 
-function picked(v: unknown): PickedCandidate | null | undefined | string {
+function candidate(v: unknown, what: string): PickedCandidate | undefined | string {
   if (v === undefined || v === null) return undefined;
-  const bad = 'picked candidate is not valid';
+  const bad = `${what} candidate is not valid`;
   if (!isRec(v) || !isInt(v.seed, 0, 0xffff)) return bad;
+  if (!(v.berry === undefined || v.berry === 'Salac' || v.berry === 'Ganlon')) return bad;
   if (!(v.frames === null || isInt(v.frames, 0, MAX_FRAMES))) return bad;
   if (!(v.shift === null || (typeof v.shift === 'number' && Number.isInteger(v.shift) && Math.abs(v.shift) <= MAX_FRAMES))) return bad;
   if (!Array.isArray(v.changes) || v.changes.length > MAX_CHANGES || v.changes.some((c) => typeof c !== 'string' || c.length > MAX_CHANGE_TEXT)) return bad;
-  return { seed: v.seed, frames: v.frames as number | null, shift: v.shift as number | null, changes: v.changes as string[] };
+  return {
+    seed: v.seed, ...(v.berry === undefined ? {} : { berry: v.berry as Berry }),
+    frames: v.frames as number | null, shift: v.shift as number | null, changes: v.changes as string[],
+  };
 }
 
 function identification(v: unknown): Identification | null | string {
@@ -123,10 +135,11 @@ function identification(v: unknown): Identification | null | string {
   if (!isInt(v.candidates, 0, 65536) || !isInt(v.window, 0, 65536) || typeof v.supported !== 'boolean') return 'identification is not valid';
   if (!seedOrNull(v.nearestSeed) || !(v.nearestDistance === null || isInt(v.nearestDistance, 0, 32768))) return 'identification is not valid';
   if (!(v.level === null || isInt(v.level, 1, 100))) return 'identification level is not valid';
-  const pk = picked(v.picked); if (typeof pk === 'string') return pk;
+  const pk = candidate(v.picked, 'picked'); if (typeof pk === 'string') return pk;
+  const nr = candidate(v.nearest, 'nearest'); if (typeof nr === 'string') return nr;
   return {
     candidates: v.candidates, window: v.window, supported: v.supported, nearestSeed: v.nearestSeed as number | null,
-    nearestDistance: v.nearestDistance as number | null, level: v.level as number | null, ...(pk ? { picked: pk } : {}),
+    nearestDistance: v.nearestDistance as number | null, level: v.level as number | null, ...(pk ? { picked: pk } : {}), ...(nr ? { nearest: nr } : {}),
   };
 }
 

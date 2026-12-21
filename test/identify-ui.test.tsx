@@ -3,14 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
 import { formatPlayTime, hex4, type Character, type Clock } from '../src/core/checksum';
-import { NO_EVS, playTimesFor, statsAt } from '../src/core/identify';
+import { NO_EVS, findCandidates, loggedResult, playTimesFor, statsAt } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
 import { natureIndex } from '../src/core/natures';
 import { NOTHING_SEEN } from '../src/core/nudge';
 import { OUTCOMES, START_OPTIONS, bestNudgeAt, DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { playTimeFrames } from '../src/core/checksum';
 import { Identify } from '../src/ui/identify';
-import type { Identification } from '../src/core/attemptlog';
+import type { DerivedOutcome, Identification } from '../src/core/attemptlog';
 import type { KeyValueStore } from '../src/state/persist';
 import { fixedPlanRunner } from './support/fixed-plan';
 
@@ -221,7 +221,7 @@ describe('Identify tab', () => {
       const f500Row = () => rows().find((x) => x.children[0]!.textContent === 'F500')!;
       const mountPicking = () => {
         const { runner } = stub();
-        const onAddLog = vi.fn<(found: Identification, aim: unknown) => { attached: boolean }>(() => ({ attached: false }));
+        const onAddLog = vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
         mount({ timesRunner: runner, onAddLog, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
         return onAddLog;
@@ -238,6 +238,35 @@ describe('Identify tab', () => {
         expect(f500Row().getAttribute('aria-selected')).toBe('false');
         fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
         expect(onAddLog.mock.calls[1]![0].picked).toBeUndefined();
+      });
+      it('without a pick, Add to log records the nearest candidate with its play time, and works out the result and notes', async () => {
+        const onAddLog = mountPicking();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        const [found, , derived] = onAddLog.mock.calls[0]!;
+        expect(found.picked).toBeUndefined();
+        expect(found.nearest).toMatchObject({ seed: 0xf500, berry: f500.berry, frames: P + 62, shift: 62, changes: [] });
+        const cands = findCandidates([{ level: 5, stats: statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5) as never, evs: NO_EVS, nature: f500.nature }]);
+        expect(derived.shiny).toBe(loggedResult(cands, null));
+        expect(derived.notes).toMatch(new RegExp(`^Lv5, ${f500.nature}, ${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`));
+      });
+      it('with a pick, the result follows the picked candidate and the notes name its berry', async () => {
+        const onAddLog = mountPicking();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        fireEvent.click(f500Row());
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        const [found, , derived] = onAddLog.mock.calls[0]!;
+        expect(found.picked).toMatchObject({ seed: 0xf500, berry: f500.berry });
+        expect(derived.shiny).toBe(true); // F500 is one of the nine shiny seeds
+        expect(derived.notes.endsWith(`, ${f500.berry}`)).toBe(true);
+      });
+      it('records no nearest play time without the Run ids', () => {
+        const onAddLog = vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
+        mount({ hasIds: false, onAddLog, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        expect(onAddLog.mock.calls[0]![0].nearest).toBeUndefined();
+        expect(onAddLog.mock.calls[0]![0].nearestSeed).not.toBeNull();
       });
       it('Enter picks the focused row too, and the pick is dropped when its candidate leaves the list', async () => {
         const onAddLog = mountPicking();

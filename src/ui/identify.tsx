@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import {
-  findCandidates, nearTarget, validateObservation, type Observation, type PlayTime,
+  findCandidates, loggedResult, nearTarget, observationNote, validateObservation, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
@@ -11,7 +11,7 @@ import {
 import { workerTimesRunner } from '../worker/times-runner';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
-import type { Identification } from '../core/attemptlog';
+import type { DerivedOutcome, Identification, PickedCandidate } from '../core/attemptlog';
 import { copyText } from './clipboard';
 import { Tip } from './tip';
 import { TYPING_PAUSE_MS, useLingering } from './use-lingering';
@@ -74,7 +74,7 @@ export function Identify(props: {
   /** Computes the play times. Tests pass the sliced runner. */
   timesRunner?: TimesRunner;
   /** Adds the result to the attempt log. `aim` is the Run's last aim when that is what was used. */
-  onAddLog?: (found: Identification, aim: LastAim | null) => { attached: boolean };
+  onAddLog?: (found: Identification, aim: LastAim | null, derived: DerivedOutcome) => { attached: boolean };
 }) {
   const store = props.store ?? browserStore();
   const [s, setS] = useState<IdentifyState>(() => parseIdentify(readAll(store).data[SECTION]));
@@ -168,18 +168,27 @@ export function Identify(props: {
   useEffect(() => { if (picked !== null && pickedSeed === null) setPicked(null); }, [picked, pickedSeed]);
   const togglePick = (seed: number) => setPicked(pickedSeed === seed ? null : seed);
 
+  // A candidate as kept in the log: its berry and the best play time found for it (fewest option changes, nearest the aim).
+  const candidateFor = (seed: number): PickedCandidate => {
+    const best = timesBySeed.get(seed)?.[0];
+    const berry = listed.find((c) => c.seed === seed)?.berry;
+    return {
+      seed, ...(berry ? { berry } : {}), frames: best?.frames ?? null,
+      shift: best && aimFrames !== null ? best.frames - aimFrames : null, changes: best?.changes ?? [],
+    };
+  };
+
   const addToLog = () => {
     if (!props.onAddLog) return;
-    const best = pickedSeed === null ? undefined : timesBySeed.get(pickedSeed)?.[0];
+    const nearestSeed = near?.nearest?.spread.seed;
     const found: Identification = {
       candidates: listed.length, window: s.window, supported: near?.supported ?? false,
       nearestSeed: near?.nearest?.spread.seed ?? null, nearestDistance: near?.nearest?.distance ?? null, level: entered[0]?.level ?? null,
-      ...(pickedSeed === null ? {} : { picked: {
-        seed: pickedSeed, frames: best?.frames ?? null,
-        shift: best && aimFrames !== null ? best.frames - aimFrames : null, changes: best?.changes ?? [],
-      } }),
+      ...(pickedSeed === null ? {} : { picked: candidateFor(pickedSeed) }),
+      ...(nearestSeed !== undefined && (timesBySeed.get(nearestSeed)?.length ?? 0) > 0 ? { nearest: candidateFor(nearestSeed) } : {}),
     };
-    const r = props.onAddLog(found, aimFromRun ? props.lastAim : null);
+    const derived: DerivedOutcome = { shiny: loggedResult(listed, pickedSeed), notes: entered[0] ? observationNote(entered[0], listed, pickedSeed, s.berry) : '' };
+    const r = props.onAddLog(found, aimFromRun ? props.lastAim : null, derived);
     setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
   };
 

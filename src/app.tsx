@@ -68,8 +68,8 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
     identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={aimedCharacter}
-      onAddLog={(found, aim) => {
-        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim));
+      onAddLog={(found, aim, derived) => {
+        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim), derived);
         log.replaceAll(r.attempts);
         return { attached: r.attached };
       }} />,

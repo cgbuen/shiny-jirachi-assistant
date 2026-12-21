@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app';
 import { LOG_FORMAT, serializeLog, type Attempt } from '../src/core/attemptlog';
-import { playTimeFrames, type Character } from '../src/core/checksum';
+import { formatPlayTime, playTimeFrames, type Character } from '../src/core/checksum';
 import { DEFAULT_PLAN, frameFor, offsetMs } from '../src/core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
 import { STORAGE_KEY, type KeyValueStore } from '../src/state/persist';
@@ -62,7 +62,7 @@ describe('Log tab', () => {
     mount(withLog([entry({ identification: { candidates: 34, window: 1000, supported: false, nearestSeed: 0x73b6, nearestDistance: 384, level: 5, picked } })]));
     goto('Log');
     const text = rows()[0]!.textContent!;
-    expect(text).toContain('picked 7338, +62 frames');
+    expect(text).toContain(`picked 7338 · ${formatPlayTime(P + 62)} (+62 frames)`);
     expect(text).toContain('Sound → Stereo');
     expect(text).toContain('34 candidates');
     expect(text).not.toContain('384 away');
@@ -73,9 +73,27 @@ describe('Log tab', () => {
       entry({ id: 'p2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: P - 5, shift: -5, changes: [] } } }),
     ]));
     goto('Log');
-    expect(rows()[0]!.textContent).toContain('picked 2354, -5 frames');
+    expect(rows()[0]!.textContent).toContain(`picked 2354 · ${formatPlayTime(P - 5)} (-5 frames)`);
     expect(rows()[1]!.textContent).toContain('picked 2354');
     expect(rows()[1]!.textContent).not.toContain('frames');
+  });
+  it('with no pick it shows the nearest candidate, its berry and how far it is, and says when it is the aimed seed', () => {
+    const nearest = { seed: 0xf500, berry: 'Ganlon' as const, frames: P + 4, shift: 4, changes: [] };
+    mount(withLog([
+      entry({ id: 'n1', identification: { candidates: 32, window: 1000, supported: false, nearestSeed: 0xf500, nearestDistance: 0, level: 5, nearest } }),
+      entry({ id: 'n2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 32, window: 1000, supported: false, nearestSeed: 0x7338, nearestDistance: 9, level: 5, nearest: { ...nearest, seed: 0x7338, changes: ['Frame type → 5'] } } }),
+    ]));
+    goto('Log');
+    const hit = rows()[1]!.textContent!; // newest first
+    expect(hit).toContain(`nearest F500 · ${formatPlayTime(P + 4)} (+4 frames)`);
+    expect(hit).toContain('Ganlon');
+    expect(hit).toContain('0 away');
+    expect(hit).toContain('32 candidates');
+    expect(hit).toContain('hit');
+    const miss = rows()[0]!.textContent!;
+    expect(miss).toContain('nearest 7338');
+    expect(miss).toContain('Frame type → 5');
+    expect(miss).not.toMatch(/\bhit\b/);
   });
 
   it('shows no Frame / Offset when the idFrame was not known', () => {
@@ -353,6 +371,10 @@ describe('hooks from Run and Identify', () => {
     expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, level: 50 });
     goto('Log');
     expect(rows()[0]!.textContent).toContain('near the aim');
+    // The identified Jirachi is the aimed shiny seed, so the result is filled in and the notes say what was entered.
+    expect(log[0]!.outcome.shiny).toBe(true);
+    expect(log[0]!.outcome.notes).toMatch(/^Lv50, /);
+    expect(rows()[0]!.textContent).toContain('Shiny');
   });
 
   it('an identification with no matching attempt becomes a new entry', () => {
@@ -368,6 +390,8 @@ describe('hooks from Run and Identify', () => {
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });
+    // None of the 54 candidates is shiny, so the result is known without being typed in.
+    expect(log[0]!.outcome).toEqual({ shiny: false, notes: 'Lv5, Mild, 26/15/13/17/15/15' });
     goto('Log');
   });
 });

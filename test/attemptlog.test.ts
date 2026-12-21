@@ -104,6 +104,18 @@ describe('validation', () => {
     expect((validateAttempt({ ...attempt(), identification: { ...ident(true), picked: unknown } }) as Attempt).identification!.picked).toEqual(unknown);
     expect((validateAttempt({ ...attempt(), identification: { ...ident(true), picked: null } }) as Attempt).identification!.picked).toBeUndefined();
   });
+  it('keeps the nearest candidate with its play time and berry, and rejects a bad one', () => {
+    const nearest = { seed: 0xece1, frames: 8 * 3600 + 2 * 60 + 7, shift: 4, changes: [], berry: 'Ganlon' };
+    const a = validateAttempt({ ...attempt(), identification: { ...ident(true), nearest } }) as Attempt;
+    expect(a.identification!.nearest).toEqual(nearest);
+    expect(a.identification!.picked).toBeUndefined();
+    const bad = (n: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), nearest: n } });
+    expect(bad({ ...nearest, berry: 'Oran' })).toBe('nearest candidate is not valid');
+    expect(bad({ ...nearest, seed: -1 })).toBe('nearest candidate is not valid');
+    const picked = (berry: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), picked: { ...nearest, berry } } });
+    expect((picked('Salac') as Attempt).identification!.picked!.berry).toBe('Salac');
+    expect(picked(7)).toBe('picked candidate is not valid');
+  });
   it('rejects a picked candidate that is not valid', () => {
     const p = { seed: 0x7338, frames: 100, shift: 5, changes: [] };
     const withPicked = (picked: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), picked } });

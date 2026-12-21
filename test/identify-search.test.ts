@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_FRAMES, type Character } from '../src/core/checksum';
 import {
   DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, matches, nearTarget, playTimesFor, seedDistance, statsAt,
-  validateObservation, type Observation, type Six,
+  loggedResult, observationNote, validateObservation, type Observation, type Six,
 } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
 import { NATURES, natureIndex } from '../src/core/natures';
@@ -202,5 +202,31 @@ describe('play times per candidate', () => {
   it('with the options as set, every play time has no option changes and a time inside the hour', () => {
     const t = playTimesFor(R, [0x2354], false);
     expect(t.every((p) => p.changes.length === 0 && p.frames >= 0 && p.frames <= MAX_FRAMES)).toBe(true);
+  });
+});
+
+describe('what Add to log records', () => {
+  const mild = findCandidates([LV5]);
+  it('the result is Not shiny when no candidate is shiny, and Shiny when every candidate or the picked one is', () => {
+    expect(mild.some((c) => c.shiny)).toBe(false);
+    expect(loggedResult(mild, null)).toBe(false);
+    const shiny = spreadOf(0xf500), plain = spreadOf(0x2354);
+    expect([shiny.shiny, plain.shiny]).toEqual([true, false]);
+    expect(loggedResult([shiny], null)).toBe(true);
+    expect(loggedResult([shiny, plain], null)).toBeNull(); // the stats fit both, so it is not certain
+    expect(loggedResult([shiny, plain], 0xf500)).toBe(true);
+    expect(loggedResult([shiny, plain], 0x2354)).toBe(false);
+    expect(loggedResult([], null)).toBeNull();
+  });
+  it('the note gives the level, nature, stats and, when it is known, the berry', () => {
+    expect(observationNote(LV5, mild, null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15'); // the candidates hold both berries
+    expect(observationNote(LV5, mild, null, 'Salac')).toBe('Lv5, Mild, 26/15/13/17/15/15, Salac');
+    const one = mild.find((c) => c.berry === 'Ganlon')!;
+    expect(observationNote(LV5, mild, one.seed, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon');
+    expect(observationNote(LV5, [one], null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15, Ganlon'); // one berry left
+  });
+  it('without a nature typed in, the note takes the one every candidate shares', () => {
+    expect(observationNote({ ...LV5, nature: '' }, mild, null, 'any')).toBe('Lv5, Mild, 26/15/13/17/15/15');
+    expect(observationNote({ ...LV5, nature: undefined }, [spreadOf(0x2354), spreadOf(0xf500)], null, 'any')).toBe('Lv5, 26/15/13/17/15/15'); // they differ
   });
 });
