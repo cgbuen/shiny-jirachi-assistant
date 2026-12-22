@@ -1,16 +1,20 @@
 # Shiny Jirachi RNG Manipulation Assistant
 
-A single-file, offline web page for getting a shiny WISHMKR Jirachi from the Pokemon Colosseum Bonus Disc into Ruby or Sapphire with a dead battery, without extracting the save. It plans the run, times the final save to the frame, and identifies the Jirachi afterwards.
+A web app for getting a shiny WISHMKR Jirachi from the Pokemon Colosseum Bonus Disc into Ruby or Sapphire with a dead battery, without extracting the save. It plans the run, times the final save to the frame, and identifies the Jirachi afterwards.
 
-## Open it
+## Offline copy
+
+To run it with no network (for example from a cloned repo), build the single-file version:
 
 ```
 npm install
-npm run build
-open dist/index.html
+npm run build:offline
+open dist-offline/index.html
 ```
 
-`dist/` is not committed, so build first. The page works from `file://` with no network. If a browser blocks something there, run `npm run preview` and open the address it prints.
+`dist-offline/` is not committed, so build first. The page works from `file://`. If a browser blocks something there, run `npm run preview` after a normal build and open the address it prints.
+
+`npm run build` makes the normal multi-file site in `dist/`, which is what gets deployed.
 
 ## Known limits
 

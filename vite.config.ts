@@ -2,16 +2,41 @@ import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// The build output is one self-contained dist/index.html (no external files),
-// so it opens from file:// with no network access.
-export default defineConfig({
-  plugins: [preact(), viteSingleFile()],
-  build: {
-    target: 'es2022',
-    assetsInlineLimit: Number.MAX_SAFE_INTEGER,
-    cssCodeSplit: false,
-  },
-  test: {
-    include: ['test/**/*.test.{ts,tsx}'],
-  },
+// Default build (`npm run build`, what gets deployed): a normal multi-file site in
+// dist/, with the icons in public/ copied alongside.
+//
+// Offline build (`npm run build:offline`, for people who clone the repo): one
+// self-contained dist-offline/index.html with no external files, so it opens from
+// file:// with no network access. Public icons are skipped to keep it one file.
+export default defineConfig(({ mode }) => {
+  const offline = mode === 'offline';
+  return {
+    base: offline ? './' : '/',
+    publicDir: offline ? false : 'public',
+    plugins: [
+      preact(),
+      ...(offline
+        ? [
+            viteSingleFile(),
+            {
+              // No public/ in this build, so drop the icon links instead of leaving dead ones.
+              name: 'strip-icon-links',
+              transformIndexHtml: (html: string) =>
+                html.replace(/^\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>\n/gm, ''),
+            },
+          ]
+        : []),
+    ],
+    build: {
+      target: 'es2022',
+      ...(offline && {
+        outDir: 'dist-offline',
+        assetsInlineLimit: Number.MAX_SAFE_INTEGER,
+        cssCodeSplit: false,
+      }),
+    },
+    test: {
+      include: ['test/**/*.test.{ts,tsx}'],
+    },
+  };
 });
