@@ -47,7 +47,7 @@ describe('About tab', () => {
     expect(table.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('states the licence, links the source repository, and says it is unofficial, after the sources', () => {
+  it('states the license, links the source repository, and says it is unofficial, after the sources', () => {
     const about = open();
     const card = about.getByText('License').closest('section')!;
     expect(card.textContent).toContain('GPL-2.0-or-later');

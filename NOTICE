@@ -27,7 +27,7 @@ RNG Reporter (GPL-2.0-or-later), https://github.com/Admiral-Fish/RNGReporter
 rschecksum v1.0.0, Copyright (C) ginzaru 2014
   The checksum model and the shiny target search are a new implementation of the
   method this tool describes. No file or code of rschecksum is included. It has
-  no licence grant.
+  no license grant.
 
 FlowTimer
   The Frame and Offset numbers and the timer rules follow FlowTimer. Nothing of
@@ -36,7 +36,7 @@ FlowTimer
 Sound files (src/cues/beeps.ts): ping1, ping2, click1 and clack
   These four sounds come from FlowTimer's files and are embedded unchanged.
   They are NOT covered by the GPL grant above. Their copyright belongs to their
-  author. No licence was found for them (the FlowTimer-Java repository declares
+  author. No license was found for them (the FlowTimer-Java repository declares
   none), and they are included without explicit permission. They will be removed
   or replaced on request.
 
