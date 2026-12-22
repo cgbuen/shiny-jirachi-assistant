@@ -128,9 +128,9 @@ export interface SearchProgress { done: number; total: number }
 
 /**
  * Every play time in `[minFrames, maxFrames]` (inclusive, clamped to 0..MAX_FRAMES) whose checksum is a
- * shiny seed for this character. With `tune`, all 1440 option combinations are tried; otherwise the
+ * shiny seed for this character. With `tune`, all 1440 option combinations are tried. Otherwise the
  * options stay as set. Sorted by number of option changes, then time, then a stable key.
- * A generator so a worker can report progress: it yields after each option variant and returns all matches.
+ * This is a generator so a worker can report progress. It yields after each option variant and returns all matches.
  */
 export function* searchShiny(c: Character, minFrames: number, maxFrames: number, tune: boolean): Generator<SearchProgress, ShinyTarget[]> {
   const lo = Math.max(0, clampInt(minFrames, -1e9, 1e9));

@@ -1,7 +1,7 @@
 // Frame and Offset for the timer (SPEC 5.9). The Frame is the dead-battery frame that produced the TID/SID,
 // moved by a fixed adjustment. The Offset is the time from that moment to the final save, in ms.
 // Only `fps` is a fact about the console. The rest describe the owner's routine (same encounters, same
-// start sync) and are editable; the UI says so.
+// start sync) and are editable. The UI says so.
 
 export interface PlanConstants {
   fps: number;

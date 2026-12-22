@@ -27,7 +27,7 @@ h3 { font-size: 15px; }
 .small { font-size: 12px; line-height: 1.6; }
 .mono, .m, .checksum output, .input, .namebox { font-family: var(--mono); }
 
-/* Flow: blocks inside a container are --flow apart. Page level and card level differ; headings, notes and
+/* Flow: blocks inside a container are --flow apart. Page level and card level differ. Headings, notes and
    checkboxes are the only tight pairs. Components set no vertical margins of their own. */
 .body, .two > div { --flow: var(--s4); }
 .card, .step-body, .cue-panel, .stack, .armed-view, .results { --flow: var(--s3); }

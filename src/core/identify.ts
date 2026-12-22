@@ -109,7 +109,7 @@ export function nearTarget(candidates: readonly Spread[], aimSeed: number, windo
 
 /**
  * Near the aimed time, by frames of play time. `shifts` holds each candidate's play time minus the aimed time
- * (its best play time: fewest option changes, then nearest); a candidate with no play time cannot be near. The luck
+ * (its best play time: fewest option changes, then nearest). A candidate with no play time cannot be near. The luck
  * chance is the same formula: a window of 2w+1 frames holds 2w+1 seeds.
  */
 export function nearTargetByTime(candidates: readonly Spread[], shifts: ReadonlyMap<number, number>, window: number = DEFAULT_WINDOW): NearTarget {

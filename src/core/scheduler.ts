@@ -85,7 +85,7 @@ export function targetMs(s: VariableState, cfg: VariableConfig): number | null {
   return (s.frame / cfg.fps) * 1000 + cfg.offsetMs;
 }
 
-/** Time until the target; negative once it has passed. Null before Submit. */
+/** Time until the target. It is negative once it has passed, and null before Submit. */
 export function remaining(s: VariableState, cfg: VariableConfig, now: number): number | null {
   const t = targetMs(s, cfg);
   return t === null ? null : t - elapsed(s, now);

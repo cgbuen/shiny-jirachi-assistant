@@ -115,7 +115,7 @@ export function TextField(props: {
 
 /**
  * A whole-number field. While typing, the text stays as typed (so a field can be emptied and retyped).
- * Text that is not a whole number in [min, max] shows an error and changes nothing; a valid number is reported
+ * Text that is not a whole number in [min, max] shows an error and changes nothing. A valid number is reported
  * on every keystroke. On blur the field shows the stored value again.
  */
 export function NumberField(props: {

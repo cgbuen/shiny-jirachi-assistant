@@ -161,7 +161,7 @@ export function runCharacter(s: RunState): Character {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Read a saved plan; anything missing or unusable falls back to the default for that field. */
+/** Read a saved plan. Anything missing or unusable falls back to the default for that field. */
 export function parsePlan(raw: unknown): RunPlan {
   const d = DEFAULT_RUN_PLAN;
   if (!isRecord(raw)) return d;

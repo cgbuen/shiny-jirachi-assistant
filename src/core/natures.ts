@@ -1,5 +1,5 @@
 // The standard Gen III nature table. Index = PID mod 25. Oracle: the game's table, not the printed list in
-// `Jirachi Search.py` (that list shows Adamant and Naughty as +Def, which is wrong; its seed search does
+// `Jirachi Search.py` (that list shows Adamant and Naughty as +Def, which is wrong. Its seed search does
 // not use it). Rule: the raised stat is index div 5 and the lowered stat is index mod 5, over
 // Atk, Def, Spe, SpA, SpD. When they are equal the nature is neutral.
 

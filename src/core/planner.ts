@@ -3,9 +3,9 @@ import { SHINY_SEEDS, allVariants, isShinySeed, scanVariant, variantBase, varian
 import { clampInt } from './u32';
 
 // The planner core (SPEC 5.4a). Everything aims at the nine shiny seeds. The three optional species give
-// eight encounter outcomes; for each play time and outcome the *nudge* is a set of the six game options that
-// lands the checksum on a shiny seed. Every option may be set to any value, so any combination can be a nudge;
-// when several work, the one with the lowest stable key is shown.
+// eight encounter outcomes. For each play time and outcome the nudge is a set of the six game options that
+// lands the checksum on a shiny seed. Every option may be set to any value, so any combination can be a nudge.
+// When several work, the one with the lowest stable key is shown.
 
 export interface Outcome { zigzagoon: boolean; wurmple: boolean; wingull: boolean; label: string }
 

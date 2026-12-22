@@ -71,7 +71,7 @@ export function useAttemptLog(store: KeyValueStore | undefined): AttemptLog {
     const ok = writeSection(store, SECTION, list);
     if (ok) seenRaw.current = JSON.stringify(list);
     setSaveProblem(ok ? null : 'The log could not be saved in this browser. Export it now so nothing is lost.');
-    // Show what was kept; the write that follows finds nothing new and stores the same list.
+    // Show what was kept. The write that follows finds nothing new and stores the same list.
     if (ok && added.length > 0) setAttempts((x) => [...x, ...added]);
     if (ok && strangers.length > 0) setUnusable((x) => [...x, ...strangers]);
   }, [attempts, unusable, store]);

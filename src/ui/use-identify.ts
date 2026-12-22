@@ -57,7 +57,7 @@ export function usePlayTimes(p: {
   const scanSetup = `${charKey}|${p.hasIds}|${p.tune}|${aimFrames}`;
   const lastSetup = useRef(scanSetup);
   useEffect(() => {
-    // A new list of candidates keeps the old play times on screen until the scan finishes; a new character or
+    // A new list of candidates keeps the old play times on screen until the scan finishes. A new character or
     // option setting makes them wrong, so those clear.
     if (lastSetup.current !== scanSetup) { lastSetup.current = scanSetup; setTimes(null); }
     setTimesError(null);

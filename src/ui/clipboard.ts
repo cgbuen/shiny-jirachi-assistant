@@ -1,4 +1,4 @@
-/** Copy text to the clipboard. Uses the async API, with a hidden-textarea fallback; returns whether it worked. */
+/** Copy text to the clipboard. Uses the async API, with a hidden-textarea fallback. It returns whether it worked. */
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard) {

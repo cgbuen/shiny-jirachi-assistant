@@ -29,7 +29,7 @@ export function runChunked<J, R>(job: J, make: (job: J) => Generator<Progress, R
   return { done, cancel: () => { cancelled = true; } };
 }
 
-/** The job in a worker (an inline one works from file://); the slices above when no worker can be made. */
+/** The job in a worker (an inline one works from file://), or the slices above when no worker can be made. */
 export function runInWorker<J, R>(job: J, makeWorker: () => Worker, fallback: () => Running<R>, onProgress: (p: Progress) => void): Running<R> {
   let worker: Worker;
   try {

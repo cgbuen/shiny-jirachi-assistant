@@ -57,7 +57,7 @@ export interface PathWindow {
   /** Inclusive play-time range to search, in frames. */
   lo: number;
   hi: number;
-  /** A target is reachable only at or after this play time (cue span plus 3s ahead of now; the caller works it out). */
+  /** A target is reachable only at or after this play time (cue span plus 3s ahead of now, which the caller works out). */
   notBefore: number;
 }
 
@@ -78,7 +78,7 @@ export function rankOptions<T extends TargetRow>(options: readonly Summary<T>[])
 
 /**
  * Score the preferred combination (the character's starter and clock). If it meets the minimum coverage the
- * result has no alternatives; otherwise all eight other combinations are scored and ranked. Yields progress.
+ * result has no alternatives. Otherwise all eight other combinations are scored and ranked. It yields progress.
  * The app scores one combination at a time through `scoreCombo` in the plan worker, so this whole-run form is what the tests use.
  */
 export function* findPath(c: Character, t: Technique, w: PathWindow): Generator<Progress, PathResult> {

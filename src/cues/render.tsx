@@ -22,7 +22,7 @@ export interface CueRun {
  * Draws the cues for a run inside one panel: the sweep bar (always shown while running), the cue sound when the
  * mode has one, and, if flashing is on, the panel's own background flash (mid-tone colors, a different one for the final cue).
  * `children` (the countdown, for example) sit in the panel and flash with it. Nothing outside the panel
- * flashes; there is no full-page mode.
+ * flashes, and there is no full-page mode.
  */
 export function CueRunner(props: {
   run: CueRun | null; settings: CueSettings; reducedMotion?: boolean; onFire?: (f: Fired) => void;

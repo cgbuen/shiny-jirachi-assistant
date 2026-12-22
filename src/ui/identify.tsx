@@ -109,7 +109,7 @@ export function Identify(props: {
   const aim = typedAim(s.aim) ?? props.lastAim?.seed ?? null;
   const aimBad = /[^0-9A-F]/i.test(s.aim.trim());
   const aimFromRun = typedAim(s.aim) === null && props.lastAim !== null;
-  // The aimed time is only known for the seed that was armed; a typed seed has none.
+  // The aimed time is only known for the seed that was armed. A typed seed has none.
   const aimFrames = props.lastAim !== null && aim === props.lastAim.seed ? props.lastAim.frames : null;
 
   // Play times need the Run's TID and SID. The options stay as set; "every option" can take a few seconds.

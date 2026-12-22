@@ -52,7 +52,7 @@ export const soundEnabled = (s: CueSettings): boolean => s.mode !== 'visual';
 export const needsConfirmation = (interval: number, beeps: number, s: CueSettings, reducedMotion: boolean): boolean =>
   flashEnabled(s, reducedMotion) && beeps > 1 && interval < FAST_INTERVAL_MS;
 
-/** Read saved settings; anything missing or out of range falls back field by field. */
+/** Read saved settings. Anything missing or out of range falls back field by field. */
 export function parseCueSettings(raw: unknown): CueSettings {
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const num = (v: unknown, d: number, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);

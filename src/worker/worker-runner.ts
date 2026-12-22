@@ -2,7 +2,7 @@ import TargetsWorker from './targets.worker?worker&inline';
 import { chunkedRunner } from './chunked-runner';
 import type { FromWorker, Runner, SearchResult } from './protocol';
 
-/** Runs the search in an inline worker (works from file://, see tasks/spike.md); falls back to slices on the main thread. */
+/** Runs the search in an inline worker (works from file://, see tasks/spike.md), or in slices on the main thread when no worker can be made. */
 export const workerRunner: Runner = (job, onProgress) => {
   let worker: Worker;
   try {
