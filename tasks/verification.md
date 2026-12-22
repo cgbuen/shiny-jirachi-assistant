@@ -17,7 +17,7 @@ Status of each SPEC section 9 criterion. **Met** has evidence named. **Unmet** i
 | 11 | Ranking coverage, time, stable key, deterministic | Met | `planner.test.ts` "orders coverage high, then earlier time...", "is deterministic whatever the input order" |
 | 12 | Path finder rules (alternatives only when needed, rival, three clocks, 00:00 flagged, no name or gender) | Met | `pathfinder.test.ts` (rival, "never including the preferred one or varying name and gender"), `run-target.test.tsx` for the 00:00 flag |
 | 13 | P' search nearest with cue span + 3s | Met | `planner.test.ts` "returns the nearest hit at or after notBefore...", `scheduler.test.ts` margin tests |
-| 14 | 8 to 15 min planning search under 3s, UI responsive | Partly | `planner.test.ts` asserts under 3s for 5 to 15 min (wider). The worker keeps the UI responsive but that is not measured here. **Unverified** for responsiveness |
+| 14 | 7 to 15 min planning search under 3s, UI responsive | Partly | `planner.test.ts` asserts under 3s for 5 to 15 min (wider). The worker keeps the UI responsive but that is not measured here. **Unverified** for responsiveness |
 | 15 | TID 17070 is frame 4500 SID 2128, frame 4413 is 15456 and 42066 | Met | `gen3.test.ts` |
 | 16 | Fixed 567928/73886/249918 accepted, last cue on the offset | Met | `scheduler.test.ts`, `timers-fixed.test.tsx` |
 | 17 | Frame 4413 and Offset 494042, 9m02s26f differs by 60,256 or 60,257 | Met | `flowplan.test.ts` |

@@ -106,7 +106,7 @@ describe('Settings tab', () => {
     goto('Settings');
     const s = panel('settings');
     // Minimum coverage 1 and the window 8 to 8: the planner is given exactly these.
-    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
+    for (let i = 1; i < DEFAULT_TECHNIQUE.minCoverage; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
     expect(store.dump().technique).toMatchObject({ minCoverage: 1, windowMinutes: [8, 8] });
@@ -214,7 +214,7 @@ describe('Settings reach the Run', () => {
     goto('Settings');
     const s = panel('settings');
     // 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2s apart (a 10s span).
-    for (let i = 0; i < 3; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
+    for (let i = 1; i < DEFAULT_TECHNIQUE.minCoverage; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
     type(s, 'ID frame adjustment', '-86');

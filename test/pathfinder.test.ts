@@ -110,7 +110,8 @@ describe('findPath', () => {
     for (const o of [r.preferred, ...r.alternatives]) if (o.best) expect(o.best.frames).toBeGreaterThanOrEqual(late.notBefore);
   });
   it('windowFor turns the planning minutes into frames', () => {
-    expect(windowFor(DEFAULT_TECHNIQUE)).toEqual({ lo: 8 * 3600, hi: 15 * 3600 + 3599, notBefore: 0 });
+    expect(DEFAULT_TECHNIQUE).toEqual({ minCoverage: 8, windowMinutes: [7, 15] }); // the defaults the owner chose
+    expect(windowFor(DEFAULT_TECHNIQUE)).toEqual({ lo: 7 * 3600, hi: 15 * 3600 + 3599, notBefore: 0 });
     expect(windowFor(DEFAULT_TECHNIQUE, 99).notBefore).toBe(99);
   });
 });
@@ -185,7 +186,7 @@ describe('summarize', () => {
   });
 
   it('a play time exactly at notBefore is reachable', () => {
-    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 6 }], DEFAULT_TECHNIQUE, 10);
+    const s = summarize('Mudkip', 'XX:00', [{ frames: 10, coverage: 8 }], DEFAULT_TECHNIQUE, 10);
     expect(s.best?.frames).toBe(10);
     expect(s.meetsMinimum).toBe(true);
   });
