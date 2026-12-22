@@ -62,7 +62,7 @@ Every number the web app produces for the reference scenarios in section 9 equal
 | Concern | Choice |
 |---|---|
 | Language | TypeScript (strict) |
-| Build | Vite, output a single self-contained `dist/index.html` (inline script, no external files) |
+| Build | Vite. `npm run build` makes the normal multi-file site in `dist/` (the deployed app). `npm run build:offline` makes one self-contained `dist-offline/index.html` (inline script, no external files) for cloners who want a `file://` copy |
 | UI | Preact (confirmed by the owner). |
 | Tests | Vitest (unit, golden, property); Playwright only if approved |
 | Heavy work | Shiny target search in a Web Worker if a spike shows it works from `file://`; otherwise chunked on the main thread (section 5.3) |
@@ -85,8 +85,9 @@ Typecheck:      npm run typecheck          # tsc --noEmit
 Lint:           npm run lint
 Unit + golden:  npm test                   # vitest run
 Watch tests:    npm run test:watch
-Build:          npm run build              # dist/index.html, single file
-Open build:     npm run preview            # or open dist/index.html directly
+Build:          npm run build              # dist/, the deployed multi-file site
+Offline build:  npm run build:offline      # dist-offline/index.html, single file for file://
+Open build:     npm run preview            # serves dist/; or open dist-offline/index.html directly
 Regenerate golden data from the Swift apps and the original data files (macOS only, author only: the Swift ports are not published and must sit next to this folder):
                 npm run gen-golden         # tools/golden/gen.sh, see section 7
 ```
@@ -280,8 +281,13 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 ### 5.12 Persistence and offline
 - Settings and log: `localStorage` under one versioned key; unreadable data resets to defaults with a visible notice, and the log is never silently discarded (offer export first).
 - **Several tabs.** Every tab holds its own copy of the log, so a tab never erases what another added. Before each write it re-reads storage and keeps any entry it never saw (its own deletes stay deleted, and an unreadable entry it discarded stays discarded), and a change to the log made in another tab (the `storage` event, ignored when the stored log is the same as this tab last saw, since the one stored blob also holds Identify and the settings) replaces this tab's copy without a write. If this tab has entries it could not save (a full store), it adds the other tab's entries to its list instead of replacing it, so nothing unsaved is lost. An edit made in the same moment as such an event is still written. Other settings are small single values saved as they change: the tab that saved last wins, which is fine for settings but is why the log needed the merge.
-- **Delivery:** a single `dist/index.html` that opens from `file://` and makes no network requests. **File-origin risk:** whether `localStorage` persists across file locations and whether an inline worker runs from `file://` differ by browser; the first task is a spike in the user's browser. A local static server (for example `python3 -m http.server`) is the fallback.
-- **PWA / installable mode is not in version 1.** A service worker does not affect cue timing (it only affects how files are loaded), but it requires https or localhost (not `file://`), and can serve a stale version after an update. Add it only when deploying (decided: not in version 1).
+- **Delivery:** the deployed site is the normal build (`dist/`, section 5.13). The offline copy is a single `dist-offline/index.html` (`npm run build:offline`) that opens from `file://` and makes no network requests; it is the secondary target, kept for people who clone the repo. **File-origin risk:** whether `localStorage` persists across file locations and whether an inline worker runs from `file://` differ by browser; the first task is a spike in the user's browser. A local static server (for example `python3 -m http.server`) is the fallback.
+- **PWA / installable mode is not in version 1.** A service worker does not affect cue timing (it only affects how files are loaded), but it requires https or localhost (not `file://`), and can serve a stale version after an update. The app is now deployed, so it is a candidate for later (tasks/todo.md D2); until then the offline build covers offline use.
+
+### 5.13 Deployment (added 21 Dec 2026)
+- **Hosting:** Cloudflare (Workers static assets), connected to the GitHub repo. A push to `main` runs `npm run build` and deploys `dist/`; other branches and PRs get preview URLs. The custom domain on a subdomain is handled by the owner outside the code.
+- **Two builds, one source.** The default build is a normal site: hashed files in `dist/assets/` and the icons from `public/icons/` (favicon, 300 px icon, apple-touch-icon). The offline build (`--mode offline`) inlines everything, skips `public/` and strips the icon links, so it stays one file with no dead requests.
+- **Not started, tracked in tasks/todo.md:** cache headers (D1), a service worker (D2), a social share preview (D3).
 
 ## 6. Code style
 
@@ -386,7 +392,7 @@ Identifier and log
 - [ ] An attempt round-trips through the log (save, reload, export, import).
 
 Non-functional
-- [ ] `dist/index.html` is a single file, under 500 KB, opens from `file://`, makes **zero** network requests (checked in browser dev tools).
+- [ ] The offline build (`dist-offline/index.html`, until 21 Dec 2026 `dist/index.html`) is a single file, under 500 KB, opens from `file://`, makes **zero** network requests (checked in browser dev tools).
 - [ ] Settings and log persist across reloads in the user's browser from the chosen file location (the spike in section 5.12 result is recorded).
 - [ ] Every control reachable by keyboard; readable in light and dark themes.
 - [ ] `npm test`, `typecheck` and `lint` pass; the mutation list from section 7 was run and recorded.
@@ -400,7 +406,7 @@ Non-functional
 |---|---|
 | Hardware | Console plus capture card into the app's computer; delays handled by adjustment fields |
 | Cues | Visual first, then audio (built, with a per-cue-type bias) |
-| Hosting | Local first, possible deploy later |
+| Hosting | Local first; deployed on Cloudflare since 21 Dec 2026, with the single-file build kept as `build:offline` |
 | Timer rows | Single row |
 | Identifier | In version 1 |
 | Attempt log | In version 1 |
@@ -418,7 +424,7 @@ Non-functional
 | Clock choices | Plan lists XX:00 (no change) / XX:01-59 (nudge) / 00:00, in that order; the path finder considers all three |
 
 ### Confirmed by the owner (second round)
-- **Hosting and PWA:** single local file for version 1; no service worker. A PWA would not add delay or variance to the cues (it only changes how files are loaded) but needs https or localhost, risks stale versions, and is unnecessary offline because the single file already works offline. Revisit when deploying; keep the code free of `file://`-only assumptions.
+- **Hosting and PWA:** single local file for version 1; no service worker. A PWA would not add delay or variance to the cues (it only changes how files are loaded) but needs https or localhost, risks stale versions, and is unnecessary offline because the single file already works offline. Revisit when deploying; keep the code free of `file://`-only assumptions. **Update (21 Dec 2026):** deployed. The deployed app is now the main target and the single file is the optional offline copy; a service worker is still not built (tasks/todo.md D2).
 - **Variable Offset behavior:** guided **Run** screen as the only use (plan, start, TID lookup, target, arm), countdown shown as time remaining. The native count-up advanced view is dropped.
 - **Framework:** Preact. SvelteKit is not suited to a `file://` single file; plain Svelte is equally capable, so Preact was chosen for familiarity and size. A local single file is the delivery target, and any framework can build to one.
 

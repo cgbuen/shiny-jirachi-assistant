@@ -39,6 +39,8 @@ Status of each SPEC section 9 criterion. **Met** has evidence named. **Unmet** i
 | 33 | Every control reachable by keyboard, light and dark themes | Met (automated) | Browser pass, 21 Dec 2026, all seven tabs on `file://`: every visible interactive element has an accessible name and is reachable (tabindex 0 or higher), and every scrolling table is focusable. Contrast: 0 failures in light and in dark (672 text elements in dark, WCAG AA 4.5:1, or 3:1 for large text), measured on the states shown, not on disabled controls, placeholders or the flash colours. Arrow-key movement inside the tab bar is not built (Tab reaches every tab). A person tabbing through by hand has not been done |
 | 34 | test, typecheck, lint pass, mutation list run and recorded | Met | 629 tests, typecheck and lint clean, `tasks/mutation.md` (re-run on the current code, 21 Dec 2026: 36 caught, 2 equivalent, 0 survived) |
 
+Note (21 Dec 2026): the single file is now built by `npm run build:offline` into `dist-offline/index.html`; the default `npm run build` makes the multi-file site. Row 31's measurements were taken on the earlier `dist/index.html`. The offline build is the same code and was rebuilt (241.7 kB by Vite's report) but not re-checked in a browser from `file://`.
+
 Counts: 31 Met, 3 Partly (#8, #14, #22), 0 Unmet. What is left: your measurements (cue timing on the capture setup, shiny confirmation), the timing and responsiveness of #8 and #14 in a browser, and the README.
 
 ## Browser pass (21 Dec 2026, Chrome via DevTools, `dist/index.html` from `file://`)
