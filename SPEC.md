@@ -355,7 +355,7 @@ Calculator
 - [ ] Seen-species identities (exact, from the model): for any character, adding Zigzagoon to the seen set gives the same checksum as raising the frame type by 8 steps (for frame types up to 12), and adding Wurmple gives the same as switching Sound from Mono to Stereo. Wingull is checked only through the brute-force tests below (it equals 4 frame-type steps except at a fold carry).
 
 Shiny targets
-- [ ] The nine shiny seeds equal the list in section 5.4.
+- [ ] The nine shiny seeds equal the list in section 5.4 (the About card is titled "Shiny seeds" and says exactly 9 of the 65,536 possible Jirachi are shiny).
 - [ ] R, current options, range 0 to 15 minutes (minute 15 included, so up to 15m59s59f): **16** matches, all F500, spaced **3599** frames, first at 0m02s35f, last at 15m02s20f, including 8m02s27f, 9m02s26f, 10m02s25f. (0 to 12 minutes gives 13.)
 - [ ] R, tuned, range 5 to 8 minutes: **1,572** matches; the first four are `05m02s30f`, `06m02s29f`, `07m02s28f`, `08m02s27f` (no changes); the next is `05m02s06f` with `Frame type → 5`.
 - [ ] R, tuned, range 0 to 59 minutes: **11,232** matches, in under 3s, UI responsive meanwhile.

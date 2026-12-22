@@ -14,12 +14,12 @@ const open = () => { render(<App store={store()} reducedMotion={false} />); fire
 describe('About tab', () => {
   it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'The nine shiny seeds', 'Sources', 'License']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'Shiny seeds', 'Sources', 'License']) expect(about.getByText(h)).toBeTruthy();
   });
 
   it('holds the nine shiny seeds table with each seed, nature, IVs and berry', () => {
     const about = open();
-    const table = about.getByText('The nine shiny seeds').closest('section')!;
+    const table = about.getByText('Shiny seeds').closest('section')!;
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(10);
     SHINY_SEEDS.forEach((seed, i) => {
@@ -43,7 +43,7 @@ describe('About tab', () => {
     const links = within(sources).getAllByRole('link') as HTMLAnchorElement[];
     expect(links).toHaveLength(6);
     for (const a of links) expect(a.href).toMatch(/^https:\/\//);
-    const table = about.getByText('The nine shiny seeds').closest('section')!;
+    const table = about.getByText('Shiny seeds').closest('section')!;
     expect(table.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -65,7 +65,7 @@ describe('About tab', () => {
   it('is gone from the Calculator tab', () => {
     render(<App store={store()} reducedMotion={false} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }));
-    expect(within(document.getElementById('panel-calculator')!).queryByText('The nine shiny seeds')).toBeNull();
+    expect(within(document.getElementById('panel-calculator')!).queryByRole('heading', { name: 'Shiny seeds' })).toBeNull();
   });
 });
 

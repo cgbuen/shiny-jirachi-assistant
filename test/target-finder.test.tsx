@@ -70,7 +70,7 @@ describe('finder state', () => {
 describe('target finder UI', () => {
   it('shows the shiny-seed tag at F500, and the nine seeds table has moved to the About tab', () => {
     const { container } = render(<Calculator store={seeded()} runner={chunkedRunner} />);
-    expect(screen.queryByText('The nine shiny seeds')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Shiny seeds' })).toBeNull();
     expect(container.querySelector('.checksum .tag')?.textContent).toBe('shiny seed');
   });
 

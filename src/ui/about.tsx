@@ -1,9 +1,9 @@
 import hero from '../assets/hero.png';
-import { Card } from './controls';
+import { Card, InfoTip } from './controls';
 import { SeedTable } from './seed-table';
 
 /**
- * Background the owner writes up. Edit the text here. The nine shiny seeds table sits at the end (it used to be on the Calculator tab).
+ * Background the owner writes up. Edit the text here. 
  * The starting text below only states what the SPEC and the device checklist already record.
  */
 export function About() {
@@ -13,23 +13,33 @@ export function About() {
       <div class="two even">
         <div>
           <Card title="Overview">
-            <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
-            <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options to adjust update accordingly, and the target countdown time moves only if no game option adjustments allow you to reach a shiny seed.</p>
+            <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths from a brand new game(choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc (US) to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
+            <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options you need to adjust in this tool update accordingly, and the target countdown time only moves when no combination of game option adjustments reaches a shiny seed frame.</p>
             <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
           </Card>
           <Card title="Required hardware">
             <ul>
-              <li>GameCube</li>
-              <li>Game Boy Advance (or Game Boy Player, either with disc or Game Boy Interface, if your GameCube is modded)</li>
+              <li>GameCube or Wii (a model that can play GameCube games)</li>
+              <li>Game Boy Advance</li>
               <li>GameCube to Game Boy Advance link cable</li>
               <li>Pokemon Colosseum Bonus Disc (US)</li>
               <li>Pokemon Ruby or Sapphire with dead battery</li>
             </ul>
+            <strong class="group-title">Hardware for advanced setup<InfoTip text="Using OBS, you can see the game, the distribution disc and this tool all at once, side-by-side." /></strong>
+            <ul>
+              <li>Modded GameCube with Game Boy Player & Game Boy Interface</li>
+              <li>Another GameCube or Wii (a model that can play GameCube games)</li>
+              <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
+              <li>Capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
+              <li>OBS software</li>
+            </ul>
           </Card>
+          <SeedTable />
         </div>
         <div>
           <Card title="Game notes">
             <ul>
+              <li>Clear any existing data using Up + Select + B at the title screen to enter a Clear Data menu.</li>
               <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name as this has not been found to work.</li>
               <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 is hard to set precisely and is untested.</li>
               <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat the rival.</li>
@@ -46,11 +56,6 @@ export function About() {
               <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. You can use the Export JSON button to save a backup.</li>
             </ul>
           </Card>
-        </div>
-      </div>
-      <SeedTable />
-      <div class="two even">
-        <div>
           <Card title="Sources">
             <ul>
               <li><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a> · ginzaru</li>
@@ -61,8 +66,6 @@ export function About() {
               <li><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled Bonus Disc binary post</a> · DRayX17</li>
             </ul>
           </Card>
-        </div>
-        <div>
           <Card title="License">
             <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
             <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
