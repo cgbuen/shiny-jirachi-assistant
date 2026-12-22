@@ -3,7 +3,7 @@ import type { Attempt } from '../core/attemptlog';
 import { attemptFromRun } from '../state/log';
 import { formatPlayTime } from '../core/checksum';
 import { type PlanConstants } from '../core/flowplan';
-import { NUDGE_GUARD_MS, canAdjust, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
+import { NUDGE_GUARD_MS, canChange, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
 import type { CueSettings } from '../cues/gating';
 import { CueRunner } from '../cues/render';
 import { SWEEP_LEAD_MS } from '../cues/sweep';
@@ -32,13 +32,13 @@ export function ArmedView(props: {
   const span = cueSpan(cues.interval, cues.beeps);
   const live = (now: number) => ({
     collapsed: (remaining(engine, cfg, now) ?? 0) <= span + SWEEP_LEAD_MS,
-    adjustable: canAdjust(engine, cfg, now),
+    adjustable: canChange(engine, cfg, now),
   });
   const [flags, setFlags] = useState(() => live(performance.now()));
 
   const run = useMemo(
     () => (done ? null : { startedAt: engine.startedAt!, cues: variableCues(engine, cfg), span }),
-    [done, engine.startedAt, engine.frame, engine.adjusted, s.target],
+    [done, engine.startedAt, engine.frame, s.target],
   );
 
   const tick = (ms: number) => {
@@ -52,7 +52,6 @@ export function ArmedView(props: {
   };
 
   const now = () => performance.now();
-  const effective = s.target! + engine.adjusted;
   return (
     <div class="armed-view" data-testid="armed">
       <div class="row run-bar">
@@ -63,7 +62,7 @@ export function ArmedView(props: {
       {done ? (
         <div class="card" role="status" data-testid="done">
           <h3>Done. Log this attempt</h3>
-          <p class="mute">Target {formatPlayTime(effective)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
+          <p class="mute">Target {formatPlayTime(s.target!)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
           <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {
@@ -86,11 +85,9 @@ export function ArmedView(props: {
           <CueRunner run={run} settings={props.cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} onTick={tick}>
             <div class="mute">Time remaining</div>
             <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
-            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(effective)}{engine.adjusted !== 0 ? ` (${engine.adjusted > 0 ? '+' : ''}${engine.adjusted} frames)` : ''}</span></div>
+            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(s.target!)}</span></div>
           </CueRunner>
           <div class="row adjust">
-            <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: -1, now: now(), k, cues })}>−1 frame</button>
-            <button type="button" class="btn" disabled={!flags.adjustable} onClick={() => dispatch({ type: 'armedAdjust', delta: 1, now: now(), k, cues })}>+1 frame</button>
             <button type="button" class="btn" disabled={s.history.length === 0 || !flags.adjustable} onClick={() => dispatch({ type: 'undo', now: now(), k, cues })}>Undo</button>
             {!flags.adjustable ? <span class="mute small">Locked: the cue span is about to start ({NUDGE_GUARD_MS}ms guard).</span> : null}
             {s.armError ? <span class="notice" role="alert">Refused: {s.armError}.</span> : null}

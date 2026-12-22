@@ -90,11 +90,15 @@ export function TextField(props: {
   id: string; label: string; value: string; error: string | null; onInput: (v: string) => void; errorLabel?: string;
   class?: string; style?: Record<string, string | number>; disabled?: boolean; maxLength?: number; placeholder?: string;
   inputMode?: 'numeric' | 'decimal' | 'text'; onBlur?: () => void;
+  /** Help shown in a tooltip from an "i" beside the label. */
+  tip?: string;
 }) {
   const e = useFieldError(props.id, props.errorLabel ?? props.label, props.error);
   return (
     <div class="field">
-      <label for={props.id}>{props.label}</label>
+      {props.tip
+        ? <div class="label-row"><label for={props.id}>{props.label}</label><InfoTip text={props.tip} /></div>
+        : <label for={props.id}>{props.label}</label>}
       <input
         id={props.id} class={props.class ? `input ${props.class}` : 'input'} inputMode={props.inputMode ?? 'text'} autocomplete="off"
         value={props.value} aria-invalid={e.invalid} aria-describedby={e.describedBy}

@@ -15,7 +15,7 @@ export function useLastAim(store: KeyValueStore | undefined, run: RunState): Las
   const [aim, setAim] = useState<LastAim | null>(() => parseLastAim(readAll(store).data[SECTION]));
   const armedSeen = useRef(false);
   const armed = run.armed && run.target !== null && run.engine !== null;
-  const frames = armed ? run.target! + run.engine!.adjusted : null;
+  const frames = armed ? run.target! : null;
   const { zigzagoon, wurmple, wingull } = run.seen;
   useEffect(() => {
     if (frames === null) return;

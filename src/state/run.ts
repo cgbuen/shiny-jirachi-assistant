@@ -10,7 +10,7 @@ import type { IdRow } from '../core/gen3';
 import { NOTHING_SEEN, type Seen } from '../core/nudge';
 import { offsetMs, type PlanConstants } from '../core/flowplan';
 import {
-  NUDGE_GUARD_MS, RUN_MARGIN_MS, adjust as adjustEngine, cueSpan, remaining, start as startEngine, submit, targetMs,
+  NUDGE_GUARD_MS, RUN_MARGIN_MS, cueSpan, remaining, start as startEngine, submit, targetMs,
   type VariableConfig, type VariableState,
 } from '../core/scheduler';
 
@@ -39,7 +39,7 @@ export interface RunState {
   /** Species met so far, as ticked in the Nudge panel (armed view). */
   seen: Seen;
   /** Earlier targets and adjustments, newest last, for Undo in the armed view. */
-  history: Array<{ target: number; adjusted: number }>;
+  history: Array<{ target: number }>;
   /** The armed timer has run out: the save is made, and the Run is only waiting to be logged and left. */
   finished: boolean;
 }
@@ -68,7 +68,6 @@ export type RunAction =
   | { type: 'changeTarget' }
   | { type: 'arm'; now: number; frame: number; cfg: VariableConfig }
   | { type: 'seen'; patch: Partial<Seen> }
-  | { type: 'armedAdjust'; delta: 1 | -1; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'reaim'; frames: number; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'undo'; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'abort' }
@@ -129,27 +128,20 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       return s.armed ? { ...s, finished: true } : s;
     case 'seen':
       return s.armed && !s.finished ? { ...s, seen: { ...s.seen, ...a.patch } } : s;
-    case 'armedAdjust': {
-      if (!s.armed || s.finished || s.engine === null || s.target === null) return s;
-      const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k, a.cues), a.now);
-      if (!r.ok) return { ...s, armError: r.reason };
-      return { ...s, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
-    }
     case 'reaim': {
       if (!s.armed || s.finished || s.engine === null || s.engine.frame === null || s.target === null || s.startedAt === null) return s;
       const r = submit(startEngine(s.startedAt), s.engine.frame, cfgFor(a.frames, a.k, a.cues), a.now, RUN_MARGIN_MS);
       if (!r.ok) return { ...s, armError: r.reason };
-      return { ...s, target: a.frames, engine: r.state, armError: null, history: [...s.history, { target: s.target, adjusted: s.engine.adjusted }] };
+      return { ...s, target: a.frames, engine: r.state, armError: null, history: [...s.history, { target: s.target }] };
     }
     case 'undo': {
       const prev = s.history[s.history.length - 1];
       if (!s.armed || s.finished || s.engine === null || prev === undefined) return s;
       const cfg = cfgFor(prev.target, a.k, a.cues);
-      const restored: VariableState = { ...s.engine, adjusted: prev.adjusted };
-      const left = remaining(restored, cfg, a.now);
+      const left = remaining(s.engine, cfg, a.now);
       // Do not step back into a target whose cue span has already begun.
       if (left === null || left <= cueSpan(cfg.interval, cfg.beeps) + NUDGE_GUARD_MS) return { ...s, armError: 'too close' };
-      return { ...s, target: prev.target, engine: restored, armError: null, history: s.history.slice(0, -1) };
+      return { ...s, target: prev.target, armError: null, history: s.history.slice(0, -1) };
     }
     case 'reset':
       return initialRun(s.plan);

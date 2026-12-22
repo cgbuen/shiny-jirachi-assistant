@@ -8,7 +8,7 @@ export interface PlanConstants {
   idFrameAdjustment: number;
   finalFrameAdjustment: number;
   extraDelayMs: number;
-  /** Added to the play time before converting (fine tuning from practice runs). */
+  /** Added to the play time before converting (fine tuning from your results). */
   biasFrames: number;
 }
 

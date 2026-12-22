@@ -71,7 +71,7 @@ export function Run(props: {
         <p class="mute">Press Start at the moment you power on the console/soft reset. The timer will run until the end.</p>
         <button type="button" class="btn primary big" disabled={!planReady(p)} onClick={() => dispatch({ type: 'start', now: performance.now() })}>Start</button>
         <span class="stopwatch mono mute"> 0:00.0</span>
-        <p class="mute small">See Timers &gt; Practice and Settings &gt; Timing Constants and Cues.</p>
+        <p class="mute small">See Settings &gt; Timing Constants and Cues.</p>
       </Step>
 
       <Step n={3} title="TID" mode={mode('tid')}

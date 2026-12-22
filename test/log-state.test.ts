@@ -38,9 +38,9 @@ describe('attemptFromRun', () => {
     expect(a.aim).toEqual({ frames: P, seed: nudge!.seed });
     expect(a.character).toMatchObject(nudge!.variant); // the options the nudge asked for
   });
-  it('follows the encounters ticked and the frames moved', () => {
+  it('follows the encounters ticked and the play time re-aimed', () => {
     // Zigzagoon alone has a nudge at P + 1.
-    const s = armed([{ type: 'seen', patch: { zigzagoon: true } }, { type: 'armedAdjust', delta: 1, now: 2000, k: DEFAULT_PLAN }]);
+    const s = armed([{ type: 'seen', patch: { zigzagoon: true } }, { type: 'reaim', frames: P + 1, now: 2000, k: DEFAULT_PLAN }]);
     const a = attemptFromRun(s, CTX)!;
     expect(a.character).toMatchObject({ seenZigzagoon: true, seenWurmple: false, seenWingull: false });
     const o = OUTCOMES.find((x) => x.zigzagoon && !x.wurmple && !x.wingull)!;

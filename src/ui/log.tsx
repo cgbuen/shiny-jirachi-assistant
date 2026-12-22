@@ -5,7 +5,8 @@ import { formatPlayTime, hex4 } from '../core/checksum';
 import { frameFor, offsetMs } from '../core/flowplan';
 import { seedDistance } from '../core/identify';
 import { copyText } from './clipboard';
-import { Card, Segmented } from './controls';
+import { Card, InfoTip, Segmented } from './controls';
+import { SHIFT_TIP } from './help-text';
 import { downloadText } from './download';
 import type { AttemptLog } from './use-log';
 
@@ -120,7 +121,7 @@ export function Log(props: { log: AttemptLog }) {
         {sorted.length === 0 ? <p class="mute" data-testid="empty">No attempts yet. Finish a Run, or use "Add to log" on the Identify tab.</p> : (
           <div class="table-wrap" tabIndex={0} role="region" aria-label="Attempts">
             <table data-testid="log-table">
-              <thead><tr><th>When</th><th>Character</th><th>Target</th><th class="m">Timing</th><th>Result</th><th>Identified</th><th /></tr></thead>
+              <thead><tr><th>When</th><th>Character</th><th>Target</th><th class="m">Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th /></tr></thead>
               <tbody>
                 {sorted.map((a) => {
                   const r = toResult(a.outcome.shiny);

@@ -133,10 +133,9 @@ describe('Target and Arm', () => {
     expect(run(atArm(), { type: 'plan', patch: { starter: DEFAULT_RUN_PLAN.starter } }).step).toBe('arm');
   });
 
-  it('has no pre-arm adjustment: the state has no adjust field and the armed engine starts at zero', () => {
+  it('has no pre-arm adjustment: the state has no adjust field', () => {
     expect(atArm()).not.toHaveProperty('adjust');
     const s = run(atArm(), ARM(1000 + 60_000));
-    expect(s.engine!.adjusted).toBe(0);
     expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS, 6);
   });
 
@@ -144,7 +143,7 @@ describe('Target and Arm', () => {
     expect(atArm().armed).toBe(false);
     const s = run(atArm(), ARM(1000 + 60_000));
     expect(s.armed).toBe(true);
-    expect(s.engine).toMatchObject({ startedAt: 1000, frame: 4413, adjusted: 0 });
+    expect(s.engine).toMatchObject({ startedAt: 1000, frame: 4413 });
     expect(targetMs(s.engine!, CFG)).toBeCloseTo(T_MS, 6);
     expect(Math.round(T_MS)).toBe(567_928);
   });
@@ -186,12 +185,10 @@ describe('A finished Run', () => {
     expect(run(f, { type: 'seen', patch: { wurmple: true } }).seen).toEqual(f.seen);
     expect(f).toMatchObject({ armed: true, startedAt: 1000, id: ROW, seen: { zigzagoon: true } });
   });
-  it('a finished Run cannot be adjusted, re-aimed or undone, as the buttons are already hidden', () => {
-    const adjusted = run(atArm(), ARM(1000), { type: 'armedAdjust', delta: 1, now: 1100, k: DEFAULT_PLAN });
+  it('a finished Run cannot be re-aimed or undone, as the buttons are already hidden', () => {
+    const adjusted = run(atArm(), ARM(1000), { type: 'reaim', frames: P + 60, now: 1100, k: DEFAULT_PLAN });
     expect(adjusted.history).toHaveLength(1); // the actions work before the Run finishes
     const f = run(adjusted, { type: 'finish' });
-    expect(run(f, { type: 'armedAdjust', delta: 1, now: 1200, k: DEFAULT_PLAN })).toBe(f);
-    expect(run(f, { type: 'armedAdjust', delta: -1, now: 1200, k: DEFAULT_PLAN })).toBe(f);
     expect(run(f, { type: 'reaim', frames: P + 60, now: 1200, k: DEFAULT_PLAN })).toBe(f);
     expect(run(f, { type: 'undo', now: 1200, k: DEFAULT_PLAN })).toBe(f);
   });
@@ -240,39 +237,23 @@ describe('armed nudge actions', () => {
     expect(s.seen).toMatchObject({ wurmple: true, zigzagoon: false });
   });
 
-  it('armedAdjust moves the target one frame, records history, and Undo restores it', () => {
-    const a = armed();
-    const b = run(a, { type: 'armedAdjust', delta: 1, now: NOW, k: K });
-    expect(b.engine!.adjusted).toBe(1);
-    expect(b.history).toEqual([{ target: P, adjusted: 0 }]);
-    const c = run(b, { type: 'armedAdjust', delta: -1, now: NOW, k: K }, { type: 'armedAdjust', delta: -1, now: NOW, k: K });
-    expect(c.engine!.adjusted).toBe(-1);
-    const d = run(c, { type: 'undo', now: NOW, k: K });
-    expect(d.engine!.adjusted).toBe(0);
-    expect(d.history).toHaveLength(2);
-    expect(run(a, { type: 'undo', now: NOW, k: K })).toBe(a);
-  });
-
-  it('armedAdjust and undo are refused inside the guard before the cue span', () => {
-    const b = run(armed(), { type: 'armedAdjust', delta: 1, now: NOW, k: K });
+  it('undo is refused inside the guard before the cue span', () => {
+    const b = run(armed(), { type: 'reaim', frames: P + 600, now: NOW, k: K });
     const late = T_MS + 1000 - 100; // 100ms before the target, well inside the cue span
-    const c = run(b, { type: 'armedAdjust', delta: 1, now: late, k: K });
-    expect(c.engine!.adjusted).toBe(1);
-    expect(c.armError).not.toBeNull();
     const d = run(b, { type: 'undo', now: late, k: K });
-    expect(d.engine!.adjusted).toBe(1);
+    expect(d.target).toBe(P + 600);
     expect(d.armError).toBe('too close');
   });
 
   it('reaim moves to a new play time with no adjustment and Undo goes back', () => {
     const a = armed();
-    const b = run(a, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'reaim', frames: P + 600, now: NOW, k: K });
+    expect(run(a, { type: 'undo', now: NOW, k: K })).toBe(a); // nothing to undo yet
+    const b = run(a, { type: 'reaim', frames: P + 600, now: NOW, k: K });
     expect(b.target).toBe(P + 600);
-    expect(b.engine!.adjusted).toBe(0);
-    expect(b.history).toHaveLength(3);
+    expect(b.history).toEqual([{ target: P }]);
     const c = run(b, { type: 'undo', now: NOW, k: K });
     expect(c.target).toBe(P);
-    expect(c.engine!.adjusted).toBe(2);
+    expect(c.history).toHaveLength(0);
   });
 
   it('reaim is refused when the new time is already too close', () => {
@@ -282,20 +263,20 @@ describe('armed nudge actions', () => {
     expect(b.armError).not.toBeNull();
   });
 
-  it('the cue group in Settings sets how close an adjustment may come', () => {
-    // 20 beeps 5s apart is a 95s span: an adjustment 90s before the target is refused, with the default group it is allowed.
+  it('the cue group in Settings sets how close a re-aim may come', () => {
+    // 20 beeps 5s apart is a 95s span: a re-aim 90s before the target is refused, with the default group it is allowed.
     const now = 1000 + T_MS - 90_000;
-    expect(run(armed(), { type: 'armedAdjust', delta: 1, now, k: K }).engine!.adjusted).toBe(1);
-    const slow = run(armed(), { type: 'armedAdjust', delta: 1, now, k: K, cues: { interval: 5000, beeps: 20 } });
-    expect(slow.engine!.adjusted).toBe(0);
+    expect(run(armed(), { type: 'reaim', frames: P + 30, now, k: K }).target).toBe(P + 30);
+    const slow = run(armed(), { type: 'reaim', frames: P + 30, now, k: K, cues: { interval: 5000, beeps: 20 } });
+    expect(slow.target).toBe(P);
     expect(slow.armError).not.toBeNull();
     const re = run(armed(), { type: 'reaim', frames: P + 30, now, k: K, cues: { interval: 5000, beeps: 20 } });
     expect(re.target).toBe(P);
   });
 
   it('abort clears the nudge state', () => {
-    const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'abort' });
-    expect(s).toMatchObject({ history: [] });
+    const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'reaim', frames: P + 600, now: NOW, k: K }, { type: 'abort' });
+    expect(s).toMatchObject({ history: [], target: null });
     expect(s.seen).toEqual({ zigzagoon: false, wurmple: false, wingull: false });
   });
 });

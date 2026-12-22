@@ -77,7 +77,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
         return { attached: r.attached };
       }} />,
     log: () => <Log log={log} />,
-    timers: () => <Timers store={store} cue={cue} practice={{ runCues: settings.runCues, plan: settings.plan, onApplyBias: (biasFrames) => settings.setPlan({ biasFrames }) }} {...optional} />,
+    timers: () => <Timers store={store} cue={cue} {...optional} />,
     settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
     about: () => <About />,
   };

@@ -107,12 +107,11 @@ export function Identify(props: {
     : checking || scanning ? 'Wait for the play times: they say how near each candidate is.' : undefined;
 
   // Once every play time is in, candidates that no save gives for this character are hidden (the Copy list and the
-  // counts keep them) unless the box is ticked: the character may be wrong, or the option changes scan may be off.
-  const [showNone, setShowNone] = useState(false);
+  // counts keep them), and a note says how many.
   const timesReady = props.hasIds && timesError === null && times !== null && listed.every((c) => times.seeds.has(c.seed));
   const noTime = (c: (typeof listed)[number]) => (timesBySeed.get(c.seed)?.length ?? 0) === 0;
   const hiddenCount = timesReady ? listed.filter(noTime).length : 0;
-  const rowsShown = timesReady && !showNone ? listed.filter((c) => !noTime(c)) : listed;
+  const rowsShown = timesReady ? listed.filter((c) => !noTime(c)) : listed;
 
   const copy = async () => {
     const lines = listed.map((c) => `${hex4(c.seed)} ${c.nature} ${c.berry} ${c.ivs.join('/')}`);
@@ -182,7 +181,6 @@ export function Identify(props: {
             ) : null}
             {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
             {props.hasIds ? <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} /> : null}
-            {props.hasIds ? <Check label={`Show candidates with no play time${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`} checked={showNone} onChange={setShowNone} /> : null}
             <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
               <table data-testid="candidates">
                 <thead>
@@ -207,6 +205,11 @@ export function Identify(props: {
                 </tbody>
               </table>
             </div>
+            {hiddenCount > 0 ? (
+              <p class="mute small" data-testid="hidden-note">
+                {hiddenCount} {hiddenCount === 1 ? 'candidate is' : 'candidates are'} hidden: no save time gives {hiddenCount === 1 ? 'it' : 'them'} for this character. {hiddenCount === 1 ? 'It is' : 'They are'} still in the counts and the Copy list.
+              </p>
+            ) : null}
             {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
             {props.hasIds ? (
               <details>

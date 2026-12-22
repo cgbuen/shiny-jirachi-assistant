@@ -405,7 +405,7 @@ describe('Identify tab', () => {
         expect(addButton().disabled).toBe(false);
       });
     });
-    it('hides candidates with no play time once the scan is in, and a box shows them again', async () => {
+    it('hides candidates with no play time once the scan is in, and a note says how many', async () => {
       // 54 candidates for level 5 Mild 26/15/13/17/15/15, and only 2354 and 02F9 have a play time.
       const have = new Set([0x2354, 0x02f9]);
       const runner = (job: { seeds: number[] }) => ({
@@ -416,26 +416,22 @@ describe('Identify tab', () => {
       fillFive();
       await waitFor(() => expect(rows()).toHaveLength(2));
       expect(rows().map((r) => r.children[0]!.textContent).sort()).toEqual(['02F9', '2354']);
-      expect((screen.getByLabelText(/Show candidates with no play time/) as HTMLInputElement).checked).toBe(false);
-      expect(screen.getByLabelText(/Show candidates with no play time/).closest('label')!.textContent).toContain('(52 hidden)');
+      expect(screen.getByTestId('hidden-note').textContent).toBe('52 candidates are hidden: no save time gives them for this character. They are still in the counts and the Copy list.');
+      expect(screen.queryByLabelText(/Show candidates with no play time/)).toBeNull(); // no box any more
       expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23'); // the counts keep all of them
-      fireEvent.click(screen.getByLabelText(/Show candidates with no play time/));
-      expect(rows()).toHaveLength(54);
-      fireEvent.click(screen.getByLabelText(/Show candidates with no play time/));
-      expect(rows()).toHaveLength(2);
     });
 
     it('hides nothing before the scan is in, without a TID, or when the search failed', async () => {
       mount({ hasIds: false });
       fillFive();
       expect(rows()).toHaveLength(54);
-      expect(screen.queryByLabelText(/Show candidates with no play time/)).toBeNull(); // no TID, nothing to hide
+      expect(screen.queryByTestId('hidden-note')).toBeNull(); // no TID, nothing to hide
       cleanup();
       mount({ timesRunner: () => ({ done: Promise.reject(new Error('boom')), cancel: () => {} }) });
       fillFive();
       await waitFor(() => expect(rows()[0]!.children[5]!.textContent).toBe('failed'));
       expect(rows()).toHaveLength(54);
-      expect(screen.getByLabelText(/Show candidates with no play time/).closest('label')!.textContent).not.toContain('hidden');
+      expect(screen.queryByTestId('hidden-note')).toBeNull();
     });
 
     it('says so when the play time search fails', async () => {
@@ -605,7 +601,7 @@ describe('Identify in the app', () => {
     expect((panel('calculator').getByLabelText('Minutes') as HTMLInputElement).value).toBe(String(Math.floor(aim.frames / 3600)));
   });
 
-  it('the aim follows the encounters ticked and the frames moved in the armed view', async () => {
+  it('the aim follows the encounters ticked in the armed view', async () => {
     const store = memoryStore();
     const run = await armR(store);
     const combos: [string, boolean, boolean, boolean][] = [['Zigzagoon', true, false, false], ['Wurmple', true, true, false], ['Wingull', true, true, true]];
@@ -614,16 +610,6 @@ describe('Identify in the app', () => {
       const want = nudgeSeed(z, w, g);
       if (want !== undefined) await waitFor(() => expect(stored(store)).toMatchObject({ seed: want, frames: P }));
     }
-    // Move one frame (either way) for an outcome that has a nudge there, and the aim follows both.
-    const all = [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [true, true, false], [true, false, true], [false, true, true], [true, true, true]] as const;
-    const pick = all.flatMap(([z, w, g]) => ([1, -1] as const).map((d) => ({ z, w, g, d }))).find((x) => nudgeSeed(x.z, x.w, x.g, P + x.d) !== undefined)!;
-    expect(pick).toMatchObject({ d: expect.any(Number) }); // an outcome with a nudge one frame away exists
-    for (const [name, want] of [['Zigzagoon', pick.z], ['Wurmple', pick.w], ['Wingull', pick.g]] as const) {
-      if ((run.getByLabelText(name) as HTMLInputElement).checked !== want) fireEvent.click(run.getByLabelText(name));
-    }
-    fireEvent.click(run.getByRole('button', { name: pick.d === 1 ? '+1 frame' : '−1 frame' }));
-    const moved = nudgeSeed(pick.z, pick.w, pick.g, P + pick.d)!;
-    await waitFor(() => expect(stored(store)).toMatchObject({ seed: moved, frames: P + pick.d }));
   });
 
   it('play times need the TID: Identify says so before the TID and shows times after', async () => {

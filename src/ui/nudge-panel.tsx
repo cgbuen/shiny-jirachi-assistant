@@ -20,9 +20,8 @@ export function NudgePanel(props: {
   state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; collapsed: boolean; canChange: boolean;
 }) {
   const { state: s, dispatch, plan: k } = props;
-  const engine = s.engine!;
   const id = s.id!;
-  const P = s.target! + engine.adjusted;
+  const P = s.target!;
   const outcome = outcomeFor(s.seen);
   const character = useMemo(() => runCharacter(s), [s.plan, s.id]);
   const nudge = useMemo(() => bestNudgeAt(character, outcome, P), [character, outcome, P]);

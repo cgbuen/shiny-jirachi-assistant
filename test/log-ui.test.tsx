@@ -295,6 +295,15 @@ describe('Log tab', () => {
   });
 });
 
+describe('Log header help', () => {
+  it('the Identified column has a tip about raising or lowering Bias', () => {
+    mount(withLog([entry()]));
+    goto('Log');
+    const tip = within(document.getElementById('panel-log')!).getAllByRole('note').find((n) => /raise Bias in Settings/.test(n.getAttribute('aria-label') ?? ''));
+    expect(tip).toBeDefined();
+  });
+});
+
 describe('hooks from Run and Identify', () => {
   let clock = 1000;
   let frameCb: ((t: number) => void) | null = null;

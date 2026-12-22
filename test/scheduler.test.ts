@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IDLE, NUDGE_GUARD_MS, RUN_MARGIN_MS, adjust, canAdjust, canSubmit, cueSpan, cuesFor, earliestReachable, elapsed, fixedCues,
+  IDLE, NUDGE_GUARD_MS, RUN_MARGIN_MS, canChange, canSubmit, cueSpan, cuesFor, earliestReachable, elapsed, fixedCues,
   fixedRemaining, isRunning, nextRepeat, reachability, remaining, start, submit, targetForPlay, targetMs, undo, variableCues,
   type VariableConfig, type VariableState,
 } from '../src/core/scheduler';
@@ -50,11 +50,9 @@ describe('cue times', () => {
 });
 
 describe('Variable Offset target and remaining time', () => {
-  it('target = frame/fps*1000 + offset + adjusted frames', () => {
+  it('target = frame/fps*1000 + offset', () => {
     const s = must(submit(started(), 600, cfg, 10_000)); // 600/60 = 10s
     expect(targetMs(s, cfg)).toBe(11_000);
-    expect(targetMs({ ...s, adjusted: 3 }, cfg)).toBeCloseTo(11_050, 9);
-    expect(targetMs({ ...s, adjusted: -2 }, cfg)).toBeCloseTo(10_966.6666667, 6);
     expect(targetMs(IDLE, cfg)).toBeNull();
   });
 
@@ -128,7 +126,6 @@ describe('Submit enable rules', () => {
     const s = must(submit(s0, 600, cfg, 200));
     expect(s.startedAt).toBe(123);
     expect(s.frame).toBe(600);
-    expect(s.adjusted).toBe(0);
     expect(s0.frame).toBeNull(); // the input state is not mutated
   });
 });
@@ -136,40 +133,24 @@ describe('Submit enable rules', () => {
 describe('plus, minus and Undo', () => {
   const sub = () => must(submit(started(0), 600, cfg, 0));
 
-  it('each press moves the target by one frame (1000/fps ms)', () => {
-    let s = sub();
-    const base = targetMs(s, cfg)!;
-    s = must(adjust(s, 1, cfg, 100));
-    expect(targetMs(s, cfg)! - base).toBeCloseTo(1000 / 60, 9);
-    s = must(adjust(s, -1, cfg, 100));
-    s = must(adjust(s, -1, cfg, 100));
-    expect(targetMs(s, cfg)! - base).toBeCloseTo(-1000 / 60, 9);
-    expect(s.adjusted).toBe(-1);
-  });
-
   it('needs a submitted, running timer', () => {
-    expect(adjust(IDLE, 1, cfg, 0)).toEqual({ ok: false, reason: 'not running' });
-    expect(adjust(started(0), 1, cfg, 0)).toEqual({ ok: false, reason: 'not submitted' });
-    expect(canAdjust(started(0), cfg, 0)).toBe(false);
+    expect(canChange(started(0), cfg, 0)).toBe(false);
   });
 
   it('is allowed while the target is more than span + 50ms ahead, refused at exactly that', () => {
     expect(NUDGE_GUARD_MS).toBe(50);
     const s = sub(); // target 11000, span 2000, so the limit is elapsed 8950
-    expect(canAdjust(s, cfg, 8949)).toBe(true);
-    expect(canAdjust(s, cfg, 8950)).toBe(false);
-    expect(adjust(s, 1, cfg, 8950)).toEqual({ ok: false, reason: 'too close' });
-    expect(adjust(s, 1, cfg, 11_000)).toEqual({ ok: false, reason: 'finished' });
-    expect(canAdjust(s, cfg, 8950, 0)).toBe(true); // a smaller guard moves the threshold
+    expect(canChange(s, cfg, 8949)).toBe(true);
+    expect(canChange(s, cfg, 8950)).toBe(false);
+    expect(canChange(s, cfg, 8950, 0)).toBe(true); // a smaller guard moves the threshold
   });
 
-  it('Undo cancels the submission and its presses, and Submit works again', () => {
-    let s = sub();
-    s = must(adjust(s, 1, cfg, 100));
+  it('Undo cancels the submission, and Submit works again', () => {
+    const s = sub();
     const u = undo(s, cfg, 200);
     expect(u.ok).toBe(true);
     const back = must(u);
-    expect(back).toEqual({ startedAt: 0, frame: null, adjusted: 0 });
+    expect(back).toEqual({ startedAt: 0, frame: null });
     expect(submit(back, 650, cfg, 200).ok).toBe(true);
   });
 

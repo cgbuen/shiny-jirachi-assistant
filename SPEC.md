@@ -40,7 +40,7 @@ Workflow in the app:
 4. Choose a target play time **P** and **Arm** the timer (the timer is armed minutes before the save).
 5. During the countdown, after the rival battle, enter the encounters actually seen (**Nudge**). The app lists the six option values to set in the game that put the checksum at P on a shiny seed, or a nearby P' if none exist.
 6. Press on the final cue. Receive the Jirachi.
-7. Identify the Jirachi from its stats, check how close it landed to the aimed seed, log the attempt. If it was not shiny, use the practice/bias tools and try again.
+7. Identify the Jirachi from its stats, check how close it landed to the aimed seed, log the attempt. If it was not shiny, change Bias in Settings by the shift the Log shows and try again.
 
 ### Scope (version 1)
 - **RSChecksum**: calculator, results table around a play time (find, copy), shiny target finder (with optional option tuning).
@@ -49,7 +49,7 @@ Workflow in the app:
 - **Timing**: the Variable Offset engine behind the guided Run screen, a single manual Fixed Offset timer, and the visual and audio cues. No native timer-file compatibility and no separate Variable Offset screen (owner decision).
 - **Jirachi identifier**: stats to candidate seeds, near-target check, play times that produce each candidate.
 - **Attempt log**.
-- **Practice mode**: measures press error against the cue and suggests a bias in frames.
+- **Practice mode (removed)**: it measured press error against the page's own cue, which cannot see display, controller or Game Boy Player lag. Bias is set from the shift the Log shows instead.
 
 ### Never in this app (permanent)
 Generation IV and V anything (including the rest of Pandora's Box and profiles), FlowTimer's IGT Tracking tab, global hotkeys, EonTimer (FlowTimer's behavior replaces it), starter-frame functionality, multiple timer rows, multi-language UI, accounts or sync.
@@ -128,7 +128,7 @@ The native apps and data are read-only references: `RSChecksum/Sources/RSChecksu
 ## 5. Behavior
 
 ### 5.1 Screens
-Tabs, in this order: **Run** (guided, the only tab used during a live run), **Identify**, **Log**, **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder), **Timers** (manual Fixed Offset timer and Practice), **Settings** (constants, cue, latency, technique defaults) and **About** (background the owner writes: the dead battery, why to type the name, and the nine shiny seeds table). Run is the tab shown first. The order follows use: Run, then Identify and Log after a run, then the lookup tools, then settings and background. **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
+Tabs, in this order: **Run** (guided, the only tab used during a live run), **Identify**, **Log**, **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder), **Timers** (manual Fixed Offset timer and cue test), **Settings** (constants, cue, latency, technique defaults) and **About** (background the owner writes: the dead battery, why to type the name, and the nine shiny seeds table). Run is the tab shown first. The order follows use: Run, then Identify and Log after a run, then the lookup tools, then settings and background. **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
 
 The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**. A finished step collapses to a one-line summary (click to reopen); later steps are locked until the earlier one is done. The collapsed Plan row stays at the top of the Run tab, so the character is always visible. Name and gender show a lock once the TID is entered; starter and clock stay editable until the timer is armed. After Arm the screen is the armed view with the **Nudge** panel (section 5.4a). Wireframes: `design/wireframes/`.
 
@@ -210,7 +210,6 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 - Start begins a countdown from the largest offset to 0, shown in seconds with 3 decimals. For each offset, the j-th cue (j = 0 to beeps-1) is at `offset - j*interval` ms after Start, so **the last cue is exactly at the offset**.
 - **No Save or Load of timers.** The settings (offsets, interval, beeps) persist with the other settings.
 
-**Practice** (also on the Timers tab): see 5.8.
 
 **Variable Offset: what the engine does (used only by the Run screen).** Use it when the first event happens at an uncertain moment. Start the timer at a known moment (power-on). When the first event has happened, the app knows *which frame it happened at* (the TID lookup); it then schedules the final cue at `frame / fps` after Start plus a fixed offset.
 - Rules: Start runs a stopwatch counting up; **Submit** (done by Arm) with a Frame (below 16,776,960) sets the target to `startTime + frame/fps*1000 + offset + adjusted` ms, `adjusted` being signed frames times `1000/fps`; Submit is allowed only while running, not already submitted, and the target is at least `interval * (beeps - 1)` ahead (the Run screen applies the larger margin below); in the armed view `+1 frame` and `-1 frame` shift the target by one frame each; Undo cancels; the timer ends at the target. FPS is a plain number setting (default 59.7275).
@@ -221,9 +220,9 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 2. **Start**: big button; stopwatch counts up. The app never starts by itself.
 3. **TID**: enter TID (and SID if known); the lookup panel lists matching frames; picking one sets `idFrame` and the SID.
 4. **Target**: the coverage list and path finder (section 5.4a). Targets already too close to be cued (less than the cue span plus a 3s margin ahead of the current elapsed time) are greyed with the reason. A "next target (+3599 frames)" button picks the next one.
-5. **Arm**: shows the target as a play time and the time until the final cue and the Arm button. There is no frame adjustment before arming: the Bias setting (set by Practice) covers a steady lag, and the armed view's `-1 frame` and `+1 frame` buttons with Undo fix a run in progress. The Frame and Offset (section 5.9) sit in a collapsed Details section, for checking against the Windows tool, because the app uses them itself and the log keeps them. Arming switches to the **armed view**.
+5. **Arm**: shows the target as a play time and the time until the final cue and the Arm button. There is no frame adjustment before arming: the Bias setting covers a steady lag, and the armed view has no frame buttons: a move to another play time goes through the Nudge panel's re-submit, and Undo steps that back. The Frame and Offset (section 5.9) sit in a collapsed Details section, for checking against the Windows tool, because the app uses them itself and the log keeps them. Arming switches to the **armed view**.
 
-**Armed view.** Tab bar dimmed and disabled; an always-visible **Abort**; time remaining large, elapsed small, the target, the **sweep bar** (always shown; ticks at each cue and a line at the final cue), `-1`/`+1` frame and Undo, a read-only one-line character summary, and the **Nudge panel** (section 5.4a). The **countdown panel** (time remaining, elapsed, target and sweep bar) flashes only during the cue span (final cue in a different color); nothing else on the page flashes. The countdown can last many minutes.
+**Armed view.** Tab bar dimmed and disabled; an always-visible **Abort**; time remaining large, elapsed small, the target, the **sweep bar** (always shown; ticks at each cue and a line at the final cue), Undo (for a re-aim), a read-only one-line character summary, and the **Nudge panel** (section 5.4a). The **countdown panel** (time remaining, elapsed, target and sweep bar) flashes only during the cue span (final cue in a different color); nothing else on the page flashes. The countdown can last many minutes.
 - After the target time the Run is **finished**: the pill reads DONE, Abort goes (there is nothing to abort), and the other tabs open again (they stay shut from Start until now). The card says "Done. Log this attempt" and Add to log makes a prefilled entry (section 5.11). Its one way out is **New attempt**, which resets the Run (as Start over does). If the attempt is not in the log yet it asks first ("This attempt isn't in the log yet. Start a new one anyway?", Yes, new attempt or Keep this attempt). The Done card stays when you visit another tab and come back. The last Run's TID, SID and aim are kept separately, so Identify and the Calculator still have them.
 
 ### 5.7 Cues
@@ -236,16 +235,13 @@ Cue times come from a pure function (`scheduler.ts`), then are rendered.
   - **Sound:** the four beeps bundled with FlowTimer (`ping1` the default, `ping2`, `click1`, `clack`), embedded byte for byte and decoded once with Web Audio. The final cue plays the same sound at a higher pitch (`playbackRate`). Volume is a 0 to 100 gain (default 100) with a "play sound" test button.
   - **Timing:** every cue of a group is scheduled at Start on the audio clock, so a throttled or hidden tab cannot make one late. A separate audio latency (ms, signed) sits next to the display one. The page may show the browser's reported output delay as a hint but never applies it.
   - **Autoplay:** Start is a click, so audio is allowed. If the browser still blocks it, a short notice says so.
-  - **Bias per mode:** Practice runs in the chosen mode and "Apply bias" stores the value for that mode (`biasFrames` for Visual, one for Audio, one for Both). The Offset uses the bias of the current mode.
+  - **Bias per mode:** `biasFrames` for Visual, one for Audio, one for Both, all in Settings. The Offset uses the bias of the current mode.
   - **Where:** Settings under Cues, mirrored on the Cue test card. The log's cue snapshot gains the mode and the audio latency, and entries or exports without them still import (the entry's constants already hold the bias of the cue type in use).
-- **Hidden tab warning.** While a run is going (Run, Practice, Cue test, Fixed timer), if the tab is hidden or was hidden when the run started, the page shows a notice under the cue panel: the flash and the sweep bar may have been late (with sound: the sound was scheduled ahead and should still be on time), keep the page in front and run it again. It stays after the run ends and clears when the next run starts. It does not stop the run.
+- **Hidden tab warning.** While a run is going (Run, Cue test, Fixed timer), if the tab is hidden or was hidden when the run started, the page shows a notice under the cue panel: the flash and the sweep bar may have been late (with sound: the sound was scheduled ahead and should still be on time), keep the page in front and run it again. It stays after the run ends and clears when the next run starts. It does not stop the run.
 - **Known limits, shown in the UI:** the page must stay visible (browsers pause drawing for hidden or fully covered tabs, so put it on its own monitor or window area); display latency is not measurable by the page, hence the calibrated offset; keys work only while the tab has focus; Safari Low Power Mode may cap drawing at 30 fps.
 
-### 5.8 Practice and bias
-- Practice mode runs a short fixed timer (5s, same cue settings). The user presses Space (or clicks) on the final cue.
-- The page records `event.timeStamp` against the cue target time for each of N presses (default 10) and reports mean error, standard deviation and a suggested bias in ms and in frames (`ms / (1000/59.7275)`).
-- "Apply bias" stores the value in `plan.biasFrames`, added to the Offset (section 5.9). Positive means "you press early", so the cue is delayed. Since version 2 the bias is kept for each cue type (Visual, Audio, Both), because the flash and the sound reach you at different times. Practice runs with the current cue type, and Apply bias, the Bias field in Settings and the Offset all use the bias of the current type. A save from before cue types has one bias, which becomes the Visual bias.
-- Practice data is kept in memory only; the applied bias persists.
+### 5.8 Bias
+- Bias is a number of frames in Settings, added to the Offset (section 5.9). Positive means the cue is later. If saves land early, raise it by the miss. Since version 2 it is kept for each cue type (Visual, Audio, Both), because the flash and the sound reach you at different times. Tooltips on the Bias field and the Log explain the direction.
 
 ### 5.9 Frame and Offset (integration)
 - Constants (editable, saved), **defaults from the user's sheet**: `fps 59.7275`, `idFrameAdjustment -87`, `finalFrameAdjustment -20`, `extraDelayMs 9726`, `biasFrames 0`.
@@ -315,7 +311,7 @@ Conventions: `camelCase` functions, `PascalCase` types, file names kebab-case, 2
 3. **Boundary tests.** Range ends inclusive (min and max exactly on a hit), clamping at 0 and 215,999, empty ranges, name length 0 and 7, TID/SID 0 and 65535, 32-bit wrap cases, timer limits at the exact edge, level 1 and 100, EV 252.
 4. **Nature table test.** All 25 natures against the game table (Adamant +Atk -SpA, Naughty +Atk -SpD, Mild +SpA -Def, and so on).
 5. **Mutation checks** on the core before sign-off (break the shiny threshold, PID halves, adjustment sign, sort key, range ends, stat formula, nature table; each must fail a test). Equivalent mutants are noted, not hidden.
-6. **Scheduler tests with a fake clock.** Cue times, last cue exactly at the offset, Submit enable rules, +/- frame, Undo, "too close" detection in the Run screen.
+6. **Scheduler tests with a fake clock.** Cue times, last cue exactly at the offset, Submit enable rules, Undo, "too close" detection in the Run screen.
 7. **UI.** Component tests for the keypad, tables and Run flow; one browser run (Chrome DevTools or Playwright) to check each tab renders the reference scenario, no console errors, no network requests.
 8. **Device checklist (manual, cannot be automated).** Cue timing measured on the user's real display with the capture setup; practice-mode results recorded. The spec does not claim any latency number until this is done.
 
@@ -381,7 +377,6 @@ Timers and Run
 Cues and practice
 - [ ] Visual cue scheduling error is at most half a display frame in a recorded test (from `requestAnimationFrame` timestamps), and a real-device measurement with the capture setup is recorded.
 - [ ] A hidden tab or an interval below 334ms produces the specified warning.
-- [ ] Practice mode reports mean, standard deviation and bias in ms and frames; Apply bias changes the offset by the expected amount.
 
 Identifier and log
 - [ ] For all 65,536 seeds, PID, IVs and nature equal `Jirachi_Spreads.txt`. Seed 2354 gives PID B1CB01F5, IVs 31/3/11/25/11/17, Mild.
@@ -419,7 +414,7 @@ Non-functional
 | Encounters | Not assumed: every target is scored over all 8 outcomes (coverage); the player enters what was seen after the rival battle |
 | Options | Fast / scene Off / Set / Stereo / L=A / frame type 10 at the start of a Run; the nudge sets all six at the end |
 | Desktop | Desktop only for version 1 |
-| Timers | Timers tab keeps Practice and the manual Fixed Offset timer. Dropped: the advanced Variable Offset view and Save/Load of native timer files |
+| Timers | Timers tab keeps the manual Fixed Offset timer. Dropped: the advanced Variable Offset view and Save/Load of native timer files |
 | Calculator | Character and Targets tabs merged into one "Calculator" tab with its own working copy; not part of the live run |
 | Clock choices | Plan lists XX:00 (no change) / XX:01-59 (nudge) / 00:00, in that order; the path finder considers all three |
 
@@ -444,7 +439,7 @@ Non-functional
 5. Planner (outcome coverage, nudge, path finder).
 6. Fixed timer with visual cue.
 7. Run screen: Plan, Start, TID, Target, Arm, then armed view with Nudge (Variable Offset engine underneath).
-8. Practice and bias.
+8. Bias.
 9. Jirachi identifier.
 10. Attempt log.
 11. Device checklist and mutation run.

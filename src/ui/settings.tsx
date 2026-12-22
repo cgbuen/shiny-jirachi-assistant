@@ -7,11 +7,12 @@ import {
   PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
 } from '../state/settings';
 import { AudioControls } from './audio-controls';
+import { BIAS_TIP } from './help-text';
 import { Card, Check, FieldGroup, NumberField, Stepper, TextField } from './controls';
 import type { AppSettings } from './use-settings';
 
 /** A number field that accepts decimals. The typed text stays as typed, and only a valid number is reported. */
-function DecimalField(props: { label: string; value: number; onChange: (v: number) => void; unit?: string; id: string; min: number; max: number }) {
+function DecimalField(props: { label: string; value: number; onChange: (v: number) => void; unit?: string; id: string; min: number; max: number; tip?: string }) {
   const [text, setText] = useState<string | null>(null);
   const shown = text ?? String(props.value);
   const n = Number(shown);
@@ -19,7 +20,7 @@ function DecimalField(props: { label: string; value: number; onChange: (v: numbe
   const label = `${props.label}${props.unit ? ` (${props.unit})` : ''}`;
   return (
     <TextField
-      id={props.id} label={label} errorLabel={props.label} inputMode="decimal" value={shown}
+      id={props.id} label={label} errorLabel={props.label} inputMode="decimal" value={shown} {...(props.tip ? { tip: props.tip } : {})}
       error={bad ? `Enter a number from ${props.min} to ${props.max}.` : null}
       onInput={(t) => { setText(t); const v = Number(t); if (t.trim() !== '' && Number.isFinite(v) && v >= props.min && v <= props.max) props.onChange(v); }}
       onBlur={() => setText(null)}
@@ -40,10 +41,10 @@ function ConstantsCard(props: { plan: PlanConstants; mode: CueMode; onChange: (p
         <NumberField label="ID frame adjustment" id="set-idadj" value={k.idFrameAdjustment} min={-a} max={a} onChange={(v) => onChange({ idFrameAdjustment: v })} />
         <NumberField label="Final frame adjustment" id="set-finaladj" value={k.finalFrameAdjustment} min={-a} max={a} onChange={(v) => onChange({ finalFrameAdjustment: v })} />
         <NumberField label="Extra delay (ms)" id="set-delay" value={k.extraDelayMs} min={0} max={PLAN_LIMITS.extraDelayMs} onChange={(v) => onChange({ extraDelayMs: v })} />
-        <DecimalField id="set-bias" label="Bias" unit="frames" value={k.biasFrames} min={-PLAN_LIMITS.bias} max={PLAN_LIMITS.bias} onChange={(v) => onChange({ biasFrames: v })} />
+        <DecimalField id="set-bias" label="Bias" unit="frames" tip={BIAS_TIP} value={k.biasFrames} min={-PLAN_LIMITS.bias} max={PLAN_LIMITS.bias} onChange={(v) => onChange({ biasFrames: v })} />
       </FieldGroup>
       {problem ? <p class="notice" role="alert">{problem}</p> : null}
-      <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs}ms, bias {DEFAULT_PLAN.biasFrames}. Bias is normally set by Practice. It is kept for each cue type: this one is the bias for {MODE_LABEL[props.mode]} cues, and Audio and Both have their own.</p>
+      <p class="mute small">Defaults: FPS {DEFAULT_PLAN.fps}, ID frame {DEFAULT_PLAN.idFrameAdjustment}, final frame {DEFAULT_PLAN.finalFrameAdjustment}, extra delay {DEFAULT_PLAN.extraDelayMs}ms, bias {DEFAULT_PLAN.biasFrames}. Set Bias from how your saves land (the Log shows the shift). It is kept for each cue type: this one is the bias for {MODE_LABEL[props.mode]} cues, and Audio and Both have their own.</p>
     </Card>
   );
 }

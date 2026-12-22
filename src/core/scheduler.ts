@@ -61,11 +61,9 @@ export interface VariableState {
   startedAt: number | null;
   /** Submitted frame, or null before Submit. */
   frame: number | null;
-  /** Signed number of +/- presses since Submit. */
-  adjusted: number;
 }
 
-export const IDLE: VariableState = { startedAt: null, frame: null, adjusted: 0 };
+export const IDLE: VariableState = { startedAt: null, frame: null };
 
 export type Refusal =
   | 'not running'
@@ -76,16 +74,15 @@ export type Refusal =
   | 'finished';
 export type Step = { ok: true; state: VariableState } | { ok: false; reason: Refusal };
 
-const frameMs = (cfg: VariableConfig) => 1000 / cfg.fps;
 
-export const start = (now: number): VariableState => ({ startedAt: now, frame: null, adjusted: 0 });
+export const start = (now: number): VariableState => ({ startedAt: now, frame: null });
 
 export const elapsed = (s: VariableState, now: number): number => (s.startedAt === null ? 0 : now - s.startedAt);
 
 /** The final cue time on the timer clock, or null before Submit. */
 export function targetMs(s: VariableState, cfg: VariableConfig): number | null {
   if (s.frame === null) return null;
-  return (s.frame / cfg.fps) * 1000 + cfg.offsetMs + s.adjusted * frameMs(cfg);
+  return (s.frame / cfg.fps) * 1000 + cfg.offsetMs;
 }
 
 /** Time until the target; negative once it has passed. Null before Submit. */
@@ -110,7 +107,7 @@ export function submit(s: VariableState, frame: number, cfg: VariableConfig, now
   if (s.startedAt === null) return { ok: false, reason: 'not running' };
   if (s.frame !== null) return { ok: false, reason: 'already submitted' };
   if (!validFrame(frame)) return { ok: false, reason: 'bad frame' };
-  const next: VariableState = { ...s, frame, adjusted: 0 };
+  const next: VariableState = { ...s, frame };
   const left = remaining(next, cfg, now)!;
   if (left < cueSpan(cfg.interval, cfg.beeps) + marginMs) return { ok: false, reason: 'too close' };
   return { ok: true, state: next };
@@ -120,26 +117,18 @@ export function submit(s: VariableState, frame: number, cfg: VariableConfig, now
 export const canSubmit = (s: VariableState, frame: number, cfg: VariableConfig, now: number, marginMs = 0): boolean =>
   submit(s, frame, cfg, now, marginMs).ok;
 
-/** Whether +/- is enabled: submitted, and the target still more than span + guard ahead (native rule). */
-export function canAdjust(s: VariableState, cfg: VariableConfig, now: number, guardMs = NUDGE_GUARD_MS): boolean {
+/** Whether Undo and a re-aim are allowed: submitted, and the target still more than span + guard ahead (native rule). */
+export function canChange(s: VariableState, cfg: VariableConfig, now: number, guardMs = NUDGE_GUARD_MS): boolean {
   const left = remaining(s, cfg, now);
   return s.startedAt !== null && left !== null && left > cueSpan(cfg.interval, cfg.beeps) + guardMs;
 }
 
-/** One frame earlier (-1) or later (+1). */
-export function adjust(s: VariableState, delta: 1 | -1, cfg: VariableConfig, now: number, guardMs = NUDGE_GUARD_MS): Step {
-  if (s.startedAt === null) return { ok: false, reason: 'not running' };
-  if (s.frame === null) return { ok: false, reason: 'not submitted' };
-  if (!canAdjust(s, cfg, now, guardMs)) return { ok: false, reason: remaining(s, cfg, now)! <= 0 ? 'finished' : 'too close' };
-  return { ok: true, state: { ...s, adjusted: s.adjusted + delta } };
-}
-
-/** Undo cancels the submission (and its +/- presses). The stopwatch keeps running. */
+/** Undo cancels the submission. The stopwatch keeps running. */
 export function undo(s: VariableState, cfg: VariableConfig, now: number): Step {
   if (s.startedAt === null) return { ok: false, reason: 'not running' };
   if (s.frame === null) return { ok: false, reason: 'not submitted' };
   if (remaining(s, cfg, now)! <= 0) return { ok: false, reason: 'finished' };
-  return { ok: true, state: { ...s, frame: null, adjusted: 0 } };
+  return { ok: true, state: { ...s, frame: null } };
 }
 
 /** Cues for the submitted target, earliest first (empty before Submit). */

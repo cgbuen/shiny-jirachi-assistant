@@ -131,19 +131,6 @@ describe('Nudge panel', () => {
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));
     expect(screen.getByTestId('armed-target').textContent).toBe(before);
   });
-
-  it('plus and minus one frame change the shown target and Undo steps back', async () => {
-    await armed();
-    const before = screen.getByTestId('armed-target').textContent;
-    fireEvent.click(run().getByRole('button', { name: '+1 frame' }));
-    expect(screen.getByTestId('armed-target').textContent).toContain('+1 frames');
-    const n = bestNudgeAt(R, OUTCOMES[7]!, P + 1); // the nudge follows the play time actually aimed at
-    if (n) expect(values()).toEqual(variantValues(n.variant));
-    else expect(noNudge()).toBe(true);
-    fireEvent.click(run().getByRole('button', { name: 'Undo' }));
-    expect(screen.getByTestId('armed-target').textContent).toBe(before);
-    expect((run().getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
-  });
 });
 
 function asFor(i: number) { return OUTCOMES[i]!; }

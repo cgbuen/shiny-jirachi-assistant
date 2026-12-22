@@ -22,12 +22,12 @@ Status of each SPEC section 9 criterion. **Met** has evidence named. **Unmet** i
 | 16 | Fixed 567928/73886/249918 accepted, last cue on the offset | Met | `scheduler.test.ts`, `timers-fixed.test.tsx` |
 | 17 | Frame 4413 and Offset 494042, 9m02s26f differs by 60,256 or 60,257 | Met | `flowplan.test.ts` |
 | 18 | Fixed timer validation per field | Met | `timerspec.test.ts` "has a specific message for each field..." |
-| 19 | Run: countdown, greyed targets with reason, Undo and +/-, nothing starts on its own | Met | `run-target.test.tsx` "greys targets closer than...", `run-state.test.ts` "armedAdjust... Undo restores it", `armed-view` tests. "Nothing starts without a click" is by construction, not a test |
+| 19 | Run: countdown, greyed targets with reason, Undo, nothing starts on its own | Met | `run-target.test.tsx` "greys targets closer than...", `run-state.test.ts` "reaim... Undo goes back", `armed-view` tests. "Nothing starts without a click" is by construction, not a test |
 | 20 | Plan step holds four fields, name and gender lock after TID, starter and clock lock when armed, dimmed tab bar, sweep bar in every armed state | Met | `run-steps.test.tsx` (4 fields, lock after picking a row), `run-state.test.ts` lock rules. Sweep bar in every armed state: confirm in the browser pass |
 | 21 | Ticking an encounter updates the Nudge list, stale warning | Met | `nudge-panel.test.tsx` "starts with nothing seen, and ticking a species...", "warns when a marked item no longer applies" |
 | 22 | Cue error at most half a frame in a test, and a real-device measurement recorded | Partly | Test: `cues.test.ts` (30, 60, 120, 144 Hz style cases). Real-device: spike measurement is recorded (`tasks/spike.md`, 7.8ms max at 59.88Hz) but the capture-card measurement is **Unverified** (device checklist) |
 | 23 | A hidden tab or an interval under 334ms gives the warning | Met | The 334ms warning: `cues.test.ts`, `cue-ui.test.tsx`. The hidden tab warning (built 21 Dec 2026): `cue-ui.test.tsx` "hidden tab warning" (5 tests, jsdom). Not yet seen in a real browser, and the device checklist item in section 1 is the owner's check |
-| 24 | Practice reports mean, SD, bias in ms and frames, Apply bias moves the Offset | Met | `practice.test.ts`, `practice.test.tsx` (now per cue type) |
+| 24 | Practice mode (removed: bias is set from the Log shift) | n/a | Practice and its tests were removed |
 | 25 | All 65,536 seeds equal Jirachi_Spreads.txt, seed 2354 | Met | `identify-gen.test.ts` |
 | 26 | 54 candidates, 31 Salac, 2354 among them and not Salac | Met | `identify-search.test.ts` |
 | 27 | Stats at level 5 and the five seeds at level 10 | Met | `identify-search.test.ts` "every candidate shows the same stats at level 5, and at level 10 the five seeds give five distinct lines" |

@@ -20,6 +20,15 @@ const goto = (name: string) => fireEvent.click(screen.getByRole('tab', { name })
 const type = (scope: ReturnType<typeof panel>, label: string, v: string) => fireEvent.input(scope.getByLabelText(label), { target: { value: v } });
 const mount = (store: KeyValueStore, extra: object = {}) => render(<App store={store} reducedMotion={false} {...extra} />);
 
+describe('bias help', () => {
+  it('the Bias field has a tip saying which way to change it', () => {
+    mount(memoryStore());
+    goto('Settings');
+    const tip = panel('settings').getAllByRole('note').find((n) => /raise it by the miss/.test(n.getAttribute('aria-label') ?? ''));
+    expect(tip).toBeDefined();
+  });
+});
+
 describe('bias for each cue type', () => {
   it('an older save with one bias becomes the Visual bias, and the other types start at 0', () => {
     const store = memoryStore();
@@ -248,6 +257,6 @@ describe('Settings reach the Run', () => {
     act(() => { const f = frameCb; frameCb = null; f?.(clock); });
     await waitFor(() => expect(screen.getByTestId('nudge-line')).toBeTruthy());
     expect(document.querySelector('[data-testid=nudge-panel]')).toBeNull();
-    expect((run.getByRole('button', { name: '+1 frame' }) as HTMLButtonElement).disabled).toBe(true); // locked for the span
+    expect(run.getByText(/Locked: the cue span is about to start/)).toBeTruthy(); // Undo and Re-submit are locked for the span
   });
 });

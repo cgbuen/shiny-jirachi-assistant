@@ -30,7 +30,7 @@ const cueSnapshot = (c: Context) => ({ interval: c.runCues.interval, beeps: c.ru
  */
 export function attemptFromRun(run: RunState, ctx: Context): Attempt | null {
   if (run.id === null || run.target === null || run.engine === null) return null;
-  const frames = run.target + run.engine.adjusted;
+  const frames = run.target;
   const seen = { seenZigzagoon: run.seen.zigzagoon, seenWurmple: run.seen.wurmple, seenWingull: run.seen.wingull };
   const base: Character = { ...runCharacter(run), ...seen };
   const nudge = bestNudgeAt(base, outcomeFor(run.seen), frames);

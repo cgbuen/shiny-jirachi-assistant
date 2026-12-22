@@ -6,7 +6,7 @@ import { FieldGroup, InfoTip, NumberField, Segmented } from './controls';
 const MODES = [{ value: 'visual', label: 'Visual' }, { value: 'audio', label: 'Audio' }, { value: 'both', label: 'Both' }] as const;
 const SOUND_LABELS: Record<BeepId, string> = { ping1: 'Ping 1', ping2: 'Ping 2', click1: 'Click', clack: 'Clack' };
 
-export const MODE_TIP = 'Visual flashes the cue panel. Audio plays a sound and shows the sweep bar, with no flash. Both does both, but the display delay and the audio delay are set separately, so the flash and the sound can land at different moments and it is not clear which to trust: pick one to press on. Bluetooth speakers and headphones often add 100ms or more that the page cannot measure, so set the audio delay from a Practice run on the output you will use.';
+export const MODE_TIP = 'Visual flashes the cue panel. Audio plays a sound and shows the sweep bar, with no flash. Both does both, but the display delay and the audio delay are set separately, so the flash and the sound can land at different moments and it is not clear which to trust: pick one to press on. Bluetooth speakers and headphones often add 100ms or more that the page cannot measure, so if your saves land early or late with one output, change Bias for Audio.';
 
 /** What the browser says the output delay is, in whole ms, or null when it does not say (or says 0). */
 export function outputDelayMs(ctx: { outputLatency?: number; baseLatency?: number } | undefined): number | null {
@@ -51,7 +51,7 @@ export function AudioControls(props: { id: string; settings: CueSettings; onChan
             <button type="button" class="btn" onClick={() => play(false)}>Play sound</button>
             <button type="button" class="btn" onClick={() => play(true)}>Play final cue sound</button>
           </div>
-          {reported === null ? null : <p class="mute small" data-testid="output-delay">This browser reports about {reported}ms between playing a sound and it leaving the device. That is a hint only: it is not applied, and it cannot see Bluetooth or speaker delay. Set the audio delay from a Practice run.</p>}
+          {reported === null ? null : <p class="mute small" data-testid="output-delay">This browser reports about {reported}ms between playing a sound and it leaving the device. That is a hint only: it is not applied, and it cannot see Bluetooth or speaker delay. If saves land early or late with this output, change Bias.</p>}
           {note ? <p class="notice" role="status">{note}</p> : null}
         </>
       ) : null}
