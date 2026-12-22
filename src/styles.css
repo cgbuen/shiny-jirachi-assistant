@@ -44,9 +44,9 @@ h3 { font-size: 15px; }
 
 /* Layout */
 .app { max-width: 1280px; margin: 0 auto; padding: 14px 18px 40px; }
-.titlebar { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 8px 14px; background: var(--grey); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }
-.titlebar > strong { min-width: 0; }
-.logo { flex: none; block-size: 28px; inline-size: auto; }
+.titlebar { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 14px; background: var(--grey); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+.titlebar > strong { min-width: 0; font-size: clamp(17px, 4.8vw, 24px); line-height: 1.2; text-wrap: balance; }
+.logo { flex: none; block-size: clamp(32px, 9vw, 44px); inline-size: auto; }
 .hero { display: block; inline-size: min(200px, 100%); block-size: auto; margin: 0 auto var(--s4); }
 .pill { border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font: 13px var(--mono); background: var(--panel); }
 .pill.warn { color: var(--warn); border-color: var(--warn); }
