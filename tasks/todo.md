@@ -92,8 +92,8 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Result:** 39 tests pass; typecheck, lint, build clean. In `dist/index.html` (Chrome): R gives F500 at 8m02s27f and F4FD at 8m02s24f, 1 network request (the document), no console messages, state restored after reload, 19,999 rows (range 9999) render in about 0.75s. The "shiny seed" tag arrives with Task 6. Last acceptance item (Run character untouched) holds trivially until Task 12 since the Calculator owns separate state in its own storage section.
 
 ### Checkpoint 1: Calculator
-- [ ] All tests, typecheck, lint, build pass
-- [ ] R verified in the real page; zero network requests; persistence works from the chosen file location (T1 result)
+- [x] All tests, typecheck, lint, build pass
+- [x] R verified in the real page; zero network requests; persistence works from the chosen file location (T1 result)
 - [ ] **Review with owner before proceeding**
 
 ---
@@ -181,8 +181,8 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Result:** 180 tests pass (11 flowplan, 12 timerspec, 2 UI); typecheck, lint, build clean. Golden `test/golden/flowplan.json` is the native `FlowTimerPlan.numbers` over a grid of id frames and play times plus random constants and exact .5 cases (byte-identical on re-run). Rounding is half away from zero like the native code (JavaScript's `Math.round` differs on negative halves). Bias is tested as equivalent to shifting the play time. In `dist/index.html` (Chrome): R at 8m02s27f with idFrame 4500 shows Frame 4413 and Offset 494042, idFrame persists, no console messages. Timer validation follows the native rules but gives one message per field, does no wraparound arithmetic (the native code wraps `interval * (beeps - 1)` in 32 bits) and treats 0 beeps as no cues. The constants in the box are read-only until Settings (Task 14). Mutations (rounding, bias, id adjustment sign, delay sign, both limits, sorting, `-0` parsing, span formula) each fail a test.
 
 ### Checkpoint 2: Core and Targets
-- [ ] All core modules golden-tested; mutation spot-checks on T5 and T5a pass; planner timing recorded
-- [ ] Calculator target finder reference counts and timing verified in a browser
+- [x] All core modules golden-tested; mutation spot-checks on T5 and T5a pass; planner timing recorded
+- [x] Calculator target finder reference counts and timing verified in a browser
 - [ ] **Review with owner before proceeding**
 
 ---
@@ -192,11 +192,11 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### [x] Task 9: Core: scheduler
 **Description:** Pure functions over an injected clock: cue times for the Fixed timer and the Variable Offset engine, Submit enable rules, ± frame, Undo, remaining time, reachability with margin (cue span plus 3s).
 **Acceptance criteria:**
-- [ ] Fixed: j-th cue at `offset - j*interval`; the last cue exactly at the offset.
-- [ ] Variable: target `= start + frame/fps*1000 + offset + adjusted`; Submit enabled only while running, not already submitted, and the target at least `interval*(beeps-1)` ahead; ± moves one frame (`1000/fps` ms); Undo restores.
-- [ ] Reachability: a target closer than span + margin is flagged with a reason; "next target" is +3599 frames when the same seed repeats.
+- [x] Fixed: j-th cue at `offset - j*interval`; the last cue exactly at the offset.
+- [x] Variable: target `= start + frame/fps*1000 + offset + adjusted`; Submit enabled only while running, not already submitted, and the target at least `interval*(beeps-1)` ahead; ± moves one frame (`1000/fps` ms); Undo restores.
+- [x] Reachability: a target closer than span + margin is flagged with a reason; "next target" is +3599 frames when the same seed repeats.
 **Verification:**
-- [ ] `npm test -- scheduler` with a fake clock; edge cases at exact thresholds.
+- [x] `npm test -- scheduler` with a fake clock; edge cases at exact thresholds.
 **Dependencies:** Task 8
 **Files likely touched:** `src/core/scheduler.ts`, `test/scheduler.test.ts`
 **Scope:** S
@@ -205,11 +205,11 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### [x] Task 10: Visual cue renderer
 **Description:** `requestAnimationFrame` engine that fires each cue on the display frame nearest its time, renders a flash and an optional sweep bar, with latency offset and photosensitivity rules.
 **Acceptance criteria:**
-- [ ] Pure selection function: for simulated frame times at 60, 120 and 30Hz, the chosen frame is within half a frame of the target.
-- [ ] Final cue has a distinct color; flash length configurable (default 120ms); latency offset signed; "no flashing" switch.
-- [ ] Interval below 334ms triggers a warning and explicit confirmation; `prefers-reduced-motion` defaults to the sweep bar.
+- [x] Pure selection function: for simulated frame times at 60, 120 and 30Hz, the chosen frame is within half a frame of the target.
+- [x] Final cue has a distinct color; flash length configurable (default 120ms); latency offset signed; "no flashing" switch.
+- [x] Interval below 334ms triggers a warning and explicit confirmation; `prefers-reduced-motion` defaults to the sweep bar.
 **Verification:**
-- [ ] Unit tests for selection and gating; real-browser run recording the observed error per cue (feeds T21's device checklist).
+- [x] Unit tests for selection and gating; real-browser run recording the observed error per cue (feeds T21's device checklist).
 **Dependencies:** Task 9
 **Files likely touched:** `src/cues/raf-engine.ts`, `src/cues/render.tsx`, `src/cues/gating.ts`, `test/cues.test.ts`
 **Scope:** M
@@ -219,11 +219,11 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### [x] Task 11: Timers tab: manual Fixed Offset timer
 **Description:** Single timer row with validation messages, countdown display, start/stop and cue via T10. No file save or load. The Practice sub-view arrives in Task 15.
 **Acceptance criteria:**
-- [ ] `567928/73886/249918`, interval 500, beeps 5 is accepted; the last cue of each offset coincides with it.
-- [ ] Errors shown per field exactly as T8 defines; Start disabled while invalid.
-- [ ] The three fields persist with the other settings; no save or load buttons.
+- [x] `567928/73886/249918`, interval 500, beeps 5 is accepted; the last cue of each offset coincides with it.
+- [x] Errors shown per field exactly as T8 defines; Start disabled while invalid.
+- [x] The three fields persist with the other settings; no save or load buttons.
 **Verification:**
-- [ ] Component tests; manual run with a 5s timer in a real browser.
+- [x] Component tests; manual run with a 5s timer in a real browser.
 **Dependencies:** Tasks 8, 9, 10
 **Files likely touched:** `src/ui/timers-fixed.tsx`, `src/state/timer.ts`, `test/timers-fixed.test.tsx`
 **Scope:** M
@@ -232,11 +232,11 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### [x] Task 12: Run screen, part 1: Plan, Start, TID
 **Description:** The stepper shell and its first three steps. Plan (name keypad, gender, starter, clock only, with the lock rules), Start (stopwatch), and TID (Gen III lookup panel that sets `idFrame` and the SID and locks name and gender). A finished step collapses to a summary; later steps stay locked; the Plan row stays visible.
 **Acceptance criteria:**
-- [ ] Plan holds only name, gender, starter and clock; the rival's starter is shown as derived; the clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00 in that order.
-- [ ] Start begins a stopwatch only on a click. TID 17070 lists frame 4500 with SID 2128; several matches are all shown; picking one sets `idFrame`.
-- [ ] After the TID is entered, name and gender show a lock and cannot be edited; starter and clock remain editable until arming.
+- [x] Plan holds only name, gender, starter and clock; the rival's starter is shown as derived; the clock choices are labelled XX:00 (no change) / XX:01-59 (nudge) / 00:00 in that order.
+- [x] Start begins a stopwatch only on a click. TID 17070 lists frame 4500 with SID 2128; several matches are all shown; picking one sets `idFrame`.
+- [x] After the TID is entered, name and gender show a lock and cannot be edited; starter and clock remain editable until arming.
 **Verification:**
-- [ ] Component tests for the step states and locks; manual check in a browser.
+- [x] Component tests for the step states and locks; manual check in a browser.
 **Dependencies:** Tasks 3a, 4 (name keypad component), 7, 10
 **Files likely touched:** `src/ui/run.tsx`, `src/ui/plan-step.tsx`, `src/ui/lookup-panel.tsx`, `src/state/run.ts`, `test/run-steps.test.tsx`
 **Scope:** M
@@ -245,12 +245,12 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 ### [x] Task 13: Run screen, part 2: Target step and Arm
 **Description:** The Target step (coverage-ranked list, per-outcome detail, "too close" greying, next target, the no-good-path banner with alternatives that update the Plan) and the Arm step (Frame/Offset, plus and minus frame, Undo, Arm).
 **Acceptance criteria:**
-- [ ] For R with `idFrame` 4500 and the 8m02s27f target: Frame 4413, Offset 494042 shown and used.
-- [ ] The list uses Task 5a ranking; targets within span + 3s of the elapsed time are greyed with the reason; "next target" moves +3599 frames.
-- [ ] When the preferred path is not good (Task 7a), the banner and alternatives appear; picking one updates the Plan (and the rival's starter) and refreshes the list.
-- [ ] Nothing arms by itself; Arm switches to the armed view.
+- [x] For R with `idFrame` 4500 and the 8m02s27f target: Frame 4413, Offset 494042 shown and used.
+- [x] The list uses Task 5a ranking; targets within span + 3s of the elapsed time are greyed with the reason; "next target" moves +3599 frames.
+- [x] When the preferred path is not good (Task 7a), the banner and alternatives appear; picking one updates the Plan (and the rival's starter) and refreshes the list.
+- [x] Nothing arms by itself; Arm switches to the armed view.
 **Verification:**
-- [ ] Fake-clock tests for the Target and Arm flow; manual run in a real browser.
+- [x] Fake-clock tests for the Target and Arm flow; manual run in a real browser.
 **Dependencies:** Tasks 5a, 6, 7a, 8, 9, 12
 **Files likely touched:** `src/ui/run-target.tsx`, `src/ui/run-arm.tsx`, `src/state/run.ts`, `test/run-target.test.tsx`
 **Scope:** M
@@ -295,7 +295,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 
 ### Checkpoint 3: Timer and Run
 - [ ] End-to-end Run flow works for R in a real browser (plan, start, TID 17070, target, arm, nudge, countdown, cue, done)
-- [ ] Fake-clock tests cover every timer rule; cue error measurement recorded
+- [x] Fake-clock tests cover every timer rule; cue error measurement recorded (Browser measurement is in Task 10; the capture-setup measurement is on the device checklist.)
 - [ ] **Review with owner; device checklist begins on the owner's capture setup**
 
 ---
@@ -379,7 +379,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 - [x] `dist/index.html` under 500 KB, zero network requests (DevTools), opens from `file://`.
 - [x] `tasks/device-checklist.md` lists the measurements the owner must run (cue error with the capture setup, practice results) and records any done.
 **Verification:**
-- [ ] `npm run build`, DevTools network panel, size check, manual keyboard pass.
+- [x] `npm run build`, DevTools network panel, size check, manual keyboard pass.
 **Dependencies:** Tasks 15, 20
 **Files likely touched:** `tasks/mutation.md`, `tasks/device-checklist.md`, small fixes across `src/ui/*`
 **Scope:** M
