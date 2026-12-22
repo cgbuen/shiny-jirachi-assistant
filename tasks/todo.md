@@ -389,7 +389,7 @@ Every task also clears the standing bar: `npm test`, `npm run typecheck` and `np
 **Description:** Walk every success criterion in the spec, mark each met, unmet or unverified; write a short README with build, open and usage instructions and the known limits.
 **Acceptance criteria:**
 - [x] A table of every spec success criterion with status and evidence (test name or measurement).
-- [x] README covers run from `file://`, local-server fallback, regenerating golden data, known limits (visible tab, no hotkeys, unconfirmed model).
+- [x] README covers run from `file://`, local-server fallback, regenerating golden data, known limits (visible tab, no hotkeys, unconfirmed model). (Trimmed later at the owner's request to the essentials: open, limits, develop, golden data, licence. Usage and hardware are on the About tab.)
 **Verification:**
 - [x] All commands in the spec's section 3 run clean.
 - [ ] Owner review.

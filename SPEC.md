@@ -87,7 +87,7 @@ Unit + golden:  npm test                   # vitest run
 Watch tests:    npm run test:watch
 Build:          npm run build              # dist/index.html, single file
 Open build:     npm run preview            # or open dist/index.html directly
-Regenerate golden data from the Swift apps and the original data files (macOS only):
+Regenerate golden data from the Swift apps and the original data files (macOS only, author only: the Swift ports are not published and must sit next to this folder):
                 npm run gen-golden         # tools/golden/gen.sh, see section 7
 ```
 

@@ -40,6 +40,11 @@ Sound files (src/cues/beeps.ts): ping1, ping2, click1 and clack
   none), and they are included without explicit permission. They will be removed
   or replaced on request.
 
+Test data (test/golden/*.json)
+  Expected values for the tests, produced by private macOS ports of rschecksum,
+  Pandora's Box and FlowTimer that are not part of this repository. The values
+  are numbers only. None of the original or ported code is included.
+
 Jirachi_Search, Jirachi_Identifier and Jirachi_Spreads.txt
   Obtained in the zip linked from a YouTube guide by Papa Jefe. The author is
   not confirmed. No code from them is included. Their results were used to check
