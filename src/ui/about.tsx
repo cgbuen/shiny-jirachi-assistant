@@ -8,52 +8,65 @@ import { SeedTable } from './seed-table';
 export function About() {
   return (
     <>
-      <Card title="Overview">
-        <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
-        <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options to adjust update accordingly, and the target countdown time moves only if no game option adjustments allow you to reach a shiny seed.</p>
-        <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum bonus disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
-      </Card>
-      <Card title="Required hardware">
-        <ul>
-          <li>GameCube</li>
-          <li>Game Boy Advance (or Game Boy Player, either with disc or Game Boy Interface, if your GameCube is modded)</li>
-          <li>GameCube to Game Boy Advance link cable</li>
-          <li>Pokemon Colosseum Bonus Disc (US)</li>
-          <li>Pokemon Ruby or Sapphire with dead battery</li>
-        </ul>
-      </Card>
-      <Card title="Game notes">
-        <ul>
-          <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name as this has not been found to work.</li>
-          <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 is hard to precisely set and is untested.</li>
-          <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat your rival's starter.</li>
-          <li>Aim for 3 wild grass encounters. The default extra delay (9726) was calibrated to 3, and a different count may shift timing.</li>
-          <li>Only straight minimal runs have been tested working (i.e. the following have not been tested since runs skip/avoid these: starter nickname, wild encounter catches/defeats, more than 3 encounters, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.)</li>
-          <li>Not all minimal runs may lead to a shiny frame.</li>
-        </ul>
-      </Card>
-      <Card title="Assistant notes">
-        <ul>
-          <li>Keep the page/tab in front and visible (as your timing may otherwise be throttled).</li>
-          <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
-          <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. You can use the Export JSON button to save a backup.</li>
-        </ul>
-      </Card>
+      <div class="two">
+        <div>
+          <Card title="Overview">
+            <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
+            <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options to adjust update accordingly, and the target countdown time moves only if no game option adjustments allow you to reach a shiny seed.</p>
+            <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
+          </Card>
+          <Card title="Required hardware">
+            <ul>
+              <li>GameCube</li>
+              <li>Game Boy Advance (or Game Boy Player, either with disc or Game Boy Interface, if your GameCube is modded)</li>
+              <li>GameCube to Game Boy Advance link cable</li>
+              <li>Pokemon Colosseum Bonus Disc (US)</li>
+              <li>Pokemon Ruby or Sapphire with dead battery</li>
+            </ul>
+          </Card>
+        </div>
+        <div>
+          <Card title="Game notes">
+            <ul>
+              <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name as this has not been found to work.</li>
+              <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 is hard to set precisely and is untested.</li>
+              <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat the rival.</li>
+              <li>You are only able to receive a Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
+              <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay (9726) was calibrated to 3, and a different count may shift timing (i.e. purposefully trigger more encounters before going back to the lab if you don't have enough, or restart the process if you hit a fourth).</li>
+              <li>Only straight minimal runs have been tested working (the following have not been tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, more than 3 encounters, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.).</li>
+              <li>Not every minimal run reaches a shiny frame.</li>
+            </ul>
+          </Card>
+          <Card title="Assistant notes">
+            <ul>
+              <li>Keep the page/tab in front and visible (as your timing may otherwise be throttled).</li>
+              <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
+              <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. You can use the Export JSON button to save a backup.</li>
+            </ul>
+          </Card>
+        </div>
+      </div>
       <SeedTable />
-      <Card title="Sources">
-        <ul>
-          <li><strong><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a></strong> · ginzaru</li>
-          <li><strong><a href="https://github.com/Admiral-Fish/RNGReporter">RNG Reporter</a></strong> · (many names)</li>
-          <li><strong><a href="https://github.com/stringflow/FlowTimer-Java">FlowTimer</a></strong> · Gunnermaniac</li>
-          <li><strong><a href="https://www.youtube.com/watch?v=ZyXQyMUs8S8">YouTube guide</a></strong> · Professor Rex</li>
-          <li><strong><a href="https://www.youtube.com/watch?v=mCVlYlHl4TI">YouTube guide</a></strong> · Papa Jefe</li>
-          <li><strong><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled binary from bonus disc post</a></strong> · DRayX17</li>
-        </ul>
-      </Card>
-      <Card title="License">
-        <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
-        <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.</p>
-      </Card>
+      <div class="two">
+        <div>
+          <Card title="Sources">
+            <ul>
+              <li><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a> · ginzaru</li>
+              <li><a href="https://github.com/Admiral-Fish/RNGReporter">RNG Reporter</a> · (many names)</li>
+              <li><a href="https://github.com/stringflow/FlowTimer-Java">FlowTimer</a> · stringflow</li>
+              <li><a href="https://www.youtube.com/watch?v=ZyXQyMUs8S8">YouTube guide</a> · Professor Rex</li>
+              <li><a href="https://www.youtube.com/watch?v=mCVlYlHl4TI">YouTube guide</a> · Papa Jefe</li>
+              <li><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled Bonus Disc binary post</a> · DRayX17</li>
+            </ul>
+          </Card>
+        </div>
+        <div>
+          <Card title="License">
+            <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
+            <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.</p>
+          </Card>
+        </div>
+      </div>
     </>
   );
 }

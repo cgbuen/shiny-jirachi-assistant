@@ -285,9 +285,9 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 - **PWA / installable mode is not in version 1.** A service worker does not affect cue timing (it only affects how files are loaded), but it requires https or localhost (not `file://`), and can serve a stale version after an update. The app is now deployed, so it is a candidate for later (tasks/todo.md D2); until then the offline build covers offline use.
 
 ### 5.13 Deployment (added 21 Dec 2026)
-- **Hosting:** Cloudflare (Workers static assets), connected to the GitHub repo. A push to `main` runs `npm run build` and deploys `dist/`; other branches and PRs get preview URLs. The custom domain on a subdomain is handled by the owner outside the code.
+- **Hosting:** Vercel, connected to the GitHub repo (Vite preset: `npm run build`, output `dist/`). A push to `main` deploys to production; other branches and PRs get preview URLs. The custom domain on a subdomain is a CNAME in the owner's DNS to the target Vercel shows, so no DNS move is needed. (Cloudflare Workers was tried first on 21 Dec 2026 and dropped: a Worker's custom domain needs the whole DNS zone on Cloudflare, and the domain's DNS stays at Route 53.)
 - **Two builds, one source.** The default build is a normal site: hashed files in `dist/assets/` and the icons from `public/icons/` (favicon, 300 px icon, apple-touch-icon). The offline build (`--mode offline`) inlines everything, skips `public/` and strips the icon links, so it stays one file with no dead requests.
-- **Not started, tracked in tasks/todo.md:** cache headers (D1), a service worker (D2), a social share preview (D3).
+- **Not started, tracked in tasks/todo.md:** cache headers (D1), a service worker (D2), a social share preview (D3). Nothing in the app depends on the host.
 
 ## 6. Code style
 
@@ -406,7 +406,7 @@ Non-functional
 |---|---|
 | Hardware | Console plus capture card into the app's computer; delays handled by adjustment fields |
 | Cues | Visual first, then audio (built, with a per-cue-type bias) |
-| Hosting | Local first; deployed on Cloudflare since 21 Dec 2026, with the single-file build kept as `build:offline` |
+| Hosting | Local first; deployed on Vercel since 21 Dec 2026, with the single-file build kept as `build:offline` |
 | Timer rows | Single row |
 | Identifier | In version 1 |
 | Attempt log | In version 1 |

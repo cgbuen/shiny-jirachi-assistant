@@ -35,10 +35,10 @@ describe('About tab', () => {
     expect(items).toEqual([
       'rschecksum · ginzaru',
       'RNG Reporter · (many names)',
-      'FlowTimer · Gunnermaniac',
+      'FlowTimer · stringflow',
       'YouTube guide · Professor Rex',
       'YouTube guide · Papa Jefe',
-      'Dissembled binary from bonus disc post · DRayX17',
+      'Dissembled Bonus Disc binary post · DRayX17',
     ]);
     const links = within(sources).getAllByRole('link') as HTMLAnchorElement[];
     expect(links).toHaveLength(6);

@@ -38,6 +38,10 @@ h3 { font-size: 15px; }
 :where(.card, .step-body, .stack) > * + :is(.sub, .group-title) { margin-top: var(--s4); }
 :where(.card, .step-body, .body, .two > div, .stack, .armed-view) > .table-wrap + *, table + * { margin-top: var(--s4); }
 
+/* Line length: prose stays near 72 characters wide at any window width. Cards, tables and field rows keep the full width. */
+:root { --measure: 72ch; }
+:where(.body, .card, .step-body, .stack, .armed-view, .results) > :is(p, ul, ol, .small) { max-inline-size: var(--measure); text-wrap: pretty; }
+
 /* Layout */
 .app { max-width: 1280px; margin: 0 auto; padding: 14px 18px 40px; }
 .titlebar { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 8px 14px; background: var(--grey); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }

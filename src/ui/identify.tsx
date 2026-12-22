@@ -210,7 +210,20 @@ export function Identify(props: {
                 </table>
               </div>
               {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
-              {props.hasIds ? <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, the options and encounters of the last armed target, TID {props.character.tid} SID {props.character.sid}). With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends. They show when a save would give each seed, so a candidate can be compared with when the save was really made.{aimFrames !== null ? ' The times nearest the aimed time come first, each with how many frames it is from it. The near check uses the time with the fewest option changes, because a plan that was followed needs none.' : ''}</p> : null}
+              {props.hasIds ? (
+                <details>
+                  <summary class="mute small">How the play times are worked out</summary>
+                  <div class="stack">
+                    <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, TID {props.character.tid} SID {props.character.sid}).</p>
+                    <ul class="mute small">
+                      <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
+                      <li>They use the options and encounters of the last armed target. With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
+                      {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}
+                      {aimFrames !== null ? <li>The near check uses the time with the fewest option changes, because a plan that was followed needs none.</li> : null}
+                    </ul>
+                  </div>
+                </details>
+              ) : null}
               {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
               <div class="row">
                 <button type="button" class="btn" onClick={copy}>Copy</button>
