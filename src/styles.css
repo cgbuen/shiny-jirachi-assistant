@@ -145,8 +145,8 @@ textarea.input { height: auto; padding: 6px 9px; }
 .finder-status progress { width: 100%; height: 8px; }
 .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .table-wrap.short { max-height: 340px; }
-/* The Target list: about 55% of the window so the controls above and the Next target bar below stay in view, never under 5 rows (about 250px). */
-.table-wrap.targets { max-height: clamp(250px, 55vh, 480px); }
+/* The Target list: about 42% of the window so the controls above and the bar below stay in view. */
+.table-wrap.targets { max-height: clamp(220px, 42vh, 400px); }
 .table-wrap.compact { max-height: 200px; width: fit-content; max-width: 100%; }
 .table-wrap.compact table { width: auto; }
 .table-wrap.compact :is(th, td) { padding: 3px 14px 3px 9px; }
@@ -179,18 +179,17 @@ table.spread :is(th, td).r { text-align: right; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { padding: 5px 9px; text-align: left; border-bottom: 1px solid var(--line); }
 th { position: sticky; top: 0; background: var(--panel); color: var(--mute); font-size: 12px; }
-tbody tr { cursor: pointer; }
+/* Only rows that can be clicked get the pointer: the picking tables (aria-selected) and the Identify candidates. */
+tr[aria-selected], tr.pick { cursor: pointer; }
 tr.center td { background: var(--hi); }
 tr.sel td { background: var(--accent); color: var(--accent-ink); }
 tr.sel .tag { color: inherit; border-color: currentColor; }
-tr.pick { cursor: pointer; }
-/* The row clicked to go with a Log button: an outline, so it differs from the solid fill of a near match (tr.sel). */
-tr.picked td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
-tr.picked td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
-tr.picked td:last-child { box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
-tr.picked:not(.sel) td { background: var(--hi); }
+/* One meaning everywhere: the solid fill (tr.sel) is the row you chose, the pale tint (tr.center) is a row the app singled out. */
 /* Keeps the current row as tall as the rows that hold a Use button. */
 .btn.spacer { display: inline-block; visibility: hidden; }
+/* The bar under a long list stays at the bottom of the window while the list is on screen, so its button is never scrolled away. */
+.btn-time { font-size: 13px; margin-inline-start: .25em; } /* the time in the Use button is the same size as the table's times */
+.sticky-bar { position: sticky; bottom: 0; z-index: 2; background: var(--panel); padding-block: var(--s2); }
 tr.grey td { color: var(--mute); background: var(--grey); }
 tr[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
 .big-numbers { gap: 36px; }
@@ -234,6 +233,7 @@ details[open] > summary + * { margin-top: var(--s2); }
 .run-bar { justify-content: space-between; }
 .start-over { gap: 10px; }
 .table-actions { align-items: center; }
+.note-row { align-items: center; justify-content: space-between; flex-wrap: nowrap; }
 
 /* Nudge, Identify, Settings */
 .nudge-line { display: inline-block; }

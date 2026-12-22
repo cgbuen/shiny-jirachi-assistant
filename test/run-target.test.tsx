@@ -97,7 +97,7 @@ describe('Target step', () => {
     const row = targets().find((tr) => cell(tr, 0) === '08m 02s 27F');
     expect(row).toBeTruthy();
     fireEvent.click(row!);
-    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
+    fireEvent.click(screen.getByTestId('use-target'));
     expect(mode('arm')).toBe('active');
     expect(run().getByLabelText('Frame').textContent).toBe('4413');
     expect(run().getByLabelText('Offset').textContent).toBe('494042');
@@ -127,7 +127,7 @@ describe('Target step', () => {
     expect(targets().find((tr) => cell(tr, 0) === second)!.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(rows[0]!, { key: ' ' });
     expect(targets().find((tr) => cell(tr, 0) === first)!.getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
+    fireEvent.click(screen.getByTestId('use-target'));
     expect(mode('arm')).toBe('active');
   });
 
@@ -163,8 +163,7 @@ describe('Target step', () => {
     expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 5.0s (span 2.0s + 3.0s)');
     expect([...document.querySelectorAll('[data-testid=targets] thead th')].map((th) => th.textContent)).not.toContain('Status');
     fireEvent.click(grey);
-    expect(grey.querySelector('button')).toBeNull(); // a too close row has no Use button
-    expect(grey.querySelector('.spacer')).not.toBeNull(); // but keeps its space, so the column does not change width
+    expect((screen.getByTestId('use-target') as HTMLButtonElement).disabled).toBe(true); // a too close row can be selected but not used
     expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0s needed/);
   });
 
@@ -261,22 +260,22 @@ describe('Target step', () => {
       await toTarget(eightMin, 'Mudkip', mixed);
       await waitTargets();
       fireEvent.change(natureSelect()!, { target: { value: String(ECDD) } });
-      fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
+      fireEvent.click(screen.getByTestId('use-target'));
       expect(mode('arm')).toBe('active');
       // Arm step shows the target: the Docile play time
       expect(stepEl('arm').textContent).toContain(formatPlayTime(start + 3600));
     });
   });
 
-  it('every usable row has its own Use button that picks that row, all look the same, and the bar has no Use', async () => {
+  it('the rows hold no buttons: click one to select it, and the Use button under the table names it and picks it', async () => {
     await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     fireEvent.click(run().getByLabelText('Off'));
-    const buttons = () => targets().map((tr) => tr.querySelector('button')!);
-    expect(buttons().every((b) => b.textContent === 'Use')).toBe(true);
-    expect(buttons().some((b) => b.classList.contains('primary'))).toBe(false); // the selected row's is not filled, it would blend into the highlight
-    expect(within(screen.getByTestId('target-actions')).queryByText(/Use this target/)).toBeNull();
-    fireEvent.click(buttons()[1]!); // the second row, not selected
+    expect(targets().every((tr) => tr.querySelector('button') === null)).toBe(true);
+    expect(screen.getByTestId('use-target').textContent).toBe(`Use ${formatPlayTime(R_PLAY)}`); // the first usable row is selected by default
+    fireEvent.click(targets()[1]!); // the second row
+    expect(screen.getByTestId('use-target').textContent).toBe(`Use ${formatPlayTime(R_PLAY + 600)}`);
+    fireEvent.click(screen.getByTestId('use-target'));
     expect(mode('arm')).toBe('active');
     expect(stepEl('arm').textContent).toContain(formatPlayTime(R_PLAY + 600));
   });
@@ -287,7 +286,7 @@ describe('Target step', () => {
     const before = screen.getByTestId('selected-target').textContent!;
     const t0 = /Selected (\d+)m (\d+)s (\d+)F/.exec(before)!;
     const frames = playTimeFrames(+t0[1]!, +t0[2]!, +t0[3]!);
-    fireEvent.click(run().getByText('Next target (+3599 frames)'));
+    fireEvent.click(run().getByText('Next target'));
     const after = /Selected (\d+)m (\d+)s (\d+)F/.exec(screen.getByTestId('selected-target').textContent!)!;
     expect(playTimeFrames(+after[1]!, +after[2]!, +after[3]!)).toBe(frames + 3599);
   });
@@ -296,7 +295,7 @@ describe('Target step', () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     for (const id of ['alternatives', 'targets']) {
-      if (id === 'targets') fireEvent.click(within(document.querySelector('[data-testid=alternatives] tr[aria-current=true]') as HTMLElement).getByText('Keep')); // the list is its own view
+      if (id === 'targets') fireEvent.click(screen.getByTestId('use-option')); // Keep (the current row is selected): the list is its own view
       expect([...document.querySelectorAll(`[data-testid=${id}] thead th`)].map((th) => th.firstChild?.textContent)).toContain('Natures');
       const rows = [...document.querySelectorAll(`[data-testid=${id}] tbody tr`)].filter((tr) => cell(tr, 1) !== '-');
       expect(rows.length).toBeGreaterThan(0);
@@ -359,16 +358,21 @@ describe('no good path', () => {
     // a combination that reaches no shiny seed at all is not offered (the current choice always is)
     for (const tr of alts) if (tr.getAttribute('aria-current') !== 'true') expect(cell(tr, 3)).not.toBe('0 / 8');
     const current = alts.filter((tr) => tr.getAttribute('aria-current') === 'true');
-    expect(current).toHaveLength(1); // the current choice is shown, highlighted, with Keep and no Use button
+    expect(current).toHaveLength(1); // the current choice is shown and highlighted, and the button under the table says Keep
     expect(`${cell(current[0]!, 4)}|${cell(current[0]!, 5)}`).toBe('Mudkip|XX:00');
     expect(current[0]!.classList.contains('sel')).toBe(true);
-    expect(within(current[0] as HTMLElement).queryByText('Use')).toBeNull();
-    expect(within(current[0] as HTMLElement).getByText('Keep')).toBeDefined();
+    expect(alts.every((tr) => tr.querySelector('button') === null)).toBe(true); // the rows hold no buttons
+    expect(cell(current[0]!, 6)).toContain('current choice');
+    expect(screen.getByTestId('use-option').textContent).toBe('Keep Mudkip · XX:00');
     expect(document.querySelector('[data-testid=targets]')).toBeNull(); // the options come first, the targets are a second view
     expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 7)).toEqual(['Best play time', 'Shiny seeds', 'Natures', 'Best coverage', 'Starter', 'Clock', 'Note']);
     for (const phrase of ['(no change)', '(nudge)', 'mash A', 'hard to set exactly']) expect(document.querySelector('[data-testid=alternatives]')!.textContent).not.toContain(phrase);
     const torchic = alts.find((tr) => cell(tr, 4) === 'Torchic' && cell(tr, 5) === 'XX:00')!;
-    fireEvent.click(within(torchic as HTMLElement).getByText('Use'));
+    fireEvent.click(torchic);
+    expect(torchic.classList.contains('sel')).toBe(true); // clicking highlights it, and the button names it
+    expect(current[0]!.classList.contains('sel')).toBe(false);
+    expect(screen.getByTestId('use-option').textContent).toBe('Use Torchic · XX:00');
+    fireEvent.click(screen.getByTestId('use-option'));
     expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
     await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Torchic · XX:00'), { timeout: 30_000 });
     // the rival follows the starter
@@ -383,7 +387,7 @@ describe('no good path', () => {
   it('Keep shows the targets of the current choice without changing the Plan', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
-    fireEvent.click(within(document.querySelector('[data-testid=alternatives] tr[aria-current=true]') as HTMLElement).getByText('Keep'));
+    fireEvent.click(screen.getByTestId('use-option'));
     expect(stepEl('plan').textContent).toContain('Mudkip · XX:00');
     await waitFor(() => expect(document.querySelector('[data-testid=targets]')).toBeTruthy());
     expect(screen.getByTestId('target-count').textContent).not.toContain('minimum');
@@ -432,7 +436,7 @@ describe('Arm and the armed view', () => {
     await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     fireEvent.click(targets().find((tr) => cell(tr, 0) === target)!);
-    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
+    fireEvent.click(screen.getByTestId('use-target'));
   }
   const T_MS = targetForPlay(playTimeFrames(8, 2, 27), 4500, DEFAULT_PLAN);
 

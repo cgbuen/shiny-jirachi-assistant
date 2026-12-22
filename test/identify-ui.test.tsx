@@ -205,8 +205,8 @@ describe('Identify tab', () => {
         mount({ lastAim, timesRunner: (() => runner) as never });
         own();
         type(screen.getByLabelText('Hit window'), '100');
-        await waitFor(() => expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.className).toContain('sel'));
-        expect(rows().filter((x) => x.className.includes('sel'))).toHaveLength(1);
+        await waitFor(() => expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.className).toContain('center'));
+        expect(rows().filter((x) => x.classList.contains('center'))).toHaveLength(1);
       });
     });
 
@@ -330,7 +330,7 @@ describe('Identify tab', () => {
         fireEvent.click(screen.getByLabelText('5s'));
         const f500 = rows().find((x) => x.children[0]!.textContent === 'F500')!;
         expect(f500).toBeDefined(); // stays, greyed, so the table does not change height
-        expect(f500.className).toBe('far');
+        expect(f500.classList.contains('far')).toBe(true);
         expect(screen.queryByTestId('none-in-range')).toBeNull(); // the status line already says nothing is near
         expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 candidate/);
         fireEvent.click(screen.getByLabelText('1m'));
@@ -366,11 +366,14 @@ describe('Identify tab', () => {
         own();
         return onAddLog;
       };
-      const rowLog = () => within(f500Row()).getByRole('button', { name: 'Log' });
-      it('a row\'s Log button logs that candidate with its offset and changes, and Log without a candidate logs none', async () => {
+      const logRow = () => { fireEvent.click(f500Row()); fireEvent.click(screen.getByTestId('log-candidate')); }; // click the candidate, then Log candidate under the table
+      it('Log candidate logs the clicked candidate with its offset and changes (disabled until one is clicked), and Log without a candidate logs none', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        fireEvent.click(rowLog());
+        expect((screen.getByTestId('log-candidate') as HTMLButtonElement).disabled).toBe(true);
+        expect(rows().every((r) => r.querySelector('button') === null)).toBe(true); // the rows hold no buttons
+        logRow();
+        expect(screen.getByTestId('log-candidate').textContent).toBe('Log candidate F500');
         expect(onAddLog.mock.calls[0]![0]).toMatchObject({ picked: { seed: 0xf500, frames: P + 62, shift: 62, changes: [] } });
         fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         expect(onAddLog.mock.calls[1]![0].picked).toBeUndefined();
@@ -390,7 +393,7 @@ describe('Identify tab', () => {
       it('with a candidate, the result follows it and the notes leave the berry to the Identified column', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        fireEvent.click(rowLog());
+        logRow();
         const [found, , derived] = onAddLog.mock.calls[0]!;
         expect(found.picked).toMatchObject({ seed: 0xf500, berry: f500.berry });
         expect(derived.shiny).toBe(true); // F500 is one of the nine shiny seeds
@@ -489,7 +492,7 @@ describe('Identify tab', () => {
     it('highlights the clicked row so it can be matched with its Log button, one at a time, and a second click clears it', () => {
       mount({ hasIds: false });
       fillFive();
-      const picked = () => rows().filter((r) => r.classList.contains('picked'));
+      const picked = () => rows().filter((r) => r.classList.contains('sel')); // the solid fill is the row you chose, the tint is a match
       expect(picked()).toHaveLength(0);
       fireEvent.click(rows()[0]!);
       expect(picked()).toEqual([rows()[0]]);
@@ -637,7 +640,7 @@ describe('Identify in the app', () => {
     fireEvent.click(run.getByText(/^Use frame 4500/));
     await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
     fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
-    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
+    fireEvent.click(screen.getByTestId('use-target'));
     fireEvent.click(run.getByRole('button', { name: 'Arm' }));
     return run;
   }
@@ -697,6 +700,6 @@ describe('Identify in the app', () => {
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
     expect(screen.getByTestId('needs-tid').textContent).toBe('Play times need the TID. Look it up in the Run tab first, and they appear here.');
-    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(6); // no play time column, but the Log button column
+    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(5); // no play time column
   });
 });

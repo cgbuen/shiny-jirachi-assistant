@@ -146,13 +146,14 @@ export function TargetStep(props: {
   // Until "Show all", the spaced rows and the too-close rows before them are drawn (but with Off every row is spaced, so then
   // only ROW_CAP), and the rest of the dimmed rows fill up to ROW_CAP. All are drawn when the selected row (Next target) lies beyond.
   const [expanded, setExpanded] = useState(false);
+  const [altPick, setAltPick] = useState<string | null>(null); // the highlighted row of the options table, the current choice until another is clicked
   const bestCount = spacingChoice.frames === null ? 0 : list.filter((e) => e.spaced || !e.reachable).length;
   const cap = Math.max(ROW_CAP, bestCount);
   const selectedAt = selected === null ? -1 : list.findIndex((e) => e.row.frames === selected);
   const drawAll = expanded || selectedAt >= cap;
   const drawn = drawAll ? list : list.slice(0, cap);
   const drawnReachable = drawn.filter((e) => e.reachable).length;
-  useEffect(() => { setPicked(null); setExpanded(false); }, [prefKey, spacing]);
+  useEffect(() => { setPicked(null); setExpanded(false); setAltPick(null); }, [prefKey, spacing]);
   // Caption: "N best of M" when the spacing dims some targets, "Showing N of M" when only the row limit hides some, else just the total.
   const dimmed = reachableShown < reachableTotal;
   const trimmed = drawn.length < list.length;
@@ -204,34 +205,49 @@ export function TargetStep(props: {
       ) : null}
 
       {view === 'options' && needAll && alternatives === null && !error ? <p class="mute">Scoring the other starter and clock combinations…</p> : null}
-      {view === 'options' && alternatives ? (
+      {view === 'options' && alternatives ? (() => {
+        const shown = alternatives.filter((o) => o.coverage > 0 || (o.starter === s.plan.starter && o.clock === s.plan.clock)); // a combination with no nudge at all is no option
+        const chosen = shown.find((o) => comboKey(o.starter, o.clock) === (altPick ?? prefKey)) ?? null;
+        const chosenIsCurrent = chosen !== null && chosen.starter === s.plan.starter && chosen.clock === s.plan.clock;
+        return (
+        <>
+        <div class="row note-row capped">
+          <p class="mute small">Click a row, then Use it to update the Plan (the rival's starter follows) and show its targets. Keep shows the current choice's targets without a change.</p>
+          <UpdateList sep="" stale={staleOptions} testId="update-options" onClick={() => setSnap({ key: snapKey, nb })} />
+        </div>
         <div class="table-wrap alt-wrap capped" tabIndex={0} aria-label="Starter and clock options">
           <table class="fit-cols" data-testid="alternatives">
-            <thead><tr><th>Best play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th><th /></tr></thead>
+            <thead><tr><th>Best play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th></tr></thead>
             <tbody>
-              {alternatives.map((o) => ({ o, current: o.starter === s.plan.starter && o.clock === s.plan.clock }))
-                .filter(({ o, current }) => o.coverage > 0 || current) // a combination with no nudge at all is no option
-                .map(({ o, current }) => {
+              {shown.map((o) => {
+                const key = comboKey(o.starter, o.clock), current = key === prefKey;
+                const note = [current ? 'current choice' : '', passed(o) ? 'best target has passed' : o.meetsMinimum ? '' : 'below minimum coverage'].filter(Boolean).join(', ');
                 return (
-                <tr key={comboKey(o.starter, o.clock)} class={[current ? 'sel' : '', passed(o) ? 'dim' : ''].join(' ').trim()} aria-current={current ? 'true' : undefined}>
+                <tr key={key} class={[chosen === o ? 'sel' : '', passed(o) ? 'dim' : ''].join(' ').trim()} aria-current={current ? 'true' : undefined}
+                  {...pickable(() => setAltPick(key))} aria-selected={chosen === o}>
                   <td class="m">{o.best ? formatPlayTime(o.best.frames) : '-'}</td>
                   <td class="m c">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
                   <td class="c">{o.best ? natures(o.best.seeds) : '-'}</td>
                   <td class="m c">{o.coverage} / 8</td>
                   <td>{o.starter}</td><td>{o.clock}</td>
-                  <td class="grow">{passed(o) ? 'best target has passed' : o.meetsMinimum ? '' : 'below minimum coverage'}</td>
-                  <td>{current
-                    ? <button type="button" class="btn link" onClick={() => setView('targets')}>Keep</button>
-                    : <button type="button" class="btn link" onClick={() => { dispatch({ type: 'plan', patch: { starter: o.starter, clock: o.clock } }); setView('targets'); }}>Use</button>}</td>
+                  <td class="grow">{note}</td>
                 </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-      ) : null}
-      {view === 'options' && alternatives ? <p class="mute small">The highlighted row is your current choice. Keep shows its targets, and Use on another row updates the Plan (the rival's starter follows) and shows that row's targets.
-        {' '}<UpdateList sep="" stale={staleOptions} testId="update-options" onClick={() => setSnap({ key: snapKey, nb })} /></p> : null}
+        <div class="stack capped sticky-bar" data-testid="option-actions">
+          <div class="row table-actions">
+            <button type="button" class="btn primary" data-testid="use-option" disabled={chosen === null}
+              onClick={() => { if (chosen === null) return; if (!chosenIsCurrent) dispatch({ type: 'plan', patch: { starter: chosen.starter, clock: chosen.clock } }); setView('targets'); }}>
+              {chosen === null ? 'Use' : `${chosenIsCurrent ? 'Keep' : 'Use'} ${chosen.starter} · ${chosen.clock}`}
+            </button>
+          </div>
+        </div>
+        </>
+        );
+      })() : null}
 
       {view === 'targets' && prefRows ? (
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
@@ -261,7 +277,7 @@ export function TargetStep(props: {
             <table class="spread" data-testid="targets">
               <thead><tr><th>Play time</th><th class="c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Coverage<InfoTip text={wantSeed === null
               ? 'How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny.'
-              : `How many of the 8 encounter outcomes have a nudge to a shiny ${spreadOf(wantSeed).nature} at this play time. Only play times that reach the minimum of ${t.minCoverage} are listed, and the nudge shown in the run aims at ${spreadOf(wantSeed).nature}.`} /></th><th>Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="r"><span class="sr-only">Use</span></th></tr></thead>
+              : `How many of the 8 encounter outcomes have a nudge to a shiny ${spreadOf(wantSeed).nature} at this play time. Only play times that reach the minimum of ${t.minCoverage} are listed, and the nudge shown in the run aims at ${spreadOf(wantSeed).nature}.`} /></th><th>Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
               <tbody>
                 {drawn.map(({ row, spaced }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
@@ -271,10 +287,6 @@ export function TargetStep(props: {
                       {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
                       <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="c">{natures(row.seeds)}</td><td class="m c">{row.coverage} / 8</td>
                       <td class="m">{secs(r.leadMs)}{reachable ? null : <> <Tip text={late ? `Too late: the cue time passed ${secs(-r.leadMs)} ago` : `Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}><span class="tag bad">{late ? 'too late' : 'too close'}</span></Tip></>}</td>
-                      <td class="r">{reachable
-                        ? <button type="button" class="btn link" data-testid={`use-${row.frames}`}
-                            onClick={(e) => { e.stopPropagation(); dispatch({ type: 'pickTarget', frames: row.frames, ...(wantSeed !== null ? { seed: wantSeed } : {}) }); }}>Use</button>
-                        : <span class="btn link spacer" aria-hidden="true">Use</span>}</td>
                     </tr>
                   );
                 })}
@@ -285,16 +297,20 @@ export function TargetStep(props: {
         )
       ) : null}
 
-      {view === 'targets' ? (
-        <div class="stack capped" data-testid="target-actions">
+      {view === 'targets' && prefRows && list.length > 0 ? (
+        <div class="stack capped sticky-bar" data-testid="target-actions">
           <div class="row table-actions">
+            <button type="button" class="btn primary" data-testid="use-target" disabled={selected === null || !reach?.ok}
+              onClick={() => selected !== null && dispatch({ type: 'pickTarget', frames: selected, ...(wantSeed !== null ? { seed: wantSeed } : {}) })}>
+              {selected === null ? 'Use this target' : <>Use <span class="mono btn-time">{formatPlayTime(selected)}</span></>}
+            </button>
             {selected !== null ? (
               <>
                 <span class="sr-only" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span>
-                <button type="button" class="btn link" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
+                <button type="button" class="btn" disabled={next === null} title={`The same targets come round again ${REPEAT_FRAMES} frames (about a minute) later`} onClick={() => next !== null && setPicked(next)}>Next target</button>
               </>
             ) : null}
-            {drawn.length < list.length ? <button type="button" class="btn link" data-testid="show-all-targets" onClick={() => setExpanded(true)}>Show all {list.length} targets</button> : null}
+            {drawn.length < list.length ? <button type="button" class="btn" data-testid="show-all-targets" onClick={() => setExpanded(true)}>Show all {list.length} targets</button> : null}
           </div>
           {reach && !reach.ok ? <span class="mute small">{reach.leadMs < 0 ? <>Too late: the cue time passed <span class="mono">{secs(-reach.leadMs)}</span> ago.</> : <>Too close: <span class="mono">{secs(reach.shortByMs)}</span> short of the <span class="mono">{secs(reach.neededMs)}</span> needed.</>}</span> : null}
         </div>

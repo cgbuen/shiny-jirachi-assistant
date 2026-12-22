@@ -130,13 +130,14 @@ export function Identify(props: {
   const withTimes = timesReady ? listed.filter((c) => (timesBySeed.get(c.seed) ?? []).length > 0) : listed;
   const nearRows = withTimes.filter((c) => !timesReady || inRange(c).length > 0);
   const rowsShown = [...nearRows, ...withTimes.filter((c) => !nearRows.includes(c))];
+  const markedShown = marked !== null && rowsShown.some((c) => c.seed === marked); // the row clicked for Log candidate, only while it is listed
   const hidden = listed.length - withTimes.length;
   const rangeLabel = s.range === 60 ? '1m' : `${s.range}s`;
 
   // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
   const hint = near && !checking && props.bias ? biasHint({ listed, timesBySeed, aimFrames, near, pickedSeed: null, window: s.window }, props.lastAim) : null;
 
-  /** Logs the attempt with the candidate whose Log button was pressed, or with no candidate (only the counts). */
+  /** Logs the attempt with the clicked candidate, or with no candidate (only the counts). */
   const addToLog = (pickedSeed: number | null) => {
     if (!props.onAddLog) return;
     const { found, derived } = buildLogEntry({ listed, first: entered[0], window: s.window, near, pickedSeed, timesBySeed, aimFrames, berryFilter: s.berry });
@@ -226,7 +227,7 @@ export function Identify(props: {
             <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
               <table data-testid="candidates">
                 <thead>
-                  <tr><th>Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th>IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}{props.onAddLog ? <th><span class="sr-only">Log</span></th> : null}</tr>
+                  <tr><th>Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th>IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}</tr>
                 </thead>
                 <tbody>
                   {rowsShown.map((c) => {
@@ -237,7 +238,7 @@ export function Identify(props: {
                     const outside = far ? 0 : all_.length - ts.length;
                     return (
                       <tr key={c.seed} data-testid={`row-${hex4(c.seed)}`} onClick={() => setMarked(marked === c.seed ? null : c.seed)}
-                        class={[near?.within.some((w) => w.spread.seed === c.seed) ? 'sel' : far ? 'far' : '', marked === c.seed ? 'picked' : ''].filter(Boolean).join(' ') || undefined}>
+                        class={['pick', near?.within.some((w) => w.spread.seed === c.seed) ? 'center' : far ? 'far' : '', marked === c.seed ? 'sel' : ''].filter(Boolean).join(' ')}>
                         <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
                         <td class="m">{c.ivs.join('/')}</td>
                         {props.hasIds ? <td class="m">
@@ -245,7 +246,6 @@ export function Identify(props: {
                             : ts.length === 0 ? <span class="mute">none</span>
                               : <>{ts.slice(0, SHOWN_TIMES).map((t) => timeLabel(t, aimFrames)).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES} more` : ''}{outside > 0 ? <span class="mute"> · {outside} outside {rangeLabel}</span> : null}</>}
                         </td> : null}
-                        {props.onAddLog ? <td><button type="button" class="btn link" disabled={addBlocked !== undefined} title={addBlocked ?? 'Add this attempt to the log with this candidate'} onClick={() => addToLog(c.seed)}>Log</button></td> : null}
                       </tr>
                     );
                   })}
@@ -255,8 +255,13 @@ export function Identify(props: {
             </>
             )}
             {props.onAddLog ? (
-              <div class="row">
-                <button type="button" class="btn link" disabled={addBlocked !== undefined} title={addBlocked ?? 'Only the counts are logged'} onClick={() => addToLog(null)}>Log without a candidate</button>
+              <div class="row table-actions sticky-bar" data-testid="log-actions">
+                <button type="button" class="btn primary" data-testid="log-candidate" disabled={addBlocked !== undefined || !markedShown}
+                  title={addBlocked ?? (markedShown ? 'Add this attempt to the log with this candidate' : 'Click a candidate row first')}
+                  onClick={() => markedShown && marked !== null && addToLog(marked)}>
+                  {markedShown && marked !== null ? <>Log candidate <span class="mono">{hex4(marked)}</span></> : 'Log candidate'}
+                </button>
+                <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked ?? 'Only the counts are logged'} onClick={() => addToLog(null)}>Log without a candidate</button>
                 {note ? <span class="mute small" role="status">{note}</span> : null}
               </div>
             ) : null}
