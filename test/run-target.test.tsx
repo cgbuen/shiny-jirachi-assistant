@@ -83,7 +83,7 @@ describe('Target step: the window has passed', () => {
     const text = screen.getByTestId('window-passed').textContent!;
     expect(text).toContain('window (8–8min) has passed');
     expect(text).toMatch(/went by 2:0\d\.\d ago/);
-    expect(text).toContain('widen the window in Settings after starting over');
+    expect(text).toContain('widen the window in Settings once you have started over');
     expect(document.querySelector('[data-testid=targets]')).toBeNull();
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
     expect(screen.queryByTestId('path-banner')).toBeNull();

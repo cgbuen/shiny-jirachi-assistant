@@ -197,7 +197,7 @@ export function TargetStep(props: {
       {windowPassed ? (
         <div class="notice stack" role="status" data-testid="window-passed">
           <p>The play time window ({t.windowMinutes[0]}–{t.windowMinutes[1]}min) has passed: its last cue time went by <span class="mono">{formatStopwatch(-reachability(win.hi, id.frame, props.elapsedMs, interval, beeps, k).leadMs)}</span> ago, so none of its targets can be reached.</p>
-          <p>Start over, with the console restarted and the stopwatch started again. To plan later play times, widen the window in Settings after starting over (a longer window means a longer wait).</p>
+          <p>Restart the console to start over again. To plan later play times, widen the window in Settings once you have started over. A longer window means a longer wait.</p>
           <div class="row"><button type="button" class="btn primary" data-testid="window-start-over" onClick={() => dispatch({ type: 'reset' })}>Start over</button></div>
         </div>
       ) : null}

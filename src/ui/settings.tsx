@@ -57,7 +57,7 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
   const [lo, hi] = t.windowMinutes;
   return (
     <Card title="Technique defaults">
-      <p class="mute">What the planner uses to find shiny paths. You can change them, but you may see lists fewer targets.</p>
+      <p class="mute">What the planner uses to find shiny paths. You can change them, but you may see fewer targets.</p>
       <FieldGroup id="set-coverage">
         <Stepper label="Minimum encounter coverage (of 8)" value={t.minCoverage} min={TECHNIQUE_LIMITS.minCoverage[0]} max={TECHNIQUE_LIMITS.minCoverage[1]} onChange={(v) => props.onChange({ minCoverage: v })} />
       </FieldGroup>
