@@ -4,6 +4,7 @@ import type { PlanConstants } from '../core/flowplan';
 import { CLOCKS, STARTERS, rankOptions, spacedList, summarize, windowFor } from '../core/pathfinder';
 import { rankTargets, type Technique } from '../core/planner';
 import { spreadOf } from '../core/jirachi';
+import { SHINY_SEEDS } from '../core/shiny';
 import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
@@ -82,8 +83,11 @@ export function TargetStep(props: {
   // Which rows are listed, and in what order, is fixed when the list is made (opening the step, or changing the starter, clock,
   // spacing or view) so rows do not move or swap while the timer runs. Each row still turns "too close" or "too late" where it
   // stands. "Update list" makes the list again from the current time.
+  // The nature wanted, as its shiny seed (null: any). Offered only when two or more natures each reach the minimum coverage alone.
+  const [nature, setNature] = useState<number | null>(null);
+  useEffect(() => { setNature(null); }, [prefKey, identity]);
   const allScored = STARTERS.every((st) => CLOCKS.every((c) => rows[comboKey(st, c)] !== undefined));
-  const snapKey = `${identity}|${prefKey}|${spacing}|${chosenView ?? ''}|${prefRows ? 'scored' : ''}|${allScored ? 'all' : ''}`;
+  const snapKey = `${identity}|${prefKey}|${spacing}|${chosenView ?? ''}|${nature ?? ''}|${prefRows ? 'scored' : ''}|${allScored ? 'all' : ''}`;
   const [snap, setSnap] = useState<{ key: string; nb: number } | null>(null);
   const listNb = snap !== null && snap.key === snapKey ? snap.nb : nb;
   useEffect(() => { if (prefRows && (snap === null || snap.key !== snapKey)) setSnap({ key: snapKey, nb }); }, [snapKey]);
@@ -119,7 +123,17 @@ export function TargetStep(props: {
   }, [identity, missingKey]);
 
   // The list for the current starter and clock.
-  const ranked = useMemo(() => (prefRows ? rankTargets(prefRows, pref?.meetsMinimum ? t.minCoverage : 1) : []), [prefRows, pref?.meetsMinimum, t.minCoverage]);
+  // The shiny seeds that reach the minimum coverage by themselves at some play time, so a nature can be asked for. Only for a good path.
+  const qualifying = useMemo(() => (prefRows && pref?.meetsMinimum ? SHINY_SEEDS.filter((_, i) => prefRows.some((r) => r.seedCoverage[i]! >= t.minCoverage)) : []), [prefRows, pref?.meetsMinimum, t.minCoverage]);
+  const natureChoices = qualifying.length >= 2 ? [...qualifying].sort((a, b) => spreadOf(a).nature.localeCompare(spreadOf(b).nature)) : [];
+  const wantSeed = nature !== null && natureChoices.includes(nature) ? nature : null;
+  // With a nature asked for, a row's coverage is the outcomes that reach that seed (not any shiny seed), and only those meeting the minimum are listed.
+  const ranked = useMemo(() => {
+    if (!prefRows) return [];
+    if (wantSeed === null) return rankTargets(prefRows, pref?.meetsMinimum ? t.minCoverage : 1);
+    const at = SHINY_SEEDS.indexOf(wantSeed);
+    return rankTargets(prefRows.map((r) => ({ ...r, coverage: r.seedCoverage[at]!, seeds: [wantSeed] })), t.minCoverage);
+  }, [prefRows, pref?.meetsMinimum, t.minCoverage, wantSeed]);
   const [picked, setPicked] = useState<number | null>(null);
   const list = spacedList(ranked, listNb, spacingChoice.frames);
   // The caption compares the targets that could be used when the list was made with how many of them come first.
@@ -211,9 +225,20 @@ export function TargetStep(props: {
         list.length === 0 ? <p class="notice" role="status">No reachable play time has a nudge for this starter and clock in the window.</p> : (
           <>
           <div class="row range-row">
+            <div class="row hit-row">
             <Segmented<string> label="Best target per" name="target-spacing" value={spacing} onChange={setSpacing}
               tip={`The best target (most encounter outcomes covered, then the earliest) in each ${spacingChoice.label === 'Off' ? 'stretch' : spacingChoice.label} of play time comes first, so the list is spread across the window instead of consecutive frames of the same seconds. The rest are dimmed below it and can still be picked. A stretch with no bright row has no target in it. Off dims none.`}
               options={SPACINGS.map((x) => ({ value: x.value, label: x.label }))} />
+            {natureChoices.length >= 2 ? (
+              <div class="field">
+                <label for="target-nature">Nature</label>
+                <select id="target-nature" class="input" value={wantSeed === null ? '' : String(wantSeed)} onChange={(e) => setNature(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}>
+                  <option value="">Any</option>
+                  {natureChoices.map((sd) => <option key={sd} value={String(sd)}>{spreadOf(sd).nature}</option>)}
+                </select>
+              </div>
+            ) : null}
+            </div>
             <span class="mute small">
               <span data-testid="target-count">{drawn.length < list.length
                 ? `Showing ${drawnReachable} of ${reachableTotal} targets${reachableShown < reachableTotal ? `, ${reachableShown} best first` : ''}`
@@ -223,7 +248,9 @@ export function TargetStep(props: {
           </div>
           <div class="table-wrap" tabIndex={0} aria-label="Targets">
             <table class="fit-cols" data-testid="targets">
-              <thead><tr><th>Play time</th><th class="m c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="m c">Coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny." /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
+              <thead><tr><th>Play time</th><th class="m c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="m c">Coverage<InfoTip text={wantSeed === null
+              ? 'How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny.'
+              : `How many of the 8 encounter outcomes have a nudge to a shiny ${spreadOf(wantSeed).nature} at this play time. Only play times that reach the minimum of ${t.minCoverage} are listed, and the nudge shown in the run aims at ${spreadOf(wantSeed).nature}.`} /></th><th class="m">Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th><th class="grow" aria-hidden="true" /></tr></thead>
               <tbody>
                 {drawn.map(({ row, spaced }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
@@ -250,7 +277,7 @@ export function TargetStep(props: {
         <div class="row table-actions" data-testid="target-actions">
           <span class="mute small" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span>
           <button type="button" class="btn" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
-          <button type="button" class="btn primary" disabled={!reach?.ok} onClick={() => dispatch({ type: 'pickTarget', frames: selected })}>Use this target</button>
+          <button type="button" class="btn primary" disabled={!reach?.ok} onClick={() => dispatch({ type: 'pickTarget', frames: selected, ...(wantSeed !== null ? { seed: wantSeed } : {}) })}>Use this target</button>
           {reach && !reach.ok ? <span class="mute small">{reach.leadMs < 0 ? `Too late: the cue time passed ${secs(-reach.leadMs)} ago.` : `Too close: ${secs(reach.shortByMs)} short of the ${secs(reach.neededMs)} needed.`}</span> : null}
         </div>
       ) : null}

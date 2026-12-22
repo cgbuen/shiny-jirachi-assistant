@@ -219,6 +219,47 @@ describe('Target step', () => {
     expect(screen.getByTestId('selected-target').textContent).toContain(formatPlayTime(start + 600)); // but the default is the next, with 17 s to spare
   });
 
+  describe('nature filter', () => {
+    const start = playTimeFrames(8, 0, 0);
+    const F500 = 0xf500, ECDD = 0xecdd; // Careful and Docile
+    const mixed = fixedPlanRunner([
+      { frames: start, seeds: [F500] },
+      { frames: start + 3600, seeds: [ECDD] },
+      { frames: start + 7200, seeds: [F500] },
+      { frames: start + 10800, seeds: [F500, ECDD], coverage: 8, perSeed: { [F500]: 5, [ECDD]: 3 } }, // 8 together, below the minimum alone
+    ]).runner;
+    const natureSelect = () => document.getElementById('target-nature') as HTMLSelectElement | null;
+    const eightMin = tech({ windowMinutes: [8, 11], minCoverage: 8 });
+
+    it('is offered when two natures each reach the minimum alone, and lists only that nature with its own coverage', async () => {
+      await toTarget(eightMin, 'Mudkip', mixed);
+      await waitTargets();
+      expect(natureSelect()).not.toBeNull();
+      expect([...natureSelect()!.options].map((o) => o.textContent)).toEqual(['Any', 'Careful', 'Docile']);
+      fireEvent.change(natureSelect()!, { target: { value: String(ECDD) } });
+      expect(targets().map((tr) => cell(tr, 1))).toEqual(['ECDD']); // only the Docile play time, the 5-and-3 row reaches neither alone
+      expect(targets().map((tr) => cell(tr, 2))).toEqual(['Docile']);
+      fireEvent.change(natureSelect()!, { target: { value: String(F500) } });
+      expect(targets()).toHaveLength(2);
+      fireEvent.change(natureSelect()!, { target: { value: '' } });
+      expect(targets()).toHaveLength(4); // Any: every row that reaches 8 together
+    });
+    it('is not offered when only one nature reaches the minimum, or with no good path', async () => {
+      await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
+      await waitTargets();
+      expect(natureSelect()).toBeNull();
+    });
+    it('the picked nature goes into the Run, so its nudge aims at that nature', async () => {
+      await toTarget(eightMin, 'Mudkip', mixed);
+      await waitTargets();
+      fireEvent.change(natureSelect()!, { target: { value: String(ECDD) } });
+      fireEvent.click(run().getByText('Use this target'));
+      expect(mode('arm')).toBe('active');
+      // Arm step shows the target: the Docile play time
+      expect(stepEl('arm').textContent).toContain(formatPlayTime(start + 3600));
+    });
+  });
+
   it('"Next target" moves the selection by 3599 frames', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();

@@ -33,7 +33,7 @@ export function attemptFromRun(run: RunState, ctx: Context): Attempt | null {
   const frames = run.target;
   const seen = { seenZigzagoon: run.seen.zigzagoon, seenWurmple: run.seen.wurmple, seenWingull: run.seen.wingull };
   const base: Character = { ...runCharacter(run), ...seen };
-  const nudge = bestNudgeAt(base, outcomeFor(run.seen), frames);
+  const nudge = bestNudgeAt(base, outcomeFor(run.seen), frames, run.want ?? undefined);
   return {
     id: ctx.id ?? newAttemptId(ctx.now), at: new Date(ctx.now).toISOString(),
     character: nudge ? applyVariant(base, nudge.variant) : base,

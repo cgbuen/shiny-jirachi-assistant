@@ -22,7 +22,7 @@ export function useLastAim(store: KeyValueStore | undefined, run: RunState, used
     if (frames === null) return;
     armedSeen.current = true;
     const seen = { zigzagoon, wurmple, wingull };
-    const nudge = bestNudgeAt(runCharacter(run), outcomeFor(seen), frames);
+    const nudge = bestNudgeAt(runCharacter(run), outcomeFor(seen), frames, run.want ?? undefined);
     // No nudge for what was met means this Run has no aimed seed. Keeping the last Run's would send Identify to the wrong one.
     setAim((a) => {
       if (!nudge) return null;

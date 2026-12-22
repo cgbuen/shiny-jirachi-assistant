@@ -4,7 +4,7 @@ import {
   type ButtonMode, type Character, type Clock, type Gender, type Starter, type TextSpeed, type BattleScene,
   type BattleStyle, type Sound, MAX_FRAMES, checksumAt, fixedSum,
 } from '../src/core/checksum';
-import { allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
+import { SHINY_SEEDS, allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
 import {
   DEFAULT_TECHNIQUE, OUTCOMES, START_OPTIONS, bestNudgeAt, bestNudges, nearestNudgeTime, planTargets, rankTargets,
   scoreWindow, withOutcome, type Technique, type ScoredTarget,
@@ -90,6 +90,33 @@ describe('coverage against brute force', () => {
       for (let p = lo; p <= hi; p++) expect(scored.get(p)?.coverage ?? 0, `P=${p}`).toBe(brute(c, p));
     }
   }, 120_000);
+  it('seedCoverage equals brute force per shiny seed, and never counts fewer than the best nudges land on', () => {
+    for (const c of CHARS) {
+      const lo = 9 * 3600 + 1234, hi = lo + 50;
+      for (const s of finish(scoreWindow(c, lo, hi))) {
+        expect(s.seedCoverage).toHaveLength(SHINY_SEEDS.length);
+        SHINY_SEEDS.forEach((seed, i) => {
+          const brute = OUTCOMES.filter((o) => allVariants().some((v) => checksumAt(applyVariant(withOutcome(c, o), v), s.frames) === seed)).length;
+          expect(s.seedCoverage[i], `P=${s.frames} seed ${seed}`).toBe(brute);
+          expect(s.seedCoverage[i]!).toBeGreaterThanOrEqual(s.nudges.filter((n) => n?.seed === seed).length);
+        });
+        expect(Math.max(...s.seedCoverage)).toBeLessThanOrEqual(s.coverage);
+      }
+    }
+  }, 120_000);
+  it('a wanted seed restricts the nudge: bestNudgeAt and nearestNudgeTime only return that seed, or null', () => {
+    const c = CHARS[0]!;
+    const scored = finish(scoreWindow(c, 9 * 3600, 9 * 3600 + 3599));
+    const row = scored.find((s) => s.seedCoverage.filter((n) => n > 0).length >= 1)!;
+    const want = SHINY_SEEDS[row.seedCoverage.findIndex((n) => n > 0)]!;
+    const other = SHINY_SEEDS.find((s) => s !== want)!;
+    const outcome = OUTCOMES.find((o) => allVariants().some((v) => checksumAt(applyVariant(withOutcome(c, o), v), row.frames) === want))!;
+    expect(bestNudgeAt(c, outcome, row.frames, want)?.seed).toBe(want);
+    const nothing = bestNudgeAt(c, outcome, row.frames, other);
+    if (nothing !== null) expect(nothing.seed).toBe(other);
+    const near = nearestNudgeTime(c, outcome, row.frames, 0, 3600, want);
+    expect(near?.seed).toBe(want);
+  }, 120_000);
   it('every returned nudge reproduces (apply it, get a shiny seed) and its seed is the one reached', () => {
     let total = 0;
     for (const c of CHARS) {
@@ -116,7 +143,7 @@ describe('coverage against brute force', () => {
 });
 
 describe('ranking', () => {
-  const mk = (frames: number, coverage: number): ScoredTarget => ({ frames, coverage, nudges: [] });
+  const mk = (frames: number, coverage: number): ScoredTarget => ({ frames, coverage, nudges: [], seedCoverage: [] });
   it('orders coverage high, then earlier time, and filters by minimum coverage', () => {
     const ranked = rankTargets([mk(50, 3), mk(40, 5), mk(30, 5), mk(20, 5), mk(10, 1)], 3);
     expect(ranked.map((r) => r.frames)).toEqual([20, 30, 40, 50]);

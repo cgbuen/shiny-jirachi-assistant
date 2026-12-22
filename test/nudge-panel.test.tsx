@@ -6,6 +6,7 @@ import { playTimeFrames } from '../src/core/checksum';
 import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
 import { nudgeRows } from '../src/core/nudge';
 import { spreadOf } from '../src/core/jirachi';
+import { SHINY_SEEDS } from '../src/core/shiny';
 import type { OptionVariant } from '../src/core/shiny';
 import { runCharacter, initialRun } from '../src/state/run';
 import type { KeyValueStore } from '../src/state/persist';
@@ -26,8 +27,8 @@ const outcomeIndex = OUTCOMES.map((_, i) => i);
 const withNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, P) !== null);
 const withoutNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, P) === null);
 
-async function armed() {
-  render(<App store={memoryStore()} planRunner={fixedPlanRunner([P]).runner} technique={TECH} reducedMotion={false} />);
+async function armed(opts: { runner?: ReturnType<typeof fixedPlanRunner>['runner']; technique?: Technique; nature?: number } = {}) {
+  render(<App store={memoryStore()} planRunner={opts.runner ?? fixedPlanRunner([P]).runner} technique={opts.technique ?? TECH} reducedMotion={false} />);
   for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
   fireEvent.click(run().getByLabelText('Mudkip'));
   fireEvent.click(run().getByText('Continue to Start →'));
@@ -36,6 +37,7 @@ async function armed() {
   setInput('SID (optional)', '2128');
   fireEvent.click(run().getByText(/^Use frame 4500/));
   await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
+  if (opts.nature !== undefined) fireEvent.change(document.getElementById('target-nature')!, { target: { value: String(opts.nature) } });
   const row = [...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!;
   fireEvent.click(row);
   fireEvent.click(run().getByText('Use this target'));
@@ -46,6 +48,41 @@ const values = () => [...document.querySelectorAll('[data-testid=nudge-panel] ta
 const variantValues = (v: OptionVariant) => [v.textSpeed, v.battleScene, v.battleStyle, v.sound, v.buttonMode, v.frameType].map(String);
 /** True when the panel shows the no-nudge view (the nearest play time, or a note that there is none). */
 const noNudge = () => screen.queryByTestId('reaim-row') !== null || screen.queryByTestId('no-reaim') !== null;
+
+describe('Nudge panel with a nature asked for', () => {
+  // An outcome with a nudge at P, the seed that nudge reaches, and another shiny seed no option combination reaches for it at P.
+  const o = withNudge[0]!;
+  const reached = bestNudgeAt(R, OUTCOMES[o]!, P)!;
+  const other = SHINY_SEEDS.find((sd) => sd !== reached.seed && bestNudgeAt(R, OUTCOMES[o]!, P, sd) === null)!;
+  // One play time offered for two natures, so the Target step shows the Nature choice (the fixed list stands in for the planner).
+  const both = () => fixedPlanRunner([{ frames: P, seeds: [reached.seed, other] }]).runner;
+  const technique: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 8 };
+  const tickOutcome = () => { const x = OUTCOMES[o]!; if (x.zigzagoon) tick('Zigzagoon'); if (x.wurmple) tick('Wurmple'); if (x.wingull) tick('Wingull'); };
+
+  it('this fixture has a seed without a nudge for the outcome, and its nature differs', () => {
+    expect(other).toBeDefined();
+    expect(spreadOf(other).nature).not.toBe(spreadOf(reached.seed).nature);
+  });
+
+  it('asking for the nature the nudge reaches shows that nudge', async () => {
+    await armed({ runner: both(), technique, nature: reached.seed });
+    tickOutcome();
+    expect(noNudge()).toBe(false);
+    expect(values()).toEqual(variantValues(reached.variant));
+  });
+
+  it('asking for a nature the outcome cannot reach shows no nudge, even though another seed has one', async () => {
+    await armed({ runner: both(), technique, nature: other });
+    tickOutcome();
+    expect(noNudge()).toBe(true); // the unrestricted best nudge exists (it reaches another seed) but is not the wanted nature
+  });
+
+  it('with no nature asked for the best nudge is shown as before', async () => {
+    await armed({ runner: both(), technique });
+    tickOutcome();
+    expect(values()).toEqual(variantValues(reached.variant));
+  });
+});
 
 describe('Nudge panel', () => {
   it('this fixture has outcomes with and without a nudge at the planned time', () => {

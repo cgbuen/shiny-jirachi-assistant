@@ -1,5 +1,5 @@
 import { MAX_FRAMES, type Character } from './checksum';
-import { allVariants, isShinySeed, scanVariant, variantBase, variantKey, type OptionVariant } from './shiny';
+import { SHINY_SEEDS, allVariants, isShinySeed, scanVariant, variantBase, variantKey, type OptionVariant } from './shiny';
 import { clampInt } from './u32';
 
 // The planner core (SPEC 5.4a). Everything aims at the nine shiny seeds. The three optional species give
@@ -59,12 +59,19 @@ export interface Nudge {
 
 export interface Progress { done: number; total: number }
 
+/** A shiny seed's place in `SHINY_SEEDS` (its bit in the masks of `bestNudges`). */
+const SEED_INDEX = new Map<number, number>(SHINY_SEEDS.map((s, i) => [s, i]));
+
 /**
  * The best nudge for every play time in `[lo, hi]` (inclusive, clamped) that has one, for one outcome.
  * Best = the lowest stable variant key among the combinations that land on a shiny seed. Yields after each variant.
  */
 export function* bestNudges(
   c: Character, o: Outcome, lo: number, hi: number,
+  /** Only nudges that land on this shiny seed (the nature the user wants). */
+  want?: number,
+  /** Filled with, per play time, which shiny seeds any option combination reaches (bit i is `SHINY_SEEDS[i]`), wanted or not. */
+  reached?: Map<number, number>,
 ): Generator<Progress, Map<number, Nudge>> {
   const from = Math.max(0, clampInt(lo, -1e9, 1e9)), to = Math.min(MAX_FRAMES, clampInt(hi, -1e9, 1e9));
   const result = new Map<number, Nudge>();
@@ -75,6 +82,8 @@ export function* bestNudges(
   for (let n = 0; n < allowed.length; n++) {
     const a = allowed[n]!;
     scanVariant(variantBase(oc, a.variant), from, to, (frames, seed) => {
+      if (reached) reached.set(frames, (reached.get(frames) ?? 0) | (1 << SEED_INDEX.get(seed)!));
+      if (want !== undefined && seed !== want) return;
       const key = keys.get(frames);
       if (key === undefined || a.key < key) {
         result.set(frames, { frames, seed, variant: a.variant });
@@ -92,9 +101,9 @@ const finish = <T>(g: Generator<Progress, T>): T => {
   return s.value;
 };
 
-/** The best nudge at one play time for one outcome, or null. */
-export function bestNudgeAt(c: Character, o: Outcome, frames: number): Nudge | null {
-  return finish(bestNudges(c, o, frames, frames)).get(frames) ?? null;
+/** The best nudge at one play time for one outcome, or null. With `want`, only one that lands on that shiny seed. */
+export function bestNudgeAt(c: Character, o: Outcome, frames: number, want?: number): Nudge | null {
+  return finish(bestNudges(c, o, frames, frames, want)).get(frames) ?? null;
 }
 
 /**
@@ -105,6 +114,8 @@ export function nearestNudgeTime(
   c: Character, o: Outcome, frames: number, notBefore: number,
   /** Give up beyond this many frames either side (keeps the page responsive when nothing is near). */
   maxDistance: number = MAX_FRAMES,
+  /** Only nudges that land on this shiny seed. */
+  want?: number,
 ): Nudge | null {
   const oc = withOutcome(c, o);
   const allowed = allowedVariants();
@@ -117,7 +128,7 @@ export function nearestNudgeTime(
     for (let i = 0; i < allowed.length; i++) {
       const sum = (bases[i]! + bits) >>> 0;
       const seed = (((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0;
-      if (!isShinySeed(seed)) continue;
+      if (!isShinySeed(seed) || (want !== undefined && seed !== want)) continue;
       const a = allowed[i]!;
       if (best === null || a.key < bestKey) {
         best = { frames: p, seed, variant: a.variant };
@@ -146,14 +157,22 @@ export interface ScoredTarget {
   coverage: number;
   /** Per outcome, in OUTCOMES order: the best nudge, or null when there is none. */
   nudges: (Nudge | null)[];
+  /**
+   * Per shiny seed, in `SHINY_SEEDS` order: the outcomes (0 to 8) that some option combination takes to that seed. It counts every
+   * combination, not only the best nudge, so it is exact for a player who wants that seed's nature (the best nudge may land on another).
+   */
+  seedCoverage: number[];
 }
 
 /** Score every play time in the window against all eight outcomes. Yields progress over all of them. */
 export function* scoreWindow(c: Character, lo: number, hi: number): Generator<Progress, ScoredTarget[]> {
   const perOutcome: Map<number, Nudge>[] = [];
+  const reachedBy: Map<number, number>[] = [];
   let doneBefore = 0, per = 0;
   for (let i = 0; i < OUTCOMES.length; i++) {
-    const g = bestNudges(c, OUTCOMES[i]!, lo, hi);
+    const reached = new Map<number, number>();
+    reachedBy.push(reached);
+    const g = bestNudges(c, OUTCOMES[i]!, lo, hi, undefined, reached);
     let s = g.next();
     while (!s.done) { per = s.value.total; yield { done: doneBefore + s.value.done, total: per * OUTCOMES.length }; s = g.next(); }
     doneBefore += per;
@@ -165,7 +184,8 @@ export function* scoreWindow(c: Character, lo: number, hi: number): Generator<Pr
   for (const f of frames) {
     const nudges = perOutcome.map((m) => m.get(f) ?? null);
     const covered = nudges.filter((n): n is Nudge => n !== null);
-    out.push({ frames: f, coverage: covered.length, nudges });
+    const seedCoverage = SHINY_SEEDS.map((_, bit) => reachedBy.reduce((n, m) => n + (((m.get(f) ?? 0) >>> bit) & 1), 0));
+    out.push({ frames: f, coverage: covered.length, nudges, seedCoverage });
   }
   return out;
 }

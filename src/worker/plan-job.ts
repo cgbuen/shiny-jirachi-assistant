@@ -11,8 +11,11 @@ export interface PlanJob {
   hi: number;
 }
 
-/** A scored play time as sent back: the numbers, plus the distinct shiny seeds its nudges land on (sorted). */
-export interface PlanRow extends TargetRow { seeds: number[] }
+/**
+ * A scored play time as sent back: the numbers, plus the distinct shiny seeds its nudges land on (sorted), and per shiny seed
+ * (in `SHINY_SEEDS` order) how many of the 8 outcomes some option combination takes to it.
+ */
+export interface PlanRow extends TargetRow { seeds: number[]; seedCoverage: number[] }
 
 export interface ComboRows { starter: Starter; clock: Clock; rows: PlanRow[] }
 
@@ -40,6 +43,7 @@ export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
     out.push({ starter, clock, rows: s.value.map((r) => ({
       frames: r.frames, coverage: r.coverage,
       seeds: [...new Set(r.nudges.flatMap((nd) => (nd ? [nd.seed] : [])))].sort((a, b) => a - b),
+      seedCoverage: r.seedCoverage,
     })) });
   }
   return out;

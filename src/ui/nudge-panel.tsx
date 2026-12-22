@@ -25,14 +25,15 @@ export function NudgePanel(props: {
   const prev = s.history[s.history.length - 1];
   const outcome = outcomeFor(s.seen);
   const character = useMemo(() => runCharacter(s), [s.plan, s.id]);
-  const nudge = useMemo(() => bestNudgeAt(character, outcome, P), [character, outcome, P]);
+  const want = s.want ?? undefined;
+  const nudge = useMemo(() => bestNudgeAt(character, outcome, P, want), [character, outcome, P, want]);
   const rows = nudge ? nudgeRows(nudge.variant) : [];
   // Nearest play time with a nudge, only when this one has none. Recomputed when a re-aim is refused (the clock moved).
   const near = useMemo(() => {
     if (nudge !== null || s.startedAt === null) return null;
     const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, props.cues.interval, props.cues.beeps, k);
-    return notBefore === null ? null : nearestNudgeTime(character, outcome, P, notBefore, REAIM_RADIUS);
-  }, [nudge, character, outcome, P, s.armError]);
+    return notBefore === null ? null : nearestNudgeTime(character, outcome, P, notBefore, REAIM_RADIUS, want);
+  }, [nudge, character, outcome, P, want, s.armError]);
 
   if (props.collapsed) {
     return (

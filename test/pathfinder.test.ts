@@ -119,7 +119,7 @@ describe('findPath', () => {
 describe('option ranking', () => {
   const mk = (starter: Starter, clock: Clock, coverage: number, frames: number | null): PathOption => ({
     starter, clock, rival: RIVAL_STARTER[starter], hardClock: clock === '00:00',
-    best: frames === null ? null : { frames, coverage, nudges: [] }, coverage, earliestGood: null, meetsMinimum: false,
+    best: frames === null ? null : { frames, coverage, nudges: [], seedCoverage: [] }, coverage, earliestGood: null, meetsMinimum: false,
   });
   it('orders coverage high, clock easier, then earlier target', () => {
     const ranked = rankOptions([

@@ -74,6 +74,15 @@ describe('Run steps', () => {
     expect(t.plan.clock).toBe(s.plan.clock);
   });
 
+  it('picking a target keeps the nature asked for (a shiny seed), none by default, and a new pick replaces it', () => {
+    const base = run(started(), { type: 'pickId', row: ROW });
+    expect(run(base, { type: 'pickTarget', frames: P }).want).toBeNull();
+    const wanted = run(base, { type: 'pickTarget', frames: P, seed: 0xf500 });
+    expect(wanted.want).toBe(0xf500);
+    expect(run(wanted, { type: 'changeTarget' }, { type: 'pickTarget', frames: P + 1 }).want).toBeNull();
+    expect(initialRun().want).toBeNull();
+  });
+
   it('cannot arm before a TID is picked', () => {
     expect(run(started(), ARM(1000)).armed).toBe(false);
     expect(run(run(started(), { type: 'pickId', row: ROW }), ARM(1000)).armed).toBe(false); // no target yet

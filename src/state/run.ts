@@ -32,6 +32,8 @@ export interface RunState {
   armed: boolean;
   /** The chosen play time in frames, or null until picked in the Target step. */
   target: number | null;
+  /** The shiny seed picked through the Target step's nature filter, so nudges aim at that nature. Null: any shiny seed. */
+  want: number | null;
   /** The Variable Offset engine after arming. */
   engine: VariableState | null;
   /** Why the last Arm press was refused. */
@@ -55,7 +57,7 @@ export const variableConfig = (offsetMs: number, fps: number, cues: RunCues = RU
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], finished: false });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, want: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], finished: false });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -64,7 +66,7 @@ export type RunAction =
   | { type: 'start'; now: number }
   | { type: 'pickId'; row: IdRow }
   | { type: 'changeId' }
-  | { type: 'pickTarget'; frames: number }
+  | { type: 'pickTarget'; frames: number; seed?: number }
   | { type: 'changeTarget' }
   | { type: 'arm'; now: number; frame: number; cfg: VariableConfig }
   | { type: 'seen'; patch: Partial<Seen> }
@@ -108,7 +110,7 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     case 'changeId':
       return (s.step === 'target' || s.step === 'arm') && !s.armed ? { ...s, step: 'tid', target: null, armError: null } : s;
     case 'pickTarget':
-      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, armError: null, step: 'arm' } : s;
+      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, want: a.seed ?? null, armError: null, step: 'arm' } : s;
     case 'changeTarget':
       return s.step === 'arm' && !s.armed ? { ...s, step: 'target', armError: null } : s;
     case 'arm': {
