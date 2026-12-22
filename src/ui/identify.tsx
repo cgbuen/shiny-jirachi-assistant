@@ -28,7 +28,7 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
 /** "frames of the aimed time (08m 02s 03F)" or "seed steps of ECDD". */
 const nearWhere = (near: { unit: 'seed steps' | 'frames' }, aim: number, aimFrames: number | null): string =>
-  near.unit === 'frames' ? `frames of the aimed time (${formatPlayTime(aimFrames!)})` : `seed steps of ${hex4(aim)}`;
+  near.unit === 'frames' ? `frames of ${formatPlayTime(aimFrames!)}` : `seed steps of ${hex4(aim)}`;
 
 /** A play time, with its distance from the aimed time (when known) and its option changes. */
 function timeLabel(t: PlayTime, aimFrames: number | null): string {
@@ -170,32 +170,40 @@ export function Identify(props: {
       </div>
     </div>
     {entered.length === 0 && !problemShown ? null : <div>
-      <Card title="Candidates" aside={<span class="mono" data-testid="candidate-count">{entered.length === 0 || problemShown ? '' : `${all.length} · Salac ${salac} · Ganlon ${ganlon}`}</span>}>
+      <Card title="Candidates">
         {problemShown ? <p class="notice" role="alert">{problemShown}</p> : null}
         {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level and the EVs.</p> : null}
         {entered.length > 0 && !problemShown && all.length > 0 ? (
           <>
-            {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
-              <p data-testid="near-status">
-                {near.supported ? <><span class="tag ok">supported</span>{' '}</> : null}
-                {near.within.length > 0
-                  ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
-                  : <>No candidate is within {near.window} {nearWhere(near, aim!, aimFrames)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
-                {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
-                {' '}<span data-testid="luck"><InfoTip text={`Chance that a miss lands on one of the ${listed.length} candidates by luck: ${pct(near.luck)} (${listed.length} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`} /></span>
-              </p>
+            <p class="mute" data-testid="summary">
+              <span data-testid="candidate-count">{`${all.length} ${all.length === 1 ? 'candidate' : 'candidates'} · Salac ${salac} · Ganlon ${ganlon}`}</span>
+              {hiddenCount > 0 ? <span data-testid="hidden-note">{` · ${hiddenCount} hidden (no save time for this character)`}</span> : null}
+            </p>
+            {checking || near || hint ? (
+              <div class="stack">
+              {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
+                <p data-testid="near-status">
+                  <span class={near.supported ? 'tag ok' : 'tag'}>{near.supported ? 'supported' : near.within.length > 0 ? 'not supported' : 'not near'}</span>{' '}
+                  {near.within.length > 0
+                    ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
+                    : <>No candidate within {near.window} {nearWhere(near, aim!, aimFrames)}. Nearest: {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
+                  {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window.</> : null}
+                  {' '}<span data-testid="luck"><InfoTip text={`Chance that a miss lands on one of the ${listed.length} candidates by luck: ${pct(near.luck)} (${listed.length} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`} /></span>
+                </p>
+              ) : null}
+              {hint && props.bias ? (
+                <p data-testid="bias-hint">
+                  {hint.picked ? 'The candidate you picked' : 'The nearest candidate'} was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
+                  {props.bias.byMode[hint.mode] === hint.suggested
+                    ? <>{' '}Your {MODE_LABEL[hint.mode]} Bias is already {signed(hint.suggested)}.</>
+                    : <>{' '}Try {MODE_LABEL[hint.mode]} Bias {signed(hint.suggested)} (it was {signed(hint.used)} for this attempt).{' '}
+                      <button type="button" class="btn" onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {MODE_LABEL[hint.mode]} Bias to {signed(hint.suggested)}</button></>}
+                </p>
+              ) : null}
+              </div>
             ) : null}
-            {hint && props.bias ? (
-              <p data-testid="bias-hint">
-                {hint.picked ? 'The candidate you picked' : 'The nearest candidate'} was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
-                {props.bias.byMode[hint.mode] === hint.suggested
-                  ? <>{' '}Your {MODE_LABEL[hint.mode]} Bias is already {signed(hint.suggested)}.</>
-                  : <>{' '}Try {MODE_LABEL[hint.mode]} Bias {signed(hint.suggested)} (it was {signed(hint.used)} for this attempt).{' '}
-                    <button type="button" class="btn" onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {MODE_LABEL[hint.mode]} Bias to {signed(hint.suggested)}</button></>}
-              </p>
-            ) : null}
-            {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
-            {props.hasIds ? <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} /> : null}
+            {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
+            {props.onAddLog ? <p class="mute small">Click a row to pick it for the log.</p> : null}
             <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
               <table data-testid="candidates">
                 <thead>
@@ -220,18 +228,20 @@ export function Identify(props: {
                 </tbody>
               </table>
             </div>
-            {hiddenCount > 0 ? (
-              <p class="mute small" data-testid="hidden-note">
-                {hiddenCount} {hiddenCount === 1 ? 'candidate is' : 'candidates are'} hidden: no save time gives {hiddenCount === 1 ? 'it' : 'them'} for this character. {hiddenCount === 1 ? 'It is' : 'They are'} still in the counts and the Copy list.
-              </p>
-            ) : null}
-            {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
+            <div class="row">
+              <button type="button" class="btn" onClick={copy}>Copy</button>
+              {props.onAddLog ? <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked ?? 'With no row picked, only the counts are logged.'} onClick={addToLog}>Add to log</button> : null}
+              {note ? <span class="mute small" role="status">{note}</span> : null}
+            </div>
             {props.hasIds ? (
-              <details>
-                <summary class="mute small">How the play times are worked out</summary>
+              <details open={s.tune}>
+                <summary class="mute small">Play time options</summary>
                 <div class="stack">
+                  <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} />
                   <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, TID {props.character.tid} SID {props.character.sid}).</p>
                   <ul class="mute small">
+                    {s.observations.length < MAX_OBSERVATIONS ? <li>Several seeds can share the same stats. A second observation at another level separates them.</li> : null}
+                    <li>Candidates that no save time gives for this character are hidden from the table. They are still in the counts and the Copy list.</li>
                     <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
                     <li>They use the options and encounters of the last armed target. With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
                     {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}
@@ -240,12 +250,6 @@ export function Identify(props: {
                 </div>
               </details>
             ) : null}
-            {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
-            <div class="row">
-              <button type="button" class="btn" onClick={copy}>Copy</button>
-              {props.onAddLog ? <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked} onClick={addToLog}>Add to log</button> : null}
-              {note ? <span class="mute small" role="status">{note}</span> : null}
-            </div>
           </>
         ) : null}
       </Card>

@@ -541,7 +541,7 @@ Whole project since the C review, plus the service worker, `vercel.json` and sha
 - [ ] **R8: Check the share preview.** (S8) Paste `https://sja.cgbuen.io/?v=2` into Discord or Slack and an Open Graph checker (D3). Optional: a 1200 x 630 image with `twitter:card` set to `summary_large_image`.
 - [ ] **R9: Check the service worker on the live site.** (S8) Load twice, go offline and reload, then deploy a change with an old tab open and confirm the old tab is not swapped and the new version arrives after the tabs close (the one thing D2 could not test locally). Also run Practice once with the worker active.
 - [ ] **R10: Finish D4.** (S8) Favicon and apple-touch-icon, console, network panel, Run, Cue test and Log on the deployed site, a Lighthouse run, and `dist-offline/index.html` from `file://`.
-- [ ] **R11: Look at the Identify "How the play times are worked out" accordion in a browser.** (S8) Needs a Run with a TID. Covered by tests only so far.
+- [ ] **R11: Look at the Identify "Play time options" accordion (was "How the play times are worked out") in a browser.** (S8) Needs a Run with a TID. Covered by tests only so far.
 - [ ] **R12: Audio on real hardware (C4).** (no commit) Cue test and Practice with Audio and Both on the real output, then measure the Audio bias. Re-measure after any change to the beeps.
 - [ ] **R13: Ask the FlowTimer author about the beeps (C25).** (no commit) The beeps are included without explicit permission and the site is now public.
 - [ ] **R14: Rest of the old open boxes (owner).** (no commit) The Run flow in a real browser (the first Phase 3 acceptance box), the device checklist on the capture setup, and the owner review boxes.
@@ -562,3 +562,7 @@ Whole project since the C review, plus the service worker, `vercel.json` and sha
 - [x] **B5: Suggested Bias on Identify.** From the last attempt only (picked candidate, or nearest when supported). The Run's aim now keeps the Bias and cue type it was armed with.
 - [ ] **B6: Suggested Bias in the Log Identified cell** (follow-up, same calculation, using the Bias stored on the entry).
 - [ ] **B7: Look at B1 and B5 in a browser** (tooltip placement, the Identify line and its Set button after a real Run).
+- [x] **B8: Undo moved into the Game Options panel,** shown only after a re-submit with "The aim was moved from ...". The "Locked" message is gone (the panel collapses to one line before the lock could be reached).
+- [x] **B9: Identify tidied.** One summary line above the table (counts and hidden count), the pick hint and the no-TID note above the table, only Copy and Add to log below it, then the expandable (which now also explains hidden candidates).
+- [x] **B10: Top-right card notes** removed for Identify counts (moved), Find play times and Name. Kept "changed from the defaults" on Timing constants.
+- [x] **B11: Identify top reordered.** Summary line first (plain text), then one tinted result block (near-target status and suggested Bias), a one-line pick caption, the table, Copy and Add to log, and an expandable "Play time options" holding the option-changes checkbox and the explanations (open while the checkbox is on). The "Several seeds can share the same stats" hint moved into it. Not yet looked at in a browser.

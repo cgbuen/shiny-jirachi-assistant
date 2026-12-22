@@ -58,7 +58,7 @@ export function TargetFinder(props: {
   };
 
   return (
-    <Card title="Find play times for this character" aside="plain target finder (the Run tab uses the planner list instead)">
+    <Card title="Find play times for this character">
       <FieldGroup id="tf-range">
         <NumberField label="From (minutes)" value={f.fromMinutes} min={0} max={59} narrow onChange={(fromMinutes) => props.onInputs({ ...f, fromMinutes })} />
         <NumberField label="To (minutes)" value={f.toMinutes} min={0} max={59} narrow onChange={(toMinutes) => props.onInputs({ ...f, toMinutes })} />

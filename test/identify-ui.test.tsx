@@ -46,7 +46,7 @@ describe('Identify tab', () => {
     const inputs = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map((s) => o.getByLabelText(s));
     inputs.forEach((el, i) => { (el as HTMLInputElement).value = String([26, 15, 13, 17, 15, 15][i]); el.dispatchEvent(new Event('input', { bubbles: true })); });
     fireEvent.change(o.getByLabelText('Nature'), { target: { value: 'Mild' } });
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
   });
 
   it('starts empty and asks for the stats', () => {
@@ -67,7 +67,7 @@ describe('Identify tab', () => {
   it('reproduces 54 candidates, 31 with Salac, for level 5 Mild 26/15/13/17/15/15', () => {
     mount();
     fillFive();
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
     expect(rows()).toHaveLength(54);
     const seeds = rows().map((r) => r.children[0]!.textContent);
     expect(seeds).toContain('2354');
@@ -80,7 +80,7 @@ describe('Identify tab', () => {
     fireEvent.click(screen.getByLabelText('Salac'));
     expect(rows()).toHaveLength(31);
     expect(rows().every((r) => r.children[2]!.textContent === 'Salac')).toBe(true);
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
     fireEvent.click(screen.getByLabelText('Ganlon'));
     expect(rows()).toHaveLength(23);
     fireEvent.click(screen.getByLabelText('Any'));
@@ -147,7 +147,7 @@ describe('Identify tab', () => {
     it('keeps the luck percentage in a tooltip, not in the sentence: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
       mount({ hasIds: false, lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
-      expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 seed steps of F500');
+      expect(screen.getByTestId('near-status').textContent).toContain('No candidate within 20 seed steps of F500');
       expect(screen.getByTestId('near-status').textContent).not.toContain('supported');
       expect(screen.getByTestId('near-status').textContent).not.toContain('3.4%'); // only the tooltip carries it
       expect(screen.getByTestId('near-status').textContent).not.toContain('by luck');
@@ -166,10 +166,10 @@ describe('Identify tab', () => {
       type(screen.getByLabelText('Near window (seed steps)'), '100');
       const text = screen.getByTestId('near-status').textContent!;
       expect(text).toContain('2354 (0)'); // the near candidates are still listed
-      expect(text).not.toContain('supported');
+      expect(text).toMatch(/^not supported/);
       expect(text).toContain('Too many candidates');
       type(screen.getByLabelText('Near window (seed steps)'), '20');
-      expect(screen.getByTestId('near-status').textContent).toContain('supported'); // 54 * 41 / 65536 = 3.4%
+      expect(screen.getByTestId('near-status').textContent).toMatch(/^supported/); // 54 * 41 / 65536 = 3.4%
       expect(screen.getByTestId('near-status').textContent).not.toContain('Too many candidates');
     });
 
@@ -188,9 +188,9 @@ describe('Identify tab', () => {
         mount({ lastAim, timesRunner: (() => runner) as never });
         own();
         expect((screen.getByLabelText('Near window (frames)') as HTMLInputElement).value).toBe(String(DEFAULT_WINDOW));
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate is within 20 frames of the aimed time (08m 03s 00F). The nearest is F500, 62 frames away.'));
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate within 20 frames of 08m 03s 00F. Nearest: F500, 62 frames away.'));
         type(screen.getByLabelText('Near window (frames)'), '100');
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of the aimed time (08m 03s 00F): F500 (+62).'));
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of 08m 03s 00F: F500 (+62).'));
         expect(luckTip()).toContain('× 201 / 65,536');
       });
       it('says it is checking while the play times are on their way, and uses seed steps if the search fails', async () => {
@@ -479,9 +479,9 @@ describe('Identify tab', () => {
       fillFive();
       await waitFor(() => expect(rows()).toHaveLength(2));
       expect(rows().map((r) => r.children[0]!.textContent).sort()).toEqual(['02F9', '2354']);
-      expect(screen.getByTestId('hidden-note').textContent).toBe('52 candidates are hidden: no save time gives them for this character. They are still in the counts and the Copy list.');
+      expect(screen.getByTestId('hidden-note').textContent).toBe(' · 52 hidden (no save time for this character)');
       expect(screen.queryByLabelText(/Show candidates with no play time/)).toBeNull(); // no box any more
-      expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23'); // the counts keep all of them
+      expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23'); // the counts keep all of them
     });
 
     it('hides nothing before the scan is in, without a TID, or when the search failed', async () => {
@@ -585,7 +585,7 @@ describe('Identify tab', () => {
       type(obs(1).getByLabelText('Spe'), '1'); // on the way to 15: no seed gives 1
       expect(screen.queryByTestId('none')).toBeNull();
       expect(rows()).toHaveLength(54);
-      expect(screen.getByTestId('candidate-count').textContent).toBe('54 \u00b7 Salac 31 \u00b7 Ganlon 23');
+      expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates \u00b7 Salac 31 \u00b7 Ganlon 23');
       type(obs(1).getByLabelText('Spe'), '15'); // the real value is back before the pause ends
       expect(rows()).toHaveLength(54);
       type(obs(1).getByLabelText('Spe'), '1');
@@ -601,7 +601,7 @@ describe('Identify tab', () => {
     fireEvent.click(screen.getByLabelText('Salac'));
     a.unmount();
     mount({}, store);
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 · Salac 31 · Ganlon 23');
+    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
     expect(rows()).toHaveLength(31);
     expect((obs(1).getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
   });

@@ -68,8 +68,7 @@ h3 { font-size: 15px; }
 .card.path.good, .card.nudge.good { border-color: var(--ok); }
 .card.path.bad, .card.nudge.bad { border-color: var(--warn); }
 .row { display: flex; gap: var(--s3) 14px; flex-wrap: wrap; align-items: flex-end; }
-.row.center, .row.adjust, .row.arm-actions, .start-over, .run-bar, .working-copy { align-items: center; }
-.row.adjust { gap: var(--s3); }
+.row.center, .row.arm-actions, .start-over, .run-bar, .working-copy { align-items: center; }
 .row.arm-actions { gap: 14px; }
 .sp { flex: 1; }
 
@@ -111,7 +110,6 @@ textarea.input { height: auto; padding: 6px 9px; }
 .btn.big { font-size: 16px; padding: 8px 24px; }
 .btn.link { padding: 3px 10px; font-size: 13px; }
 .btn.pad { width: 100%; padding: 18px; font-size: 16px; }
-.row.adjust .btn { min-width: 44px; height: var(--control-h); padding: 0 14px; }
 .tag { display: inline-block; border-radius: 99px; padding: 1px 10px; font: 600 12px var(--sans); border: 1px solid var(--line); vertical-align: baseline; letter-spacing: 0; }
 .tag.ok { color: var(--ok); border-color: var(--ok); }
 .tag.warn, .tag.bad { color: var(--warn); border-color: var(--warn); }

@@ -3,7 +3,7 @@ import type { Attempt } from '../core/attemptlog';
 import { attemptFromRun } from '../state/log';
 import { formatPlayTime } from '../core/checksum';
 import { type PlanConstants } from '../core/flowplan';
-import { NUDGE_GUARD_MS, canChange, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
+import { canChange, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
 import type { CueSettings } from '../cues/gating';
 import { CueRunner } from '../cues/render';
 import { SWEEP_LEAD_MS } from '../cues/sweep';
@@ -87,11 +87,7 @@ export function ArmedView(props: {
             <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
             <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(s.target!)}</span></div>
           </CueRunner>
-          <div class="row adjust">
-            <button type="button" class="btn" disabled={s.history.length === 0 || !flags.adjustable} onClick={() => dispatch({ type: 'undo', now: now(), k, cues })}>Undo</button>
-            {!flags.adjustable ? <span class="mute small">Locked: the cue span is about to start ({NUDGE_GUARD_MS}ms guard).</span> : null}
-            {s.armError ? <span class="notice" role="alert">Refused: {s.armError}.</span> : null}
-          </div>
+          {s.armError ? <p class="notice" role="alert">Refused: {s.armError}.</p> : null}
           <NudgePanel state={s} dispatch={dispatch} plan={k} cues={cues} collapsed={flags.collapsed} canChange={flags.adjustable} />
         </>
       )}

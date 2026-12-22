@@ -22,6 +22,7 @@ export function NudgePanel(props: {
   const { state: s, dispatch, plan: k } = props;
   const id = s.id!;
   const P = s.target!;
+  const prev = s.history[s.history.length - 1];
   const outcome = outcomeFor(s.seen);
   const character = useMemo(() => runCharacter(s), [s.plan, s.id]);
   const nudge = useMemo(() => bestNudgeAt(character, outcome, P), [character, outcome, P]);
@@ -86,12 +87,18 @@ export function NudgePanel(props: {
                 <button type="button" class="btn primary" disabled={!props.canChange} onClick={() => dispatch({ type: 'reaim', frames: near.frames, now: performance.now(), k, cues: props.cues })}>
                   Re-submit for {formatPlayTime(near.frames)}
                 </button>
-                <span class="mute small">Only offered if it is at least the cue span plus 3s ahead. Undo goes back.</span>
+                <span class="mute small">Only offered if it is at least the cue span plus 3s ahead.</span>
               </div>
             </>
           ) : <p class="mute" data-testid="no-reaim">No later play time near this one has a nudge for these encounters that you can still reach.</p>}
         </>
       )}
+      {prev ? (
+        <div class="row center" data-testid="undo-row">
+          <button type="button" class="btn" disabled={!props.canChange} onClick={() => dispatch({ type: 'undo', now: performance.now(), k, cues: props.cues })}>Undo</button>
+          <span class="mute small">The aim was moved from {formatPlayTime(prev.target)}.</span>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -125,11 +125,14 @@ describe('Nudge panel', () => {
     expect(noNudge()).toBe(true);
     expect(screen.getByTestId('reaim-row')).toBeTruthy();
     const before = screen.getByTestId('armed-target').textContent;
+    expect(run().queryByRole('button', { name: 'Undo' })).toBeNull(); // nothing to undo yet
     fireEvent.click(run().getByRole('button', { name: /Re-submit for/ }));
+    expect(screen.getByTestId('undo-row').textContent).toContain('The aim was moved from');
     expect(screen.getByTestId('armed-target').textContent).not.toBe(before);
     expect(noNudge()).toBe(false); // a nudge exists again: the table is back
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));
     expect(screen.getByTestId('armed-target').textContent).toBe(before);
+    expect(run().queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
 

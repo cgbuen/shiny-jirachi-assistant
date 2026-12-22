@@ -76,7 +76,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
             {props.run.useBlocked ? <small class="mute">{props.run.useBlocked}</small> : null}
           </div>
         ) : null}
-        <Card title="Name" aside="7 characters max">
+        <Card title="Name">
           <NameKeypad name={c.name} onChange={(name) => set({ name })} />
         </Card>
         <Card title="Identity">
@@ -130,7 +130,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
           </div>
         </Card>
         <FrameOffsetBox playFrames={frames} idFrame={state.idFrame} onIdFrame={(idFrame) => setState((s) => ({ ...s, idFrame }))} {...(props.plan ? { plan: props.plan } : {})} />
-        <Card title="Results around this play time" aside={undefined}>
+        <Card title="Results around this play time">
           <NumberField label={`Range (rows on each side, max ${MAX_RANGE})`} value={state.range} min={0} max={MAX_RANGE} narrow onChange={(range) => setState((s) => ({ ...s, range }))} />
           <ResultsTable character={c} center={frames} range={state.range} />
         </Card>

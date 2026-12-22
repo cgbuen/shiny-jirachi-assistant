@@ -257,6 +257,6 @@ describe('Settings reach the Run', () => {
     act(() => { const f = frameCb; frameCb = null; f?.(clock); });
     await waitFor(() => expect(screen.getByTestId('nudge-line')).toBeTruthy());
     expect(document.querySelector('[data-testid=nudge-panel]')).toBeNull();
-    expect(run.getByText(/Locked: the cue span is about to start/)).toBeTruthy(); // Undo and Re-submit are locked for the span
+    expect(run.queryByRole('button', { name: 'Undo' })).toBeNull(); // nothing to change once the span is near
   });
 });
