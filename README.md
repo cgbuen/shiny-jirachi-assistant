@@ -14,7 +14,7 @@ open dist-offline/index.html
 
 `dist-offline/` is not committed, so build first. The page works from `file://`. If a browser blocks something there, run `npm run preview` after a normal build and open the address it prints.
 
-`npm run build` makes the normal multi-file site in `dist/`, which is what gets deployed.
+`npm run build` makes the normal multi-file site in `dist/`, which is what gets deployed. That site also opens offline after one visit (a service worker caches it). The offline file does not use one.
 
 ## Known limits
 

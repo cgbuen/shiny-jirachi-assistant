@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import preact from '@preact/preset-vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { swPlugin } from './tools/sw-plugin.mjs';
 
 // Default build (`npm run build`, what gets deployed): a normal multi-file site in
-// dist/, with the icons in public/ copied alongside.
+// dist/, with the icons in public/ copied alongside and a sw.js (tools/sw-plugin.mjs) so the
+// site opens offline after a first visit.
 //
 // Offline build (`npm run build:offline`, for people who clone the repo): one
 // self-contained dist-offline/index.html with no external files, so it opens from
@@ -25,7 +27,7 @@ export default defineConfig(({ mode }) => {
                 html.replace(/^\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>\n/gm, ''),
             },
           ]
-        : []),
+        : [swPlugin()]),
     ],
     build: {
       target: 'es2022',
