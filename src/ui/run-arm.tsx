@@ -20,7 +20,7 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
   return (
     <div class="stack">
       <div class="stack tight">
-        <p class="mute">Target play time {formatPlayTime(s.target)}, final cue <span data-testid="from-now">{lead >= 0 ? `in ${secs(lead)}` : `${secs(-lead)} ago`}</span></p>
+        <p class="mute">Target play time <span class="mono">{formatPlayTime(s.target)}</span>, final cue <span class="mono" data-testid="from-now">{lead >= 0 ? `in ${secs(lead)}` : `${secs(-lead)} ago`}</span></p>
         <p class="mute">You should arm early: the Nudge happens while the timer runs.</p>
       </div>
       <details data-testid="arm-details">

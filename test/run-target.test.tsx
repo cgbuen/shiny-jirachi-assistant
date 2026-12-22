@@ -46,7 +46,7 @@ const cell = (tr: Element, i: number) => tr.children[i]!.textContent!;
 const waitTargets = () => waitFor(() => expect(targets().length).toBeGreaterThan(0), { timeout: 20_000 });
 
 describe('Target step: a TID frame that looks wrong', () => {
-  it('says the first cue is far away and points at the TID frame, and says the window is for the save', async () => {
+  it('says the TID frame is far later than the timer and points at it, and says the window is for the save', async () => {
     render(<App store={memoryStore()} planRunner={R_TARGETS} technique={R_ONLY} reducedMotion={false} />);
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
     fireEvent.click(run().getByText('Continue to Start →'));
@@ -56,13 +56,20 @@ describe('Target step: a TID frame that looks wrong', () => {
     fireEvent.click(last);
     fireEvent.click(within(stepEl('tid')).getByText(/^Use frame \d+ anyway$/));
     await waitTargets();
-    expect(screen.getByTestId('far-cue').textContent).toMatch(/may be wrong.*more than 30 minutes away/);
+    expect(screen.getByTestId('far-cue').textContent).toMatch(/may be wrong.*far later than the timer reads/);
     expect(stepEl('target').textContent).toContain("not time since power-on");
   });
-  it('says nothing about a far cue for a normal frame', async () => {
+  it('says nothing about the TID frame when it is normal', async () => {
     await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     expect(screen.queryByTestId('far-cue')).toBeNull();
+  });
+  it('does not blame the TID frame when only the targets are late in the save (a first cue over 30 minutes away with a good TID)', async () => {
+    const late = playTimeFrames(40, 0, 0); // the cue is the frame's time plus the play time, so about 41 minutes from now
+    await toTarget(tech({ windowMinutes: [40, 40], minCoverage: 1 }), 'Mudkip', fixedPlanRunner([late]).runner);
+    await waitTargets();
+    expect(screen.queryByTestId('far-cue')).toBeNull();
+    expect(Number.parseFloat(cell(targets()[0]!, 4))).toBeGreaterThan(30 * 60); // the Time until cue column: really over 30 minutes
   });
 });
 

@@ -18,7 +18,7 @@ const natures = (seeds: readonly number[]) => seeds.map((seed) => spreadOf(seed)
 const NATURES_TIP = 'The nature of the Jirachi each shiny seed gives, in the same order as the seeds.';
 
 /** A first cue further away than this is called out: a normal run is a window of play time (up to about 15 minutes) plus a little. */
-const FAR_CUE_MS = 30 * 60 * 1000;
+const FAR_FRAME_MS = 30 * 60 * 1000; // a TID frame this much later than the timer reads is flagged
 
 /** The Spacing choices: one target per this many seconds of play time (60 frames a second), or every target. Not saved. */
 const SPACINGS = [{ value: '60', label: '1m', frames: 3600 }, { value: '30', label: '30s', frames: 1800 }, { value: '20', label: '20s', frames: 1200 }, { value: 'off', label: 'Off', frames: null }] as const;
@@ -167,9 +167,10 @@ export function TargetStep(props: {
 
   const reach = selected === null ? null : reachability(selected, id.frame, props.elapsedMs, interval, beeps, k);
   const next = selected === null ? null : nextRepeat(selected);
-  // A first cue far beyond a normal run usually means the TID frame is wrong (for instance later than the timer).
-  const firstLead = firstReachable === null ? null : reachability(firstReachable, id.frame, props.elapsedMs, interval, beeps, k).leadMs;
-  const farCue = firstLead !== null && firstLead > FAR_CUE_MS;
+  // A TID frame far later than the timer reads cannot be right (the TID is read after it appears), and the cues would be that far off.
+  // This is judged on the frame itself: the first cue's distance also includes the window's play time, so it says nothing alone.
+  const frameMs = (id.frame / k.fps) * 1000;
+  const farCue = frameMs - props.elapsedMs > FAR_FRAME_MS;
 
   const view = chosenView ?? autoView ?? (needAll ? 'options' : 'targets');
   // The options are made from the same snapshot as the list, so they do not reorder or change their best time as the timer runs.
@@ -184,7 +185,7 @@ export function TargetStep(props: {
       <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000}s ahead are greyed. Play times here are the save's clock (the {t.windowMinutes[0]}–{t.windowMinutes[1]}min window is for it), not time since power-on.</p>
       {farCue ? (
         <p class="notice" role="status" data-testid="far-cue">
-          The TID frame may be wrong: the first usable target is more than {FAR_CUE_MS / 60_000} minutes away, but frame {id.frame} is {formatStopwatch((id.frame / k.fps) * 1000)} after power-on. Use "change" on the TID step to check it.
+          The TID frame may be wrong: frame {id.frame} is <span class="mono">{formatStopwatch(frameMs)}</span> after power-on, far later than the timer reads. Use "change" on the TID step to check the TID and SID.
         </p>
       ) : null}
       {error ? <p class="notice" role="alert">Planning failed: {error}</p> : null}

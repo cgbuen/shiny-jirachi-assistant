@@ -62,7 +62,7 @@ export function ArmedView(props: {
       {done ? (
         <div class="card" role="status" data-testid="done">
           <h3>Done. Log this attempt</h3>
-          <p class="mute">Target {formatPlayTime(s.target!)}. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
+          <p class="mute">Target <span class="mono">{formatPlayTime(s.target!)}</span>. The entry holds the character, constants, cues and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
           <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {

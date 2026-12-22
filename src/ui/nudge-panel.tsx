@@ -97,7 +97,7 @@ export function NudgePanel(props: {
       {prev ? (
         <div class="row center" data-testid="undo-row">
           <button type="button" class="btn" disabled={!props.canChange} onClick={() => dispatch({ type: 'undo', now: performance.now(), k, cues: props.cues })}>Undo</button>
-          <span class="mute small">The aim was moved from {formatPlayTime(prev.target)}.</span>
+          <span class="mute small">The aim was moved from <span class="mono">{formatPlayTime(prev.target)}</span>.</span>
         </div>
       ) : null}
     </div>
