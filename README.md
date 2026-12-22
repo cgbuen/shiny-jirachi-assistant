@@ -37,4 +37,4 @@ Needs Node 22.12 or newer.
 
 ## License
 
-GPL-2.0-or-later, see `LICENSE` and `NOTICE`. Source: https://github.com/cgbuen/shiny-jirachi-assistant. Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.
+GPL-2.0-or-later, see `LICENSE` and `NOTICE`. The artwork (`src/assets/` and `public/icons/`) is by cgbuen and is licensed separately under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/), for the drawings only. Source: https://github.com/cgbuen/shiny-jirachi-assistant. Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.

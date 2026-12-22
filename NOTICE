@@ -40,6 +40,15 @@ Sound files (src/cues/beeps.ts): ping1, ping2, click1 and clack
   none), and they are included without explicit permission. They will be removed
   or replaced on request.
 
+Artwork (src/assets/ and public/icons/): the logo, the About picture, the favicon
+and the other icons
+  Drawn by cgbuen. These images are NOT covered by the GPL grant above. They
+  are licensed under Creative Commons Attribution-NonCommercial-NoDerivatives
+  4.0 International (CC BY-NC-ND 4.0), https://creativecommons.org/licenses/by-nc-nd/4.0/
+  The license covers only the drawings. It does not cover the Pokemon character
+  they show, which belongs to its owners (see the unofficial line above). A copy
+  of this program that changes the artwork needs its own.
+
 Test data (test/golden/*.json)
   Expected values for the tests, produced by private macOS ports of rschecksum,
   Pandora's Box and FlowTimer that are not part of this repository. The values

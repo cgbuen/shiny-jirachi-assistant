@@ -65,6 +65,7 @@ export function About() {
         <div>
           <Card title="License">
             <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
+            <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
             <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.</p>
           </Card>
         </div>

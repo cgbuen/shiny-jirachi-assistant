@@ -55,6 +55,9 @@ describe('About tab', () => {
     expect(card.textContent).toContain('not affiliated');
     const link = within(card).getByRole('link', { name: 'Source code' }) as HTMLAnchorElement;
     expect(link.href).toBe('https://github.com/cgbuen/shiny-jirachi-assistant');
+    expect(card.textContent).toContain('The artwork is by cgbuen');
+    const art = within(card).getByRole('link', { name: 'CC BY-NC-ND 4.0' }) as HTMLAnchorElement;
+    expect(art.href).toBe('https://creativecommons.org/licenses/by-nc-nd/4.0/');
     const sources = about.getByText('Sources').closest('section')!;
     expect(sources.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
