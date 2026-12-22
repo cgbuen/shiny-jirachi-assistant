@@ -8,7 +8,7 @@ const LABEL: Record<OptionKey, string> = {
 };
 
 export interface NudgeRow {
-  /** Stable id of the row's value, used to remember that it was set in the game. */
+  /** Stable id of the row's value, such as `frameType=12`. */
   key: string;
   option: string;
   value: string;
@@ -25,9 +25,3 @@ export const NOTHING_SEEN: Seen = { zigzagoon: false, wurmple: false, wingull: f
 /** The one of the eight outcomes the ticked species make. */
 export const outcomeFor = (s: Seen): Outcome =>
   OUTCOMES.find((o) => o.zigzagoon === s.zigzagoon && o.wurmple === s.wurmple && o.wingull === s.wingull)!;
-
-/** "Frame type 12" for a `NudgeItem.key`. */
-export function describeKey(key: string): string {
-  const [k, v] = key.split('=') as [OptionKey, string];
-  return `${LABEL[k] ?? k} ${v}`;
-}

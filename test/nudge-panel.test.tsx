@@ -69,7 +69,7 @@ describe('Nudge panel', () => {
     tick('Zigzagoon'); expectFor(false, true, true);
   });
 
-  it('lists the option changes for a nudge and warns when a marked item no longer applies', async () => {
+  it('lists the option changes for a nudge, and the list follows the species ticked', async () => {
     await armed();
     const combos = [[false, false, false], [true, false, false], [false, true, false], [false, false, true], [true, true, false], [true, false, true], [false, true, true], [true, true, true]] as const;
     const asked = combos.map(([z, w, g]) => {
@@ -83,14 +83,13 @@ describe('Nudge panel', () => {
         if ((run().getByLabelText(n) as HTMLInputElement).checked !== want) tick(n);
       }
     };
+    const shown = () => [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')].map((tr) => tr.children[1]!.textContent);
     setTicks(first);
-    const boxes = first.items!.map((i) => run().getByLabelText(`${i.option} set in the game`));
-    expect(screen.getByTestId('nudge-panel').textContent).toContain(first.items![0]!.option);
-    boxes.forEach((b) => fireEvent.click(b));
-    expect(document.querySelector('[data-testid=stale-warning]')).toBeNull();
+    expect(shown()).toEqual(first.items!.map((i) => i.value));
     expect(other).toBeTruthy();
     setTicks(other!);
-    expect(screen.getByTestId('stale-warning').textContent).toContain('already marked');
+    expect(shown()).toEqual(other!.items!.map((i) => i.value));
+    expect(shown()).not.toEqual(first.items!.map((i) => i.value));
   });
 
   it('names the seed and nature being aimed at, and follows the encounters ticked', async () => {
@@ -108,12 +107,13 @@ describe('Nudge panel', () => {
     tick('Wingull'); expectFor(true, true, true);
   });
 
-  it('lists every game option with its value and a Done box', async () => {
+  it('lists every game option with its value, in a table with two columns and no checkboxes', async () => {
     await armed();
     const rows = [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')];
     expect(rows.map((tr) => tr.children[0]!.textContent)).toEqual(['Text speed', 'Battle scene', 'Battle style', 'Sound', 'Button mode', 'Frame type']);
-    for (const tr of rows) expect(tr.children[1]!.textContent).not.toBe('');
-    expect(document.querySelectorAll('[data-testid=nudge-panel] table tbody input[type=checkbox]').length).toBe(6);
+    for (const tr of rows) { expect(tr.children).toHaveLength(2); expect(tr.children[1]!.textContent).not.toBe(''); }
+    expect([...document.querySelectorAll('[data-testid=nudge-panel] table thead th')].map((th) => th.textContent)).toEqual(['Game option', 'Set to']);
+    expect(document.querySelectorAll('[data-testid=nudge-panel] table input').length).toBe(0);
   });
 
   it('with no nudge, offers the nearest play time and re-submits it, and Undo restores the old one', async () => {

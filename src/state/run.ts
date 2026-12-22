@@ -38,8 +38,6 @@ export interface RunState {
   armError: string | null;
   /** Species met so far, as ticked in the Nudge panel (armed view). */
   seen: Seen;
-  /** Nudge changes marked "set in the game". */
-  doneItems: string[];
   /** Earlier targets and adjustments, newest last, for Undo in the armed view. */
   history: Array<{ target: number; adjusted: number }>;
   /** The armed timer has run out: the save is made, and the Run is only waiting to be logged and left. */
@@ -57,7 +55,7 @@ export const variableConfig = (offsetMs: number, fps: number, cues: RunCues = RU
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, engine: null, armError: null, seen: NOTHING_SEEN, doneItems: [], history: [], finished: false });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], finished: false });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -70,7 +68,6 @@ export type RunAction =
   | { type: 'changeTarget' }
   | { type: 'arm'; now: number; frame: number; cfg: VariableConfig }
   | { type: 'seen'; patch: Partial<Seen> }
-  | { type: 'markDone'; key: string; done: boolean }
   | { type: 'armedAdjust'; delta: 1 | -1; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'reaim'; frames: number; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'undo'; now: number; k: PlanConstants; cues?: RunCues }
@@ -127,13 +124,11 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     }
     case 'abort':
       // The console is still running, so the stopwatch and TID stay. Pick a new target.
-      return s.armed && !s.finished ? { ...s, armed: false, engine: null, target: null, armError: null, step: 'target', seen: NOTHING_SEEN, doneItems: [], history: [] } : s;
+      return s.armed && !s.finished ? { ...s, armed: false, engine: null, target: null, armError: null, step: 'target', seen: NOTHING_SEEN, history: [] } : s;
     case 'finish':
       return s.armed ? { ...s, finished: true } : s;
     case 'seen':
       return s.armed && !s.finished ? { ...s, seen: { ...s.seen, ...a.patch } } : s;
-    case 'markDone':
-      return s.armed && !s.finished ? { ...s, doneItems: a.done ? [...new Set([...s.doneItems, a.key])] : s.doneItems.filter((x) => x !== a.key) } : s;
     case 'armedAdjust': {
       if (!s.armed || s.finished || s.engine === null || s.target === null) return s;
       const r = adjustEngine(s.engine, a.delta, cfgFor(s.target, a.k, a.cues), a.now);

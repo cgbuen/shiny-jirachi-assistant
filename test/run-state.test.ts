@@ -233,14 +233,11 @@ describe('armed nudge actions', () => {
   const armed = (): RunState => run(started(), { type: 'pickId', row: ROW }, { type: 'pickTarget', frames: P }, ARM(1000));
   const NOW = 1000 + 10_000;
 
-  it('seen and markDone only act while armed, and markDone toggles without duplicates', () => {
-    const idle = run(started(), { type: 'seen', patch: { wurmple: true } }, { type: 'markDone', key: 'a=1', done: true });
+  it('seen only acts while armed', () => {
+    const idle = run(started(), { type: 'seen', patch: { wurmple: true } });
     expect(idle.seen.wurmple).toBe(false);
-    expect(idle.doneItems).toEqual([]);
-    const s = run(armed(), { type: 'seen', patch: { wurmple: true } }, { type: 'markDone', key: 'a=1', done: true }, { type: 'markDone', key: 'a=1', done: true });
+    const s = run(armed(), { type: 'seen', patch: { wurmple: true } });
     expect(s.seen).toMatchObject({ wurmple: true, zigzagoon: false });
-    expect(s.doneItems).toEqual(['a=1']);
-    expect(run(s, { type: 'markDone', key: 'a=1', done: false }).doneItems).toEqual([]);
   });
 
   it('armedAdjust moves the target one frame, records history, and Undo restores it', () => {
@@ -297,8 +294,8 @@ describe('armed nudge actions', () => {
   });
 
   it('abort clears the nudge state', () => {
-    const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'markDone', key: 'x=1', done: true }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'abort' });
-    expect(s).toMatchObject({ doneItems: [], history: [] });
+    const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'armedAdjust', delta: 1, now: NOW, k: K }, { type: 'abort' });
+    expect(s).toMatchObject({ history: [] });
     expect(s.seen).toEqual({ zigzagoon: false, wurmple: false, wingull: false });
   });
 });

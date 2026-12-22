@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeKey, nudgeRows, NOTHING_SEEN, outcomeFor } from '../src/core/nudge';
+import { nudgeRows, NOTHING_SEEN, outcomeFor } from '../src/core/nudge';
 import { OUTCOMES, START_OPTIONS } from '../src/core/planner';
 
 describe('nudgeRows', () => {
@@ -10,7 +10,6 @@ describe('nudgeRows', () => {
     expect(rows.map((r) => r.value)).toEqual(['Fast', 'Off', 'Set', 'Mono', 'L=A', '12']);
     expect(rows[5]).toMatchObject({ key: 'frameType=12' });
   });
-  it('describes a key for the stale warning', () => expect(describeKey('frameType=12')).toBe('Frame type 12'));
 });
 
 describe('outcomeFor', () => {

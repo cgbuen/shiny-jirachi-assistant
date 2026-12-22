@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { spreadOf } from '../core/jirachi';
-import { describeKey, nudgeRows, outcomeFor } from '../core/nudge';
+import { nudgeRows, outcomeFor } from '../core/nudge';
 import { bestNudgeAt, nearestNudgeTime } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable, targetForPlay } from '../core/scheduler';
@@ -33,13 +33,11 @@ export function NudgePanel(props: {
     const notBefore = earliestReachable(id.frame, performance.now() - s.startedAt, props.cues.interval, props.cues.beeps, k);
     return notBefore === null ? null : nearestNudgeTime(character, outcome, P, notBefore, REAIM_RADIUS);
   }, [nudge, character, outcome, P, s.armError]);
-  const allDone = rows.every((r) => s.doneItems.includes(r.key));
-  const stale = s.doneItems.filter((key) => !rows.some((r) => r.key === key));
 
   if (props.collapsed) {
     return (
-      <p class={`pill nudge-line ${nudge && allDone && stale.length === 0 ? '' : 'warn'}`} data-testid="nudge-line">
-        {nudge === null ? 'Nudge: none for what you met' : `Nudge: ${rows.map((r) => r.value).join(' · ')} · ${allDone ? 'all set ✓' : 'NOT SET'}`}
+      <p class={`pill nudge-line ${nudge ? '' : 'warn'}`} data-testid="nudge-line">
+        {nudge === null ? 'Nudge: none for what you met' : `Nudge: ${rows.map((r) => r.value).join(' · ')}`}
       </p>
     );
   }
@@ -58,17 +56,16 @@ export function NudgePanel(props: {
       {nudge ? (
         <>
           <p data-testid="nudge-aim">Aiming at seed <b class="mono">{hex4(nudge.seed)}</b> · {spreadOf(nudge.seed).nature}</p>
-          <table>
-            <thead><tr><th>Game option</th><th class="m">Set to</th><th>Done</th></tr></thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.option}>
-                  <td>{r.option}</td><td class="m">{r.value}</td>
-                  <td><input type="checkbox" aria-label={`${r.option} set in the game`} checked={s.doneItems.includes(r.key)} onChange={(e) => dispatch({ type: 'markDone', key: r.key, done: e.currentTarget.checked })} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Game options to set">
+            <table class="nudge-table">
+              <thead><tr><th>Game option</th><th class="m">Set to</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.option}><td>{r.option}</td><td class="m">{r.value}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p class="mute small">The values change when you tick another species. If you meet a new one later, check this list again. The Identify tab works out play times from the encounters you tick here and the game options listed above, so tick everything you met and set the options as shown.</p>
         </>
       ) : (
@@ -96,12 +93,6 @@ export function NudgePanel(props: {
           ) : <p class="mute" data-testid="no-reaim">No later play time near this one has a nudge for these encounters that you can still reach.</p>}
         </>
       )}
-
-      {stale.length > 0 ? (
-        <p class="notice" role="alert" data-testid="stale-warning">
-          You already marked {stale.map(describeKey).join(', ')} as set, but this list no longer asks for it. Change {stale.length === 1 ? 'it' : 'them'} to the value in the list.
-        </p>
-      ) : null}
     </div>
   );
 }
