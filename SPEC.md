@@ -287,7 +287,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 ### 5.13 Deployment (added 21 Dec 2026)
 - **Hosting:** Vercel, connected to the GitHub repo (Vite preset: `npm run build`, output `dist/`). A push to `main` deploys to production; other branches and PRs get preview URLs. The custom domain on a subdomain is a CNAME in the owner's DNS to the target Vercel shows, so no DNS move is needed. (Cloudflare Workers was tried first on 21 Dec 2026 and dropped: a Worker's custom domain needs the whole DNS zone on Cloudflare, and the domain's DNS stays at Route 53.)
 - **Two builds, one source.** The default build is a normal site: hashed files in `dist/assets/` and the icons from `public/icons/` (favicon, 300 px icon, apple-touch-icon). The offline build (`--mode offline`) inlines everything, skips `public/` and strips the icon links, so it stays one file with no dead requests.
-- **Not started, tracked in tasks/todo.md:** cache headers (D1) and a service worker (D2). The social share preview (Open Graph and Twitter card tags in `index.html`, D3) is done. Nothing in the app depends on the host.
+- **Not started, tracked in tasks/todo.md:** a service worker (D2). Done: the social share preview (Open Graph and Twitter card tags in `index.html`, D3) and long-lived caching for the hashed `/assets/*` files (`vercel.json`, D1). Nothing in the app depends on the host.
 
 ## 6. Code style
 
