@@ -150,14 +150,14 @@ describe('TID step', () => {
 
   it('flags frames later than the timer, puts the ones it could have reached first, and still lets a late one be used', () => {
     toTid();
-    // About 0 s on the timer: every frame is later than it.
+    // About 0s on the timer: every frame is later than it.
     setInput(TID_LABEL, '17070');
     const rows = () => [...stepEl('tid').querySelectorAll('tbody tr')] as HTMLElement[];
     expect(rows().every((r) => r.children[4]!.textContent === 'later than the timer')).toBe(true);
     expect(within(stepEl('tid')).getByTestId('late-frame').textContent).toContain('later than the timer reads (0:00)');
     expect(within(stepEl('tid')).getByText(/^Use frame 4500 anyway/)).toBeTruthy();
     cleanup();
-    // 80 s on the timer: the 75 s frame (4500) could have been reached, so it comes first and is not flagged.
+    // 80s on the timer: the 75s frame (4500) could have been reached, so it comes first and is not flagged.
     toTid();
     act(() => { clock += 80_000; vi.advanceTimersByTime(100); });
     setInput(TID_LABEL, '17070');

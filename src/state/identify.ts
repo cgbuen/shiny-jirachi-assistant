@@ -28,15 +28,22 @@ export interface IdentifyState {
   window: number;
   /** Also search every option combination for play times (slow). */
   tune: boolean;
+  /** Play times shown within this many seconds of the aimed time, or 0 for all of them. */
+  range: number;
 }
+
+/** The choices for how far from the aimed time play times are listed, in seconds (0 is all). */
+export const RANGE_CHOICES = [5, 10, 30, 60, 0] as const;
+export const DEFAULT_RANGE_S = 10;
 
 export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
-  observations: [emptyObservation()], berry: 'any', aim: '', window: DEFAULT_WINDOW, tune: false,
+  observations: [emptyObservation()], berry: 'any', aim: '', window: DEFAULT_WINDOW, tune: false, range: DEFAULT_RANGE_S,
 };
 
 export const MAX_OBSERVATIONS = 2;
+
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A copy of `t` with entry `i` replaced. */
@@ -58,7 +65,7 @@ function parseObs(raw: unknown): ObsForm {
   };
 }
 
-/** Largest near window the field accepts. 100 frames is about 1.7 s, already far wider than a good miss. */
+/** Largest near window the field accepts. 100 frames is about 1.7s, already far wider than a good miss. */
 export const MAX_WINDOW = 100;
 
 export function parseIdentify(raw: unknown): IdentifyState {
@@ -72,6 +79,7 @@ export function parseIdentify(raw: unknown): IdentifyState {
     aim: typeof r.aim === 'string' && /^[0-9a-fA-F]{0,4}$/.test(r.aim.trim()) ? r.aim.trim().toUpperCase() : d.aim,
     window: num(r.window, 0, MAX_WINDOW, d.window),
     tune: r.tune === true,
+    range: RANGE_CHOICES.find((v) => v === r.range) ?? DEFAULT_RANGE_S,
   };
 }
 

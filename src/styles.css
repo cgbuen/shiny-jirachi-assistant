@@ -56,6 +56,12 @@ h3 { font-size: 15px; }
 .tab.dim, .tab:disabled { opacity: .4; cursor: not-allowed; }
 .body { background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 18px; }
 .body[hidden] { display: none; }
+.sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.range-row { align-items: flex-end; justify-content: space-between; }
+.hit-row { align-items: flex-start; }
+.status-line { display: flex; gap: var(--s2); align-items: baseline; max-inline-size: none; }
+.status-line > .tag { flex: none; }
+.far td { color: var(--mute); }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); }
@@ -75,6 +81,8 @@ h3 { font-size: 15px; }
 /* Fields and controls */
 .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0; border: 0; }
 .field > label, .field > legend, .field > .label-row > label { display: block; font-size: 12px; line-height: 1.45; color: var(--mute); padding: 0; float: none; }
+/* A legend is not a flex item, so the field's gap does not apply to it: give it the same 3px as a label. */
+.field > legend { margin-block-end: 3px; }
 .input { height: var(--control-h); border: 1px solid var(--line); border-radius: 6px; padding: 0 9px; background: var(--bg); color: var(--ink); font-size: 14px; width: 110px; }
 .input.narrow { width: 70px; }
 .input[aria-invalid=true] { border-color: var(--warn); }
@@ -161,7 +169,11 @@ tr.center td { background: var(--hi); }
 tr.sel td { background: var(--accent); color: var(--accent-ink); }
 tr.sel .tag { color: inherit; border-color: currentColor; }
 tr.pick { cursor: pointer; }
-tr.picked td { font-weight: 600; box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+/* The row clicked to go with a Log button: an outline, so it differs from the solid fill of a near match (tr.sel). */
+tr.picked td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+tr.picked td:first-child { box-shadow: inset 2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+tr.picked td:last-child { box-shadow: inset -2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+tr.picked:not(.sel) td { background: var(--hi); }
 /* Keeps the current row as tall as the rows that hold a Use button. */
 .btn.spacer { display: inline-block; visibility: hidden; }
 tr.grey td { color: var(--mute); background: var(--grey); }

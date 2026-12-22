@@ -46,13 +46,13 @@ describe('Identify tab', () => {
     const inputs = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map((s) => o.getByLabelText(s));
     inputs.forEach((el, i) => { (el as HTMLInputElement).value = String([26, 15, 13, 17, 15, 15][i]); el.dispatchEvent(new Event('input', { bubbles: true })); });
     fireEvent.change(o.getByLabelText('Nature'), { target: { value: 'Mild' } });
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
+    expect(rows()).toHaveLength(54);
   });
 
   it('starts empty and asks for the stats', () => {
     mount();
     expect(screen.getByTestId('identify-intro').textContent).toContain('Enter the stats of the Jirachi');
-    expect(screen.queryByTestId('candidate-count')).toBeNull(); // no Candidates card until there are stats
+    expect(screen.queryByTestId('candidates')).toBeNull(); // no Candidates card until there are stats
   });
 
   it('keeps the EVs folded away until one is set', () => {
@@ -67,20 +67,18 @@ describe('Identify tab', () => {
   it('reproduces 54 candidates, 31 with Salac, for level 5 Mild 26/15/13/17/15/15', () => {
     mount();
     fillFive();
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
     expect(rows()).toHaveLength(54);
     const seeds = rows().map((r) => r.children[0]!.textContent);
     expect(seeds).toContain('2354');
     expect(rows().find((r) => r.children[0]!.textContent === '2354')!.children[2]!.textContent).toBe('Ganlon');
   });
 
-  it('the berry filter trims the list and keeps the counts', () => {
+  it('the berry filter trims the list', () => {
     mount();
     fillFive();
     fireEvent.click(screen.getByLabelText('Salac'));
     expect(rows()).toHaveLength(31);
     expect(rows().every((r) => r.children[2]!.textContent === 'Salac')).toBe(true);
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
     fireEvent.click(screen.getByLabelText('Ganlon'));
     expect(rows()).toHaveLength(23);
     fireEvent.click(screen.getByLabelText('Any'));
@@ -155,7 +153,7 @@ describe('Identify tab', () => {
       expect(luckTip()).toContain('54 × 41 / 65,536');
       fireEvent.click(screen.getByLabelText('Salac'));
       expect(luckTip()).toContain('1.9%');
-      type(screen.getByLabelText('Near window (seed steps)'), '0');
+      type(screen.getByLabelText('Hit window'), '0');
       expect(luckTip()).toContain('31 × 1 / 65,536');
     });
 
@@ -163,14 +161,15 @@ describe('Identify tab', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       type(screen.getByLabelText('Seed (hex)'), '2354');
-      type(screen.getByLabelText('Near window (seed steps)'), '100');
+      type(screen.getByLabelText('Hit window'), '100');
       const text = screen.getByTestId('near-status').textContent!;
       expect(text).toContain('2354 (0)'); // the near candidates are still listed
-      expect(text).toMatch(/^not supported/);
-      expect(text).toContain('Too many candidates');
-      type(screen.getByLabelText('Near window (seed steps)'), '20');
+      expect(text).not.toMatch(/^supported/); // no badge unless supported
+      expect(luckTip()).toContain('Too many candidates');
+      expect(luckTip()).toContain('a window of 29 seed steps or fewer would count'); // 54 * 59 / 65536 = 4.9%, but 54 * 61 / 65536 = 5.0%
+      type(screen.getByLabelText('Hit window'), '20');
       expect(screen.getByTestId('near-status').textContent).toMatch(/^supported/); // 54 * 41 / 65536 = 3.4%
-      expect(screen.getByTestId('near-status').textContent).not.toContain('Too many candidates');
+      expect(luckTip()).not.toContain('Too many candidates');
     });
 
     describe('by time, once the play times are known', () => {
@@ -187,9 +186,9 @@ describe('Identify tab', () => {
       it('measures the window in frames of play time, with the window labelled that way', async () => {
         mount({ lastAim, timesRunner: (() => runner) as never });
         own();
-        expect((screen.getByLabelText('Near window (frames)') as HTMLInputElement).value).toBe(String(DEFAULT_WINDOW));
+        expect((screen.getByLabelText('Hit window') as HTMLInputElement).value).toBe(String(DEFAULT_WINDOW));
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate within 20 frames of 08m 03s 00F. Nearest: F500, 62 frames away.'));
-        type(screen.getByLabelText('Near window (frames)'), '100');
+        type(screen.getByLabelText('Hit window'), '100');
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of 08m 03s 00F: F500 (+62).'));
         expect(luckTip()).toContain('× 201 / 65,536');
       });
@@ -205,7 +204,7 @@ describe('Identify tab', () => {
       it('highlights the rows that are near in time', async () => {
         mount({ lastAim, timesRunner: (() => runner) as never });
         own();
-        type(screen.getByLabelText('Near window (frames)'), '100');
+        type(screen.getByLabelText('Hit window'), '100');
         await waitFor(() => expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.className).toContain('sel'));
         expect(rows().filter((x) => x.className.includes('sel'))).toHaveLength(1);
       });
@@ -221,7 +220,8 @@ describe('Identify tab', () => {
       };
       const aim = (extra: object = {}) => ({ seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN, bias: 4, mode: 'audio' as const, ...extra });
       const early = (by: number) => ({ done: Promise.resolve([{ seed: 0xf500, frames: P - by, changes: [] }]), cancel: () => {} });
-      const pick = () => fireEvent.click(rows().find((x) => x.children[0]!.textContent === 'F500')!);
+      // A narrower window brings the candidate count under the luck limit, so the nearest one counts as support.
+      const narrow = () => type(screen.getByLabelText('Hit window'), '12');
       const bias = (byMode = { visual: 0, audio: 4, both: 0 }) => ({ byMode, apply: vi.fn() });
 
       it('says how early the save was and offers the Bias that would have fixed it, for the cue type of that attempt', async () => {
@@ -230,8 +230,8 @@ describe('Identify tab', () => {
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
         expect(screen.queryByTestId('bias-hint')).toBeNull(); // too many candidates here: a near match alone is not support
-        pick();
-        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('The candidate you picked was 10 frames early.'));
+        narrow();
+        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('The nearest candidate was 10 frames early.'));
         expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias +14 (it was +4 for this attempt)');
         fireEvent.click(screen.getByRole('button', { name: 'Set Audio Bias to +14' }));
         expect(b.apply).toHaveBeenCalledWith('audio', 14);
@@ -240,14 +240,14 @@ describe('Identify tab', () => {
         mount({ lastAim: aim({ bias: 0 }), bias: bias(), timesRunner: (() => early(-9)) as never });
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
-        pick();
+        narrow();
         await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('9 frames late'));
         expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias -9');
         cleanup();
         mount({ lastAim: aim({ bias: 0 }), bias: bias({ visual: 0, audio: -9, both: 0 }), timesRunner: (() => early(-9)) as never });
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
-        pick();
+        narrow();
         await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('Your Audio Bias is already -9.'));
         expect(screen.queryByRole('button', { name: /Set Audio Bias/ })).toBeNull();
       });
@@ -257,19 +257,19 @@ describe('Identify tab', () => {
         mount({ lastAim: old, bias: bias(), timesRunner: (() => early(10)) as never });
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 20 frames'));
-        pick();
+        narrow();
         expect(screen.queryByTestId('bias-hint')).toBeNull();
         cleanup();
         mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(62)) as never });
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('62 frames away'));
-        pick();
+        narrow();
         expect(screen.queryByTestId('bias-hint')).toBeNull();
         cleanup();
         mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(0)) as never });
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500 (0)'));
-        pick();
+        narrow();
         expect(screen.queryByTestId('bias-hint')).toBeNull();
       });
     });
@@ -293,7 +293,7 @@ describe('Identify tab', () => {
       mount();
       own();
       const expected = playTimesFor(R, [0xf500], false, 50);
-      const first = expected.slice(0, 3).map((t) => formatPlayTime(t.frames)).join(', ') + (expected.length > 3 ? ` +${expected.length - 3}` : '');
+      const first = expected.slice(0, 3).map((t) => formatPlayTime(t.frames)).join(', ') + (expected.length > 3 ? ` +${expected.length - 3} more` : '');
       await waitFor(() => {
         const r = rows().find((x) => x.children[0]!.textContent === 'F500')!;
         expect(r.children[5]!.textContent).toBe(first);
@@ -316,7 +316,25 @@ describe('Identify tab', () => {
         own();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
         expect(jobs[0]!.near).toBe(P);
+        // The default range is 10s of the aim: the time a minute away is counted, not listed.
+        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62) · 1 outside 10s`);
+        fireEvent.click(screen.getByLabelText('All'));
         expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62), ${formatPlayTime(P + 62 + 3599)} (+3661, Frame type → 5)`);
+      });
+      it('keeps every candidate with a play time, greys and moves down those out of range, and counts them', async () => {
+        const { runner } = stub();
+        mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P - 400, options: START_OPTIONS, seen: NOTHING_SEEN } });
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+462)'));
+        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 candidate/); // only F500 has times
+        fireEvent.click(screen.getByLabelText('5s'));
+        const f500 = rows().find((x) => x.children[0]!.textContent === 'F500')!;
+        expect(f500).toBeDefined(); // stays, greyed, so the table does not change height
+        expect(f500.className).toBe('far');
+        expect(screen.queryByTestId('none-in-range')).toBeNull(); // the status line already says nothing is near
+        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 candidate/);
+        fireEvent.click(screen.getByLabelText('1m'));
+        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+462) · 1 outside 1m`);
       });
       it('says which play time the near check uses, only when it is measuring by time', async () => {
         const { runner } = stub();
@@ -335,6 +353,8 @@ describe('Identify tab', () => {
         const { runner } = stub();
         mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        fireEvent.click(screen.getByLabelText('All'));
         await waitFor(() => expect(f500Cell()).toContain('Frame type → 5'));
         expect(f500Cell()).not.toContain('1 changes');
       });
@@ -346,23 +366,19 @@ describe('Identify tab', () => {
         own();
         return onAddLog;
       };
-      it('a clicked row is picked, a second click clears it, and Add to log stores the pick with its offset and changes', async () => {
+      const rowLog = () => within(f500Row()).getByRole('button', { name: 'Log' });
+      it('a row\'s Log button logs that candidate with its offset and changes, and Log without a candidate logs none', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        expect(f500Row().getAttribute('aria-selected')).toBe('false');
-        fireEvent.click(f500Row());
-        expect(f500Row().getAttribute('aria-selected')).toBe('true');
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(rowLog());
         expect(onAddLog.mock.calls[0]![0]).toMatchObject({ picked: { seed: 0xf500, frames: P + 62, shift: 62, changes: [] } });
-        fireEvent.click(f500Row());
-        expect(f500Row().getAttribute('aria-selected')).toBe('false');
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         expect(onAddLog.mock.calls[1]![0].picked).toBeUndefined();
       });
-      it('without a pick, Add to log records the nearest candidate with its play time, and works out the result and notes', async () => {
+      it('without a candidate, the log records the nearest candidate with its play time, and works out the result and notes', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         const [found, , derived] = onAddLog.mock.calls[0]!;
         expect(found.picked).toBeUndefined();
         expect(found.nearest).toMatchObject({ seed: 0xf500, berry: f500.berry, frames: P + 62, shift: 62, changes: [] });
@@ -371,11 +387,10 @@ describe('Identify tab', () => {
         expect(derived.shiny).toBe(loggedResult(cands, null));
         expect(derived.notes).toBe(`Lv 5, ${f500.nature}\n${statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).join('/')}`); // the Identified column shows the berry
       });
-      it('with a pick, the result follows the picked candidate and the notes leave the berry to the Identified column', async () => {
+      it('with a candidate, the result follows it and the notes leave the berry to the Identified column', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        fireEvent.click(f500Row());
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(rowLog());
         const [found, , derived] = onAddLog.mock.calls[0]!;
         expect(found.picked).toMatchObject({ seed: 0xf500, berry: f500.berry });
         expect(derived.shiny).toBe(true); // F500 is one of the nine shiny seeds
@@ -385,22 +400,9 @@ describe('Identify tab', () => {
         const onAddLog = vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
         mount({ hasIds: false, onAddLog, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         expect(onAddLog.mock.calls[0]![0].nearest).toBeUndefined();
         expect(onAddLog.mock.calls[0]![0].nearestSeed).not.toBeNull();
-      });
-      it('Enter picks the focused row too, and the pick is dropped when its candidate leaves the list', async () => {
-        const onAddLog = mountPicking();
-        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        fireEvent.keyDown(f500Row(), { key: 'Enter' });
-        expect(f500Row().getAttribute('aria-selected')).toBe('true');
-        fireEvent.click(screen.getByLabelText(f500.berry === 'Salac' ? 'Ganlon' : 'Salac')); // F500 is filtered out
-        expect(rows().some((x) => x.children[0]!.textContent === 'F500')).toBe(false);
-        fireEvent.click(screen.getByLabelText('Any'));
-        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        expect(f500Row().getAttribute('aria-selected')).toBe('false');
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
-        expect(onAddLog.mock.calls[0]![0].picked).toBeUndefined();
       });
       it('typing the seed that was last armed logs the same aim as leaving the box empty', async () => {
         const { runner } = stub();
@@ -410,7 +412,7 @@ describe('Identify tab', () => {
         own();
         type(screen.getByLabelText('Seed (hex)'), 'F500');
         await waitFor(() => expect(f500Cell()).toContain('(+62)')); // measured against the Run's aimed time
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         const [found, aim] = onAddLog.mock.calls[0]!;
         expect(found.nearest).toMatchObject({ seed: 0xf500, shift: 62 });
         expect(aim).toEqual(lastAim); // so the entry has an aim to match its shift, and can attach to the attempt
@@ -422,7 +424,7 @@ describe('Identify tab', () => {
         own();
         type(screen.getByLabelText('Seed (hex)'), 'F500');
         await waitFor(() => expect(f500Cell()).toBe(`${formatPlayTime(P + 62)}, ${formatPlayTime(P + 62 + 3599)} (Frame type → 5)`));
-        fireEvent.click(screen.getByRole('button', { name: 'Add to log' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         expect(onAddLog.mock.calls[0]![1]).toBeNull();
         expect(onAddLog.mock.calls[0]![0].nearest?.shift).toBeNull();
       });
@@ -437,7 +439,7 @@ describe('Identify tab', () => {
     });
     const f500Cell = () => rows().find((x) => x.children[0]!.textContent === 'F500')!.children[5]!.textContent;
     describe('Add to log waits for fresh data', () => {
-      const addButton = () => screen.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement;
+      const addButton = () => screen.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement;
       const spy = () => vi.fn<(found: Identification, aim: unknown, derived: DerivedOutcome) => { attached: boolean }>(() => ({ attached: false }));
       it('is off while the list is catching up with a number being typed', async () => {
         mount({ hasIds: false, onAddLog: spy() });
@@ -445,7 +447,7 @@ describe('Identify tab', () => {
         expect(addButton().disabled).toBe(false);
         type(obs(1).getByLabelText('HP'), '2'); // nothing matches yet, the old list stays up for a moment
         expect(addButton().disabled).toBe(true);
-        await waitFor(() => expect(screen.queryByRole('button', { name: 'Add to log' })).toBeNull());
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Log without a candidate' })).toBeNull());
       });
       it('is off while the play times are still coming in, even with a typed aim', async () => {
         let finish: (r: unknown) => void = () => {};
@@ -479,22 +481,35 @@ describe('Identify tab', () => {
       fillFive();
       await waitFor(() => expect(rows()).toHaveLength(2));
       expect(rows().map((r) => r.children[0]!.textContent).sort()).toEqual(['02F9', '2354']);
-      expect(screen.getByTestId('hidden-note').textContent).toBe(' · 52 hidden (no save time for this character)');
+      expect(screen.getByTestId('candidate-count').textContent).toMatch(/^2 candidates/);
+      expect(screen.getByTestId('hidden-tip')).toBeDefined(); // the tooltip counts the 52 left out
       expect(screen.queryByLabelText(/Show candidates with no play time/)).toBeNull(); // no box any more
-      expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23'); // the counts keep all of them
+    });
+
+    it('highlights the clicked row so it can be matched with its Log button, one at a time, and a second click clears it', () => {
+      mount({ hasIds: false });
+      fillFive();
+      const picked = () => rows().filter((r) => r.classList.contains('picked'));
+      expect(picked()).toHaveLength(0);
+      fireEvent.click(rows()[0]!);
+      expect(picked()).toEqual([rows()[0]]);
+      fireEvent.click(rows()[2]!);
+      expect(picked()).toEqual([rows()[2]]);
+      fireEvent.click(rows()[2]!);
+      expect(picked()).toHaveLength(0);
     });
 
     it('hides nothing before the scan is in, without a TID, or when the search failed', async () => {
       mount({ hasIds: false });
       fillFive();
       expect(rows()).toHaveLength(54);
-      expect(screen.queryByTestId('hidden-note')).toBeNull(); // no TID, nothing to hide
+      expect(screen.queryByTestId('hidden-tip')).toBeNull(); // no TID, nothing to hide
       cleanup();
       mount({ timesRunner: () => ({ done: Promise.reject(new Error('boom')), cancel: () => {} }) });
       fillFive();
       await waitFor(() => expect(rows()[0]!.children[5]!.textContent).toBe('failed'));
       expect(rows()).toHaveLength(54);
-      expect(screen.queryByTestId('hidden-note')).toBeNull();
+      expect(screen.queryByTestId('hidden-tip')).toBeNull();
     });
 
     it('says so when the play time search fails', async () => {
@@ -585,7 +600,6 @@ describe('Identify tab', () => {
       type(obs(1).getByLabelText('Spe'), '1'); // on the way to 15: no seed gives 1
       expect(screen.queryByTestId('none')).toBeNull();
       expect(rows()).toHaveLength(54);
-      expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates \u00b7 Salac 31 \u00b7 Ganlon 23');
       type(obs(1).getByLabelText('Spe'), '15'); // the real value is back before the pause ends
       expect(rows()).toHaveLength(54);
       type(obs(1).getByLabelText('Spe'), '1');
@@ -601,7 +615,6 @@ describe('Identify tab', () => {
     fireEvent.click(screen.getByLabelText('Salac'));
     a.unmount();
     mount({}, store);
-    expect(screen.getByTestId('candidate-count').textContent).toBe('54 candidates · Salac 31 · Ganlon 23');
     expect(rows()).toHaveLength(31);
     expect((obs(1).getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
   });
@@ -684,6 +697,6 @@ describe('Identify in the app', () => {
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
     expect(screen.getByTestId('needs-tid').textContent).toBe('Play times need the TID. Look it up in the Run tab first, and they appear here.');
-    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(5);
+    expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(6); // no play time column, but the Log button column
   });
 });

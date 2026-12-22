@@ -39,12 +39,10 @@ export function useCandidates(s: IdentifyState) {
   const holding = useLingering(found.length > 0, TYPING_PAUSE_MS);
   const all = found.length > 0 || !holding ? found : lastFound.current;
   const problemShown = holding && found.length === 0 && all.length > 0 ? null : problem;
-  const salac = all.filter((c) => c.berry === 'Salac').length;
-  const ganlon = all.length - salac;
   // Memoised: the play-time scan restarts whenever this list changes identity.
   const listed = useMemo(() => (s.berry === 'any' ? all : all.filter((c) => c.berry === (s.berry as Berry))), [all, s.berry]);
   /** `catchingUp`: the list still shows the old candidates while a new number is being typed. */
-  return { entered, found, all, listed, problemShown, salac, ganlon, catchingUp: holding && found.length === 0 };
+  return { entered, found, all, listed, problemShown, catchingUp: holding && found.length === 0 };
 }
 
 /** The play times of the listed candidates for the Run's character. Needs the TID and SID (`hasIds`). */

@@ -216,3 +216,7 @@ export function observationNote(o: Observation, candidates: readonly Spread[], p
  * so an early save raises it by the miss. Rounded to two places like the Settings field.
  */
 export const suggestedBias = (shift: number, used: number): number => Math.round((used - shift) * 100) / 100;
+
+/** The widest window (frames or seed steps) in which a hit among `candidates` still counts as support, or -1 for none. */
+export const widestSupportedWindow = (candidates: number): number =>
+  candidates <= 0 ? Infinity : Math.max(-1, Math.floor(((SUPPORT_LUCK * 65536) / candidates - 1) / 2 - 1e-9));

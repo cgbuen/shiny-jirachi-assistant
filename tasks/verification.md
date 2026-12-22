@@ -9,15 +9,15 @@ Status of each SPEC section 9 criterion. **Met** has evidence named. **Unmet** i
 | 3 | Results table 2r+1 rows, shift 0 highlighted, find wraps | Met | `checksum.test.ts` "results has 2*range+1 rows...", `find.test.ts` "continues from the current row and wraps around in both directions". The highlight is not asserted by name, check in the browser pass |
 | 4 | Seen-species identities | Met | `planner.test.ts` "Zigzagoon equals 8 frame-type steps... and Wurmple equals Sound Mono to Stereo", "Wingull adds 32..." |
 | 5 | Nine shiny seeds equal the list | Met | `shiny.test.ts` "are the nine from the spec, computed not hard-coded" |
-| 6 | R, current options, 0 to 15 min: 16 matches, spacing 3599 | Met | `shiny.test.ts` "R, current options" |
-| 7 | R tuned 5 to 8 min: 1,572, first four, fifth Frame type 5 | Met | `shiny.test.ts` "R, tuned: 1,572 in 5 to 8min..." |
+| 6 | R, current options, 0 to 15min: 16 matches, spacing 3599 | Met | `shiny.test.ts` "R, current options" |
+| 7 | R tuned 5 to 8min: 1,572, first four, fifth Frame type 5 | Met | `shiny.test.ts` "R, tuned: 1,572 in 5 to 8min..." |
 | 8 | R tuned 0 to 59: 11,232 in under 3s, UI responsive | Partly | The count is asserted (`shiny.test.ts`). The 3s and responsiveness are not measured. **Unverified** |
 | 9 | coverage equals brute force, nudge reproduces a shiny seed | Met | `planner.test.ts` "scoreWindow equals brute force", "every returned nudge reproduces..." |
 | 10 | Nudge does not depend on starting options | Met | `planner.test.ts` "the nudge for a play time is the same whatever the starting options" |
 | 11 | Ranking coverage, time, stable key, deterministic | Met | `planner.test.ts` "orders coverage high, then earlier time...", "is deterministic whatever the input order" |
 | 12 | Path finder rules (alternatives only when needed, rival, three clocks, 00:00 flagged, no name or gender) | Met | `pathfinder.test.ts` (rival, "never including the preferred one or varying name and gender"), `run-target.test.tsx` for the 00:00 flag |
 | 13 | P' search nearest with cue span + 3s | Met | `planner.test.ts` "returns the nearest hit at or after notBefore...", `scheduler.test.ts` margin tests |
-| 14 | 7 to 15 min planning search under 3s, UI responsive | Partly | `planner.test.ts` asserts under 3s for 5 to 15 min (wider). The worker keeps the UI responsive but that is not measured here. **Unverified** for responsiveness |
+| 14 | 7 to 15min planning search under 3s, UI responsive | Partly | `planner.test.ts` asserts under 3s for 5 to 15min (wider). The worker keeps the UI responsive but that is not measured here. **Unverified** for responsiveness |
 | 15 | TID 17070 is frame 4500 SID 2128, frame 4413 is 15456 and 42066 | Met | `gen3.test.ts` |
 | 16 | Fixed 567928/73886/249918 accepted, last cue on the offset | Met | `scheduler.test.ts`, `timers-fixed.test.tsx` |
 | 17 | Frame 4413 and Offset 494042, 9m02s26f differs by 60,256 or 60,257 | Met | `flowplan.test.ts` |
@@ -49,6 +49,6 @@ Counts: 31 Met, 3 Partly (#8, #14, #22), 0 Unmet. What is left: your measurement
 - All seven tabs opened with no errors. Keyboard and contrast results are in rows 31 and 33.
 - New Log layout checked with a seeded entry in dark: date and time on two lines, name then starter then clock, `08m 42s 27F` over `Seed 353D`, `Frame 4130` over `Offset 534225`, notes on two lines (`Lv 5, Serious` then the IV spread), and Identified as `picked 3546 · 08m 42s 36F`, `(+9 frames, late)`, `Salac · 31 candidates`. No bullets outside the Identified column. Edit and delete sit next to each other with no bullet.
 - Cue type controls checked in dark on the Cue test card: Visual, Audio and Both, the Sound menu with the four sounds, Volume, Audio delay, both preview buttons and the tooltip icon. The flash controls stay in Visual and Both.
-- Audio schedule checked in an earlier pass (C4 slice 1): five `ping2` sounds 500 ms apart, the last at rate 1.5. Not heard by a person.
+- Audio schedule checked in an earlier pass (C4 slice 1): five `ping2` sounds 500ms apart, the last at rate 1.5. Not heard by a person.
 - Hidden tab warning: the real bundle shows the notice (with the sound sentence in Both mode), it stays after the run ends, and it is gone before a run. The tab was hidden by overriding `document.hidden` and firing `visibilitychange`. The automation browser keeps every tab visible, so a real hidden tab was **not** reproduced. The check on your device (device checklist section 1) is still yours.
 - Not done in this pass: the Run tab through Start, TID, Target and Arm, the Calculator and Identify screens with real data, and the light theme by screenshot (light was checked by the contrast script only).

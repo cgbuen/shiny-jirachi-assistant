@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_EVS, suggestedBias } from '../src/core/identify';
+import { NO_EVS, suggestedBias, widestSupportedWindow } from '../src/core/identify';
 import { NOTHING_SEEN } from '../src/core/nudge';
 import { START_OPTIONS } from '../src/core/planner';
 import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY, MAX_WINDOW } from '../src/state/identify';
@@ -84,5 +84,23 @@ describe('suggestedBias', () => {
     expect(suggestedBias(9, 0)).toBe(-9);
     expect(suggestedBias(9, 2.5)).toBe(-6.5);
     expect(suggestedBias(-1, 0.333)).toBe(1.33);
+  });
+});
+
+describe('widestSupportedWindow', () => {
+  it('is the widest window whose luck chance stays under 5%', () => {
+    expect(widestSupportedWindow(54)).toBe(29);
+    expect(widestSupportedWindow(35)).toBe(46);
+    expect(widestSupportedWindow(1)).toBe(1637);
+    expect(widestSupportedWindow(100000)).toBe(-1);
+  });
+});
+
+describe('the play time range', () => {
+  it('is one of the choices, and 10 seconds when missing or odd', () => {
+    expect(parseIdentify({ range: 30 }).range).toBe(30);
+    expect(parseIdentify({ range: 0 }).range).toBe(0);
+    expect(parseIdentify({ range: 7 }).range).toBe(10);
+    expect(parseIdentify({}).range).toBe(10);
   });
 });

@@ -117,14 +117,14 @@ export function TextField(props: {
  * on every keystroke. On blur the field shows the stored value again.
  */
 export function NumberField(props: {
-  label: string; value: number; min: number; max: number; onChange: (v: number) => void; narrow?: boolean; id?: string;
+  label: string; value: number; min: number; max: number; onChange: (v: number) => void; narrow?: boolean; id?: string; tip?: string;
 }) {
   const [text, setText] = useState<string | null>(null);
   const id = props.id ?? `num-${props.label.replace(/\W+/g, '-').toLowerCase()}`;
   const bad = text !== null && parseWhole(text, props.min, props.max) === null;
   return (
     <TextField
-      id={id} label={props.label} value={text ?? String(props.value)} inputMode="numeric" {...(props.narrow ? { class: 'narrow' } : {})}
+      id={id} label={props.label} value={text ?? String(props.value)} inputMode="numeric" {...(props.narrow ? { class: 'narrow' } : {})} {...(props.tip ? { tip: props.tip } : {})}
       error={bad ? `Enter a whole number from ${props.min} to ${props.max}.` : null}
       onInput={(t) => {
         setText(t);
