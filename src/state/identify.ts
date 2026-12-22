@@ -6,6 +6,7 @@ import { clampInt } from '../core/u32';
 import { NOTHING_SEEN, type Seen } from '../core/nudge';
 import { START_OPTIONS } from '../core/planner';
 import type { OptionVariant } from '../core/shiny';
+import { CUE_MODES, type CueMode } from '../cues/gating';
 import { OPTION_CHOICES, TECHNIQUE_LIMITS } from './settings';
 
 // The Identify tab's inputs (SPEC 5.10) and the aimed seed remembered from the last armed Run.
@@ -78,7 +79,11 @@ export function parseIdentify(raw: unknown): IdentifyState {
  * The seed and play time of the last armed Run's aim, with the six options and the encounters it was aimed with,
  * kept so Identify can compare a result with it and work out play times for the same character.
  */
-export interface LastAim { seed: number; frames: number; options: OptionVariant; seen: Seen }
+export interface LastAim {
+  seed: number; frames: number; options: OptionVariant; seen: Seen;
+  /** The Bias and cue type the Run was armed with. Missing in a record saved before they were kept. */
+  bias?: number; mode?: CueMode;
+}
 
 /** The options in a saved record, or null when any is missing or not one of the game's choices. */
 function parseOptions(raw: unknown): OptionVariant | null {
@@ -104,7 +109,9 @@ export function parseLastAim(raw: unknown): LastAim | null {
   const options = parseOptions(raw.options) ?? START_OPTIONS;
   const s = isRecord(raw.seen) ? raw.seen : {};
   const seen: Seen = { zigzagoon: s.zigzagoon === true, wurmple: s.wurmple === true, wingull: s.wingull === true };
-  return { seed, frames, options, seen: isRecord(raw.seen) ? seen : NOTHING_SEEN };
+  const bias = typeof raw.bias === 'number' && Number.isFinite(raw.bias) ? raw.bias : undefined;
+  const mode = CUE_MODES.find((m) => m === raw.mode);
+  return { seed, frames, options, seen: isRecord(raw.seen) ? seen : NOTHING_SEEN, ...(bias !== undefined && mode !== undefined ? { bias, mode } : {}) };
 }
 
 /** The ids of the last Run that read a TID, kept after the Run ends so Identify and the Calculator can still use them. */

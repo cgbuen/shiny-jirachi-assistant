@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_EVS } from '../src/core/identify';
+import { NO_EVS, suggestedBias } from '../src/core/identify';
 import { NOTHING_SEEN } from '../src/core/nudge';
 import { START_OPTIONS } from '../src/core/planner';
 import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY, MAX_WINDOW } from '../src/state/identify';
@@ -64,5 +64,25 @@ describe('parseLastAim', () => {
   it('rejects a record without a usable seed or play time', () => {
     expect(parseLastAim({ seed: 'x', frames: 2 })).toBeNull();
     expect(parseLastAim(null)).toBeNull();
+  });
+});
+
+describe('the Bias kept with the last aim', () => {
+  const base = { seed: 0xf500, frames: 100, options: START_OPTIONS, seen: NOTHING_SEEN };
+  it('is read back with its cue type, and dropped when either is missing or wrong', () => {
+    expect(parseLastAim({ ...base, bias: -3.5, mode: 'both' })).toMatchObject({ bias: -3.5, mode: 'both' });
+    expect(parseLastAim({ ...base, bias: 2 })).not.toHaveProperty('bias');
+    expect(parseLastAim({ ...base, mode: 'audio' })).not.toHaveProperty('mode');
+    expect(parseLastAim({ ...base, bias: 'x', mode: 'nope' })).not.toHaveProperty('bias');
+  });
+});
+
+describe('suggestedBias', () => {
+  it('raises Bias by the miss when early and lowers it when late, from the Bias that attempt used', () => {
+    expect(suggestedBias(-10, 0)).toBe(10);
+    expect(suggestedBias(-10, 4)).toBe(14);
+    expect(suggestedBias(9, 0)).toBe(-9);
+    expect(suggestedBias(9, 2.5)).toBe(-6.5);
+    expect(suggestedBias(-1, 0.333)).toBe(1.33);
   });
 });

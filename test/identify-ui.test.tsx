@@ -211,6 +211,69 @@ describe('Identify tab', () => {
       });
     });
 
+    describe('suggested Bias', () => {
+      const P = playTimeFrames(8, 3, 0);
+      const f500 = spreadOf(0xf500);
+      const own = () => {
+        fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: f500.nature } });
+        type(obs(1).getByLabelText('Level'), '5');
+        statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).forEach((v, i) => type(obs(1).getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
+      };
+      const aim = (extra: object = {}) => ({ seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN, bias: 4, mode: 'audio' as const, ...extra });
+      const early = (by: number) => ({ done: Promise.resolve([{ seed: 0xf500, frames: P - by, changes: [] }]), cancel: () => {} });
+      const pick = () => fireEvent.click(rows().find((x) => x.children[0]!.textContent === 'F500')!);
+      const bias = (byMode = { visual: 0, audio: 4, both: 0 }) => ({ byMode, apply: vi.fn() });
+
+      it('says how early the save was and offers the Bias that would have fixed it, for the cue type of that attempt', async () => {
+        const b = bias();
+        mount({ lastAim: aim(), bias: b, timesRunner: (() => early(10)) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
+        expect(screen.queryByTestId('bias-hint')).toBeNull(); // too many candidates here: a near match alone is not support
+        pick();
+        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('The candidate you picked was 10 frames early.'));
+        expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias +14 (it was +4 for this attempt)');
+        fireEvent.click(screen.getByRole('button', { name: 'Set Audio Bias to +14' }));
+        expect(b.apply).toHaveBeenCalledWith('audio', 14);
+      });
+      it('lowers the Bias for a late save, and says so instead of offering a button when it is already set', async () => {
+        mount({ lastAim: aim({ bias: 0 }), bias: bias(), timesRunner: (() => early(-9)) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
+        pick();
+        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('9 frames late'));
+        expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias -9');
+        cleanup();
+        mount({ lastAim: aim({ bias: 0 }), bias: bias({ visual: 0, audio: -9, both: 0 }), timesRunner: (() => early(-9)) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
+        pick();
+        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('Your Audio Bias is already -9.'));
+        expect(screen.queryByRole('button', { name: /Set Audio Bias/ })).toBeNull();
+      });
+      it('says nothing for a Run that did not remember its Bias, a miss beyond the window, or an on-time save', async () => {
+        const { seed, frames, options, seen } = aim();
+        const old = { seed, frames, options, seen };
+        mount({ lastAim: old, bias: bias(), timesRunner: (() => early(10)) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 20 frames'));
+        pick();
+        expect(screen.queryByTestId('bias-hint')).toBeNull();
+        cleanup();
+        mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(62)) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('62 frames away'));
+        pick();
+        expect(screen.queryByTestId('bias-hint')).toBeNull();
+        cleanup();
+        mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(0)) as never });
+        own();
+        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500 (0)'));
+        pick();
+        expect(screen.queryByTestId('bias-hint')).toBeNull();
+      });
+    });
+
     it('says so when there is no aim', () => {
       mount();
       fillFive();

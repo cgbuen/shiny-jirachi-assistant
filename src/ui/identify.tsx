@@ -11,7 +11,8 @@ import { readAll, writeSection, browserStore, type KeyValueStore } from '../stat
 import type { DerivedOutcome, Identification } from '../core/attemptlog';
 import { copyText } from './clipboard';
 import { Tip } from './tip';
-import { buildLogEntry } from '../state/identify-log';
+import { biasHint, buildLogEntry } from '../state/identify-log';
+import { MODE_LABEL, type CueMode } from '../cues/gating';
 import { useCandidates, useNear, usePlayTimes } from './use-identify';
 import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField, pickable } from './controls';
 
@@ -77,6 +78,8 @@ export function Identify(props: {
   store?: KeyValueStore | undefined; character: Character; hasIds: boolean; lastAim: LastAim | null;
   /** Computes the play times. Tests pass the sliced runner. */
   timesRunner?: TimesRunner;
+  /** The Bias of each cue type, and a way to set one: for the suggested Bias under the near result. */
+  bias?: { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
   /** Adds the result to the attempt log. `aim` is the Run's last aim when that is what was used. */
   onAddLog?: (found: Identification, aim: LastAim | null, derived: DerivedOutcome) => { attached: boolean };
 }) {
@@ -123,6 +126,9 @@ export function Identify(props: {
   const pickedSeed = picked !== null && listed.some((c) => c.seed === picked) ? picked : null;
   useEffect(() => { if (picked !== null && pickedSeed === null) setPicked(null); }, [picked, pickedSeed]);
   const togglePick = (seed: number) => setPicked(pickedSeed === seed ? null : seed);
+
+  // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
+  const hint = near && !checking && props.bias ? biasHint({ listed, timesBySeed, aimFrames, near, pickedSeed, window: s.window }, props.lastAim) : null;
 
   const addToLog = () => {
     if (!props.onAddLog) return;
@@ -177,6 +183,15 @@ export function Identify(props: {
                   : <>No candidate is within {near.window} {nearWhere(near, aim!, aimFrames)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
                 {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
                 {' '}<span data-testid="luck"><InfoTip text={`Chance that a miss lands on one of the ${listed.length} candidates by luck: ${pct(near.luck)} (${listed.length} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`} /></span>
+              </p>
+            ) : null}
+            {hint && props.bias ? (
+              <p data-testid="bias-hint">
+                {hint.picked ? 'The candidate you picked' : 'The nearest candidate'} was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
+                {props.bias.byMode[hint.mode] === hint.suggested
+                  ? <>{' '}Your {MODE_LABEL[hint.mode]} Bias is already {signed(hint.suggested)}.</>
+                  : <>{' '}Try {MODE_LABEL[hint.mode]} Bias {signed(hint.suggested)} (it was {signed(hint.used)} for this attempt).{' '}
+                    <button type="button" class="btn" onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {MODE_LABEL[hint.mode]} Bias to {signed(hint.suggested)}</button></>}
               </p>
             ) : null}
             {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}

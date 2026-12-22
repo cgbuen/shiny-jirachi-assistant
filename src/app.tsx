@@ -43,7 +43,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const cue = useCueSettings(store);
   const settings = useSettings(store, cue[0].mode);
   const technique = props.technique ?? settings.technique;
-  const lastAim = useLastAim(store, run);
+  const lastAim = useLastAim(store, run, { bias: settings.plan.biasFrames, mode: cue[0].mode });
   // The live Run's ids when it has them, otherwise those of the last Run (kept after Start over and after a finished Run).
   const lastIds = useLastIds(store, run);
   const ids = run.id ?? lastIds;
@@ -70,7 +70,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} hasIds={ids !== null} character={aimedCharacter}
+    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter}
       onAddLog={(found, aim, derived) => {
         const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim, ids), derived);
         log.replaceAll(r.attempts);

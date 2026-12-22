@@ -209,3 +209,10 @@ export function observationNote(o: Observation, candidates: readonly Spread[], p
   const head = [`Lv ${o.level}`, berry, nature].filter((x): x is string => x !== undefined && x !== '').join(', ');
   return `${head}\n${o.stats.join('/')}`;
 }
+
+/**
+ * The Bias that would have put the last attempt on the aimed time. `shift` is the identified play time minus the aimed
+ * time in frames (negative: the save was early), `used` the Bias that attempt ran with. A later cue needs a higher Bias,
+ * so an early save raises it by the miss. Rounded to two places like the Settings field.
+ */
+export const suggestedBias = (shift: number, used: number): number => Math.round((used - shift) * 100) / 100;

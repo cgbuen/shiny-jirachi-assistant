@@ -22,14 +22,14 @@ const NO_AIM = WITH_AIM + 2;
 describe('the last aimed target', () => {
   it('is set when an armed Run has a nudge for it', () => {
     const store = memoryStore();
-    const { result } = renderHook(({ run }) => useLastAim(store, run), { initialProps: { run: armedAt(WITH_AIM) } });
-    expect(result.current).toMatchObject({ frames: WITH_AIM });
+    const { result } = renderHook(({ run }) => useLastAim(store, run, { bias: 3, mode: 'audio' }), { initialProps: { run: armedAt(WITH_AIM) } });
+    expect(result.current).toMatchObject({ frames: WITH_AIM, bias: 3, mode: 'audio' });
     expect(store.saved()).toHaveProperty('lastAim');
   });
 
   it('is cleared, and its saved copy too, when a later Run is armed at a target with no nudge', () => {
     const store = memoryStore();
-    const { result, rerender } = renderHook(({ run }) => useLastAim(store, run), { initialProps: { run: armedAt(WITH_AIM) } });
+    const { result, rerender } = renderHook(({ run }) => useLastAim(store, run, { bias: 3, mode: 'audio' }), { initialProps: { run: armedAt(WITH_AIM) } });
     expect(result.current).not.toBeNull();
     act(() => rerender({ run: armedAt(NO_AIM) }));
     expect(result.current).toBeNull(); // Identify must not go on saying "using XXXX, the last armed target" for an older Run
@@ -38,7 +38,7 @@ describe('the last aimed target', () => {
 
   it('keeps the aim after the Run ends, since an unarmed Run is not a new target', () => {
     const store = memoryStore();
-    const { result, rerender } = renderHook(({ run }) => useLastAim(store, run), { initialProps: { run: armedAt(WITH_AIM) } });
+    const { result, rerender } = renderHook(({ run }) => useLastAim(store, run, { bias: 3, mode: 'audio' }), { initialProps: { run: armedAt(WITH_AIM) } });
     act(() => rerender({ run: initialRun() }));
     expect(result.current).toMatchObject({ frames: WITH_AIM });
   });
