@@ -45,6 +45,9 @@ h3 { font-size: 15px; }
 /* Layout */
 .app { max-width: 1280px; margin: 0 auto; padding: 14px 18px 40px; }
 .titlebar { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 8px 14px; background: var(--grey); border: 1px solid var(--line); border-radius: 10px 10px 0 0; }
+.titlebar > strong { min-width: 0; }
+.logo { flex: none; block-size: 28px; inline-size: auto; }
+.hero { display: block; inline-size: min(200px, 100%); block-size: auto; margin: 0 auto var(--s4); }
 .pill { border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font: 13px var(--mono); background: var(--panel); }
 .pill.warn { color: var(--warn); border-color: var(--warn); }
 .tabs { display: flex; gap: 2px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-top: 0; overflow-x: auto; }
@@ -56,7 +59,7 @@ h3 { font-size: 15px; }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); }
-@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .two, .two.even { grid-template-columns: 1fr; } }
 .card { border: 1px solid var(--line); border-radius: 9px; padding: 14px; background: var(--panel); min-inline-size: 0; }
 .card.path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 .card.path > * { margin-top: 0; }

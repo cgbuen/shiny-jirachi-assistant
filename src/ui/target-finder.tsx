@@ -87,7 +87,7 @@ export function TargetFinder(props: {
       </div>
 
       {result && result.targets.length > 0 ? (
-        <div class="two">
+        <div class="two even">
           <div>
             <div class="table-wrap" tabIndex={0} role="region" aria-label="Matches">
               <table>

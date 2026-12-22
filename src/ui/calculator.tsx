@@ -55,7 +55,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
 
   return (
     <>
-    <div class="two">
+    <div class="two even">
       <div>
         {initial.problem ? <p class="notice" role="alert">{initial.problem} Defaults are shown.</p> : null}
         {props.run ? (

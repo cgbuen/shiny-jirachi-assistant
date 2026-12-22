@@ -18,7 +18,7 @@ export function PlanForm(props: { state: RunState; dispatch: (a: RunAction) => v
   return (
     <>
       <p class="mute">Decide these before you power on/soft reset.</p>
-      <div class="two">
+      <div class="two even">
         <div>
           <div class="field">
           {idLocked

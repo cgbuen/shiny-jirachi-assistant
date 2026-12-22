@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import logo from './assets/logo.png';
 import { About } from './ui/about';
 import { Calculator } from './ui/calculator';
 import { Timers } from './ui/timers';
@@ -83,6 +84,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   return (
     <div class="app">
       <header class="titlebar">
+        <img class="logo" src={logo} alt="" width="40" height="28" />
         <strong>Shiny Jirachi RNG Manipulation Assistant</strong>
         <span class="sp" />
         {log.saveProblem ? <span class="tag warn" title={log.saveProblem}>log not saved</span> : null}

@@ -65,3 +65,14 @@ describe('About tab', () => {
     expect(within(document.getElementById('panel-calculator')!).queryByText('The nine shiny seeds')).toBeNull();
   });
 });
+
+describe('artwork', () => {
+  it('shows a decorative logo in the title bar and a decorative picture at the top of About', () => {
+    const about = open();
+    const logo = document.querySelector('header.titlebar img') as HTMLImageElement;
+    expect(logo.getAttribute('alt')).toBe('');
+    const hero = about.getByRole('presentation', { hidden: true }) as HTMLImageElement;
+    expect(hero.classList.contains('hero')).toBe(true);
+    expect(hero.compareDocumentPosition(about.getByText('Overview')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

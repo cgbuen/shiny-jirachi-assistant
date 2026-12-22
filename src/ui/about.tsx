@@ -1,3 +1,4 @@
+import hero from '../assets/hero.png';
 import { Card } from './controls';
 import { SeedTable } from './seed-table';
 
@@ -8,7 +9,8 @@ import { SeedTable } from './seed-table';
 export function About() {
   return (
     <>
-      <div class="two">
+      <img class="hero" src={hero} alt="" width="200" height="160" />
+      <div class="two even">
         <div>
           <Card title="Overview">
             <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
@@ -47,7 +49,7 @@ export function About() {
         </div>
       </div>
       <SeedTable />
-      <div class="two">
+      <div class="two even">
         <div>
           <Card title="Sources">
             <ul>
