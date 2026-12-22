@@ -73,6 +73,27 @@ describe('Target step: a TID frame that looks wrong', () => {
   });
 });
 
+describe('Target step: the window has passed', () => {
+  it('replaces the lists with a notice and a Start over button once every play time in the window is behind the stopwatch', async () => {
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
+    await waitTargets();
+    expect(screen.queryByTestId('window-passed')).toBeNull();
+    clock = 1000 + targetForPlay(8 * 3600 + 3599, 4500, DEFAULT_PLAN) + 120_000; // two minutes past the last cue time of the window
+    await waitFor(() => expect(screen.getByTestId('window-passed')).toBeTruthy(), { timeout: 5000 });
+    const text = screen.getByTestId('window-passed').textContent!;
+    expect(text).toContain('window (8–8min) has passed');
+    expect(text).toMatch(/went by 2:0\d\.\d ago/);
+    expect(text).toContain('widen the window in Settings after starting over');
+    expect(document.querySelector('[data-testid=targets]')).toBeNull();
+    expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
+    expect(screen.queryByTestId('path-banner')).toBeNull();
+    expect(screen.queryByTestId('target-actions')).toBeNull();
+    fireEvent.click(screen.getByTestId('window-start-over'));
+    expect(mode('plan')).toBe('active'); // back at the start, the stopwatch and TID discarded
+    expect(screen.queryByTestId('window-passed')).toBeNull();
+  });
+});
+
 describe('Target step', () => {
   it('scores the plan in the background and lists every target, the best row of each 30s first and the rest dimmed below', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
@@ -482,6 +503,14 @@ describe('Arm and the armed view', () => {
     clock = 1000 + T_MS - 4000; // 4s before the target: needs 5s
     await waitFor(() => expect((run().getByRole('button', { name: 'Commit to target' }) as HTMLButtonElement).disabled).toBe(true), { timeout: 5000 });
     expect(stepEl('arm').textContent).toContain('Too close to commit: 1.0s short of the 5.0s needed');
+  });
+
+  it('says too late, not too close, once the cue time has passed', async () => {
+    await toArm();
+    clock = 1000 + T_MS + 60_000; // a minute past the cue time
+    await waitFor(() => expect(stepEl('arm').textContent).toMatch(/Too late to commit: the cue time passed 1:0\d\.\d ago/), { timeout: 5000 });
+    expect(stepEl('arm').textContent).not.toContain('Too close');
+    expect((run().getByRole('button', { name: 'Commit to target' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('Abort returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {

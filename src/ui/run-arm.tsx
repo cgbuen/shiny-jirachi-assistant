@@ -1,6 +1,7 @@
 import { formatPlayTime } from '../core/checksum';
 import { frameFor, offsetMs, type PlanConstants } from '../core/flowplan';
 import { RUN_MARGIN_MS, cueSpan, targetForPlay } from '../core/scheduler';
+import { formatStopwatch } from './stopwatch';
 import { variableConfig, type RunCues, type RunAction, type RunState } from '../state/run';
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
@@ -35,7 +36,9 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
         <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Commit to target</button>
         <button type="button" class="btn big" onClick={() => dispatch({ type: 'changeTarget' })}>Pick a different target</button>
       </div>
-      {!ok ? <p class="notice" role="status">Too close to commit: <span class="mono">{secs(needed - lead)}</span> short of the <span class="mono">{secs(needed)}</span> needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</p> : null}
+      {!ok ? <p class="notice" role="status">{lead < 0
+        ? <>Too late to commit: the cue time passed <span class="mono">{formatStopwatch(-lead)}</span> ago. Pick a later target.</>
+        : <>Too close to commit: <span class="mono">{secs(needed - lead)}</span> short of the <span class="mono">{secs(needed)}</span> needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</>}</p> : null}
       {s.armError ? <p class="notice" role="alert">Could not commit: {s.armError}.</p> : null}
     </div>
   );

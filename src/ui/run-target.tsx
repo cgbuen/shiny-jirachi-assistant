@@ -173,7 +173,9 @@ export function TargetStep(props: {
   const frameMs = (id.frame / k.fps) * 1000;
   const farCue = frameMs - props.elapsedMs > FAR_FRAME_MS;
 
-  const view = chosenView ?? autoView ?? (needAll ? 'options' : 'targets');
+  // Every play time in the window is already behind the stopwatch (a long wait, for instance): there is nothing to list, and the way on is to start over.
+  const windowPassed = nbNow > win.hi;
+  const view: 'options' | 'targets' | 'none' = windowPassed ? 'none' : chosenView ?? autoView ?? (needAll ? 'options' : 'targets');
   // The options are made from the same snapshot as the list, so they do not reorder or change their best time as the timer runs.
   const alternatives = allScored
     ? rankOptions(STARTERS.flatMap((st) => CLOCKS.map((c) => summarize(st, c, rows[comboKey(st, c)]!, t, listNb))))
@@ -192,7 +194,15 @@ export function TargetStep(props: {
       {error ? <p class="notice" role="alert">Planning failed: {error}</p> : null}
       {progress ? <progress max={progress.total} value={progress.done} aria-label="Planning progress" /> : null}
 
-      {pref ? (
+      {windowPassed ? (
+        <div class="notice stack" role="status" data-testid="window-passed">
+          <p>The play time window ({t.windowMinutes[0]}–{t.windowMinutes[1]}min) has passed: its last cue time went by <span class="mono">{formatStopwatch(-reachability(win.hi, id.frame, props.elapsedMs, interval, beeps, k).leadMs)}</span> ago, so none of its targets can be reached.</p>
+          <p>Start over, with the console restarted and the stopwatch started again. To plan later play times, widen the window in Settings after starting over (a longer window means a longer wait).</p>
+          <div class="row"><button type="button" class="btn primary" data-testid="window-start-over" onClick={() => dispatch({ type: 'reset' })}>Start over</button></div>
+        </div>
+      ) : null}
+
+      {!windowPassed && pref ? (
         <div class={`card path ${pref.meetsMinimum ? 'good' : 'bad'}`} data-testid="path-banner">
           <b>Paths for {s.plan.starter} · {s.plan.clock}</b>
           {pref.meetsMinimum
