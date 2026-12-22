@@ -85,8 +85,8 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void; elapsedMs?: n
           </div>
           {sel && late(sel.frame) ? (
             <p class="notice" role="status" data-testid="late-frame">
-              Frame {sel.frame} is later than the timer reads ({mmss(props.elapsedMs!)}). A TID cannot appear after the moment you read it, so check the TID and
-              SID you typed. You can still use it, but every cue will be {mmss(((sel.frame - timerFrame!) / fps) * 1000)} or more further away.
+              Frame {sel.frame} is later than the timer reads (<span class="mono">{mmss(props.elapsedMs!)}</span>). A TID cannot appear after the moment you read it, so check the TID and
+              SID you typed. You can still use it, but every cue will be <span class="mono">{mmss(((sel.frame - timerFrame!) / fps) * 1000)}</span> or more further away.
             </p>
           ) : null}
           <button type="button" class="btn primary" disabled={sel === null} onClick={() => sel && props.onPick(sel)}>

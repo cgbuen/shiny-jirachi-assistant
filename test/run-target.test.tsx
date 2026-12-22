@@ -56,7 +56,7 @@ describe('Target step: a TID frame that looks wrong', () => {
     fireEvent.click(last);
     fireEvent.click(within(stepEl('tid')).getByText(/^Use frame \d+ anyway$/));
     await waitTargets();
-    expect(screen.getByTestId('far-cue').textContent).toMatch(/far longer than a normal run.*may be wrong/);
+    expect(screen.getByTestId('far-cue').textContent).toMatch(/may be wrong.*more than 30 minutes away/);
     expect(stepEl('target').textContent).toContain("not time since power-on");
   });
   it('says nothing about a far cue for a normal frame', async () => {
@@ -261,13 +261,13 @@ describe('Target step', () => {
     });
   });
 
-  it('every usable row has its own Use button that picks that row, the selected one is the primary button, and the bar has no Use', async () => {
+  it('every usable row has its own Use button that picks that row, all look the same, and the bar has no Use', async () => {
     await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     fireEvent.click(run().getByLabelText('Off'));
     const buttons = () => targets().map((tr) => tr.querySelector('button')!);
     expect(buttons().every((b) => b.textContent === 'Use')).toBe(true);
-    expect(buttons().map((b) => b.classList.contains('primary'))).toEqual([true, false]); // the selected row is the first
+    expect(buttons().some((b) => b.classList.contains('primary'))).toBe(false); // the selected row's is not filled, it would blend into the highlight
     expect(within(screen.getByTestId('target-actions')).queryByText(/Use this target/)).toBeNull();
     fireEvent.click(buttons()[1]!); // the second row, not selected
     expect(mode('arm')).toBe('active');

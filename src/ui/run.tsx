@@ -81,12 +81,12 @@ export function Run(props: {
       </Step>
 
       <Step n={4} title="Target" mode={mode('target')}
-        summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}` : s.step === 'target' ? `elapsed ${formatStopwatch(elapsed)} · rival takes ${RIVAL_STARTER[p.starter]}` : 'locked'}
+        summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}` : s.step === 'target' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span> · rival takes {RIVAL_STARTER[p.starter]}</> : 'locked'}
         edit={s.step === 'arm' ? { label: 'change', onClick: () => dispatch({ type: 'changeTarget' }) } : undefined}>
         <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
 
-      <Step n={5} title="Arm" mode={mode('arm')} summary={s.step === 'arm' ? `elapsed ${formatStopwatch(elapsed)}` : undefined}>
+      <Step n={5} title="Arm" mode={mode('arm')} summary={s.step === 'arm' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span></> : undefined}>
         <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
     </div>

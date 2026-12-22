@@ -184,7 +184,7 @@ export function TargetStep(props: {
       <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000}s ahead are greyed. Play times here are the save's clock (the {t.windowMinutes[0]}–{t.windowMinutes[1]}min window is for it), not time since power-on.</p>
       {farCue ? (
         <p class="notice" role="status" data-testid="far-cue">
-          The first cue is {formatStopwatch(firstLead)} away, far longer than a normal run. The TID frame may be wrong: frame {id.frame} is {formatStopwatch((id.frame / k.fps) * 1000)} after power-on and the timer reads {formatStopwatch(props.elapsedMs)}. Use "change" on the TID step to check it.
+          The TID frame may be wrong: the first usable target is more than {FAR_CUE_MS / 60_000} minutes away, but frame {id.frame} is {formatStopwatch((id.frame / k.fps) * 1000)} after power-on. Use "change" on the TID step to check it.
         </p>
       ) : null}
       {error ? <p class="notice" role="alert">Planning failed: {error}</p> : null}
@@ -271,7 +271,7 @@ export function TargetStep(props: {
                       <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="c">{natures(row.seeds)}</td><td class="m c">{row.coverage} / 8</td>
                       <td class="m">{secs(r.leadMs)}{reachable ? null : <> <Tip text={late ? `Too late: the cue time passed ${secs(-r.leadMs)} ago` : `Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}><span class="tag bad">{late ? 'too late' : 'too close'}</span></Tip></>}</td>
                       <td class="r">{reachable
-                        ? <button type="button" class={selected === row.frames ? 'btn link primary' : 'btn link'} data-testid={`use-${row.frames}`}
+                        ? <button type="button" class="btn link" data-testid={`use-${row.frames}`}
                             onClick={(e) => { e.stopPropagation(); dispatch({ type: 'pickTarget', frames: row.frames, ...(wantSeed !== null ? { seed: wantSeed } : {}) }); }}>Use</button>
                         : <span class="btn link spacer" aria-hidden="true">Use</span>}</td>
                     </tr>
@@ -280,18 +280,22 @@ export function TargetStep(props: {
               </tbody>
             </table>
           </div>
-          {drawn.length < list.length ? (
-            <div><button type="button" class="btn link" data-testid="show-all-targets" onClick={() => setExpanded(true)}>Show all {list.length} targets</button></div>
-          ) : null}
           </div>
         )
       ) : null}
 
-      {view === 'targets' && selected !== null ? (
-        <div class="row table-actions capped" data-testid="target-actions">
-          <span class="mute small" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span>
-          <button type="button" class="btn" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
-          {reach && !reach.ok ? <span class="mute small">{reach.leadMs < 0 ? `Too late: the cue time passed ${secs(-reach.leadMs)} ago.` : `Too close: ${secs(reach.shortByMs)} short of the ${secs(reach.neededMs)} needed.`}</span> : null}
+      {view === 'targets' ? (
+        <div class="stack capped" data-testid="target-actions">
+          <div class="row table-actions">
+            {selected !== null ? (
+              <>
+                <span class="sr-only" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span>
+                <button type="button" class="btn link" disabled={next === null} onClick={() => next !== null && setPicked(next)}>Next target (+{REPEAT_FRAMES} frames)</button>
+              </>
+            ) : null}
+            {drawn.length < list.length ? <button type="button" class="btn link" data-testid="show-all-targets" onClick={() => setExpanded(true)}>Show all {list.length} targets</button> : null}
+          </div>
+          {reach && !reach.ok ? <span class="mute small">{reach.leadMs < 0 ? <>Too late: the cue time passed <span class="mono">{secs(-reach.leadMs)}</span> ago.</> : <>Too close: <span class="mono">{secs(reach.shortByMs)}</span> short of the <span class="mono">{secs(reach.neededMs)}</span> needed.</>}</span> : null}
         </div>
       ) : null}
     </div>

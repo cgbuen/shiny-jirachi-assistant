@@ -80,6 +80,7 @@ h3 { font-size: 15px; }
 .row { display: flex; gap: var(--s3) 14px; flex-wrap: wrap; align-items: flex-end; }
 .row.center, .row.arm-actions, .start-over, .run-bar, .working-copy { align-items: center; }
 .row.arm-actions { gap: 14px; }
+.stack.tight > * + * { margin-top: 2px; }
 .sp { flex: 1; }
 
 /* Fields and controls */

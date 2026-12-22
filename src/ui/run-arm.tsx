@@ -19,9 +19,13 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
   const cfg = variableConfig(offset, k.fps, props.cues);
   return (
     <div class="stack">
-      <p class="mute small">Target play time {formatPlayTime(s.target)} · final cue <span data-testid="from-now">{lead >= 0 ? `${secs(lead)} from now` : `${secs(-lead)} ago`}</span>.</p>
+      <div class="stack tight">
+        <p class="mute">Target play time {formatPlayTime(s.target)}, final cue <span data-testid="from-now">{lead >= 0 ? `in ${secs(lead)}` : `${secs(-lead)} ago`}</span></p>
+        <p class="mute">You should arm early: the Nudge happens while the timer runs.</p>
+      </div>
       <details data-testid="arm-details">
         <summary class="mute">Details</summary>
+        <p class="mute" data-testid="arm-cues">Cues: {beeps} flashes, {interval}ms apart, the last one at the target.</p>
         <div class="row arm-numbers">
           <div><div class="mute small">Frame (submitted)</div><output class="bignum" aria-label="Frame">{frame}</output><div class="mute small">frame {s.id.frame} {k.idFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.idFrameAdjustment)}</div></div>
           <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
@@ -29,11 +33,10 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
       </details>
       <div class="row arm-actions">
         <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Arm</button>
-        <span class="mute small">Cues: {beeps} flashes, {interval}ms apart, the last one at the target. Nothing arms by itself. Arm early: the Nudge happens while the timer runs.</span>
+        <button type="button" class="btn big" onClick={() => dispatch({ type: 'changeTarget' })}>Pick a different target</button>
       </div>
-      {!ok ? <p class="notice" role="status">Too close to arm: {secs(needed - lead)} short of the {secs(needed)} needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</p> : null}
+      {!ok ? <p class="notice" role="status">Too close to arm: <span class="mono">{secs(needed - lead)}</span> short of the <span class="mono">{secs(needed)}</span> needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</p> : null}
       {s.armError ? <p class="notice" role="alert">Could not arm: {s.armError}.</p> : null}
-      <button type="button" class="btn link" onClick={() => dispatch({ type: 'changeTarget' })}>Pick a different target</button>
     </div>
   );
 }
