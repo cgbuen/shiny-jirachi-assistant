@@ -8,10 +8,12 @@ export interface Option<T extends string> { value: T; label: string }
 /** A radio group drawn as a segmented control. */
 export function Segmented<T extends string>(props: {
   label: string; name: string; value: T; options: readonly Option<T>[]; onChange: (v: T) => void;
+  /** Help shown in a tooltip from an "i" beside the label. */
+  tip?: string;
 }) {
   return (
     <fieldset class="field seg-field">
-      <legend>{props.label}</legend>
+      {props.tip ? <legend><span class="label-row">{props.label}<InfoTip text={props.tip} /></span></legend> : <legend>{props.label}</legend>}
       <div class="seg">
         {props.options.map((o) => (
           <label key={o.value}>

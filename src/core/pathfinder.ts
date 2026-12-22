@@ -104,18 +104,30 @@ export const windowFor = (t: Technique, notBefore = 0): PathWindow => ({
   lo: t.windowMinutes[0] * 3600, hi: t.windowMinutes[1] * 3600 + 3599, notBefore,
 });
 
-export interface ListEntry<T> { row: T; reachable: boolean }
+/** `reachable`: not too close to cue. `spaced`: the best row of its time bucket (every reachable row when there is no bucket). */
+export interface ListEntry<T> { row: T; reachable: boolean; spaced: boolean }
 
 /**
- * The rows to show in the Target step: the first `maxReachable` reachable rows in rank order, plus up to
- * `maxGreyed` rows that rank above the last of them but are already too close (so the user sees what the
- * clock took away). Rank order is kept.
+ * Every target row for the Target step, in this order: the last `maxGreyed` rows before `notBefore` (already too close to cue,
+ * so the user sees what the clock took away), then the spaced rows, then the other reachable rows. `ranked` is best first
+ * (most coverage, then earliest), so the first row met in each time bucket of `bucketFrames` frames is that bucket's best:
+ * those are the spaced rows, a spread across the window instead of consecutive frames of the same seconds. Buckets with no
+ * row are skipped. With `bucketFrames` null every reachable row is spaced. Each group is in time order. No row is dropped
+ * except older too-close ones, so the list keeps its length whatever the spacing.
  */
-export function visibleList<T extends { frames: number }>(ranked: readonly T[], notBefore: number, maxReachable = 10, maxGreyed = 3): ListEntry<T>[] {
-  const reachable = ranked.filter((r) => r.frames >= notBefore).slice(0, maxReachable);
-  const last = reachable[reachable.length - 1];
-  const limit = last === undefined ? ranked.length : ranked.indexOf(last);
-  const greyed = ranked.slice(0, limit).filter((r) => r.frames < notBefore).slice(-maxGreyed);
-  const show = new Set<T>([...greyed, ...reachable]);
-  return ranked.filter((r) => show.has(r)).map((row) => ({ row, reachable: row.frames >= notBefore }));
+export function spacedList<T extends { frames: number }>(ranked: readonly T[], notBefore: number, bucketFrames: number | null, maxGreyed = 3): ListEntry<T>[] {
+  const byTime = (x: T, y: T) => x.frames - y.frames;
+  const later = ranked.filter((r) => r.frames >= notBefore);
+  const best = new Set<T>();
+  if (bucketFrames === null) later.forEach((r) => best.add(r));
+  else {
+    const seen = new Set<number>();
+    for (const r of later) { const k = Math.floor(r.frames / bucketFrames); if (!seen.has(k)) { seen.add(k); best.add(r); } }
+  }
+  const greyed = ranked.filter((r) => r.frames < notBefore).sort(byTime).slice(-maxGreyed);
+  return [
+    ...greyed.map((row) => ({ row, reachable: false, spaced: false })),
+    ...later.filter((r) => best.has(r)).sort(byTime).map((row) => ({ row, reachable: true, spaced: true })),
+    ...later.filter((r) => !best.has(r)).sort(byTime).map((row) => ({ row, reachable: true, spaced: false })),
+  ];
 }

@@ -61,7 +61,7 @@ h3 { font-size: 15px; }
 .hit-row { align-items: flex-start; }
 .status-line { display: flex; gap: var(--s2); align-items: baseline; max-inline-size: none; }
 .status-line > .tag { flex: none; }
-.far td { color: var(--mute); }
+.far td, tr.dim:not(.sel) td { color: var(--mute); }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); }
@@ -71,6 +71,7 @@ h3 { font-size: 15px; }
 .card.path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 .card.path > * { margin-top: 0; }
 .card.path > .small { flex: 1 1 24ch; }
+.card.path > .banner-action { margin-inline-start: auto; }
 .card.path.good, .card.nudge.good { border-color: var(--ok); }
 .card.path.bad, .card.nudge.bad { border-color: var(--warn); }
 .row { display: flex; gap: var(--s3) 14px; flex-wrap: wrap; align-items: flex-end; }
@@ -160,7 +161,7 @@ textarea.input { height: auto; padding: 6px 9px; }
 .fit-cols :is(th, td) { width: 1%; white-space: nowrap; }
 .c { text-align: center; }
 .fit-cols :is(th, td).grow { width: auto; white-space: normal; }
-.alt-wrap { max-height: 360px; }
+.alt-wrap { max-height: none; } /* at most 9 rows (3 starters by 3 clocks): no scrolling needed */
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { padding: 5px 9px; text-align: left; border-bottom: 1px solid var(--line); }
 th { position: sticky; top: 0; background: var(--panel); color: var(--mute); font-size: 12px; }

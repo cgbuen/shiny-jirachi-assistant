@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { App } from '../src/app';
 import { DEFAULT_PLAN, offsetMs } from '../src/core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../src/core/planner';
-import { playTimeFrames } from '../src/core/checksum';
+import { formatPlayTime, playTimeFrames } from '../src/core/checksum';
 import { spreadOf } from '../src/core/jirachi';
 import { targetForPlay } from '../src/core/scheduler';
 import type { KeyValueStore } from '../src/state/persist';
@@ -67,14 +67,17 @@ describe('Target step: a TID frame that looks wrong', () => {
 });
 
 describe('Target step', () => {
-  it('scores the plan in the background and lists targets, best coverage first', async () => {
+  it('scores the plan in the background and lists every target, the best row of each 30s first and the rest dimmed below', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     expect(mode('target')).toBe('active');
     await waitTargets();
     const cov = targets().map((tr) => Number(cell(tr, 3).split(' / ')[0]));
     expect(cov.every((n) => n >= 1 && n <= 8)).toBe(true);
-    expect(targets().length).toBeLessThanOrEqual(10);
-    expect(cov).toEqual([...cov].sort((a, b) => b - a)); // coverage never goes up down the list
+    const dim = targets().map((tr) => tr.classList.contains('dim'));
+    const spaced = dim.filter((d) => !d).length;
+    expect(spaced).toBeLessThanOrEqual(10); // a 5 minute window holds ten 30s buckets
+    expect(dim.indexOf(true)).toBe(spaced); // the dimmed rows all come after the spaced ones
+    expect(targets().length).toBeGreaterThan(spaced); // nothing is dropped
     expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Mudkip · XX:00');
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
     expect(document.querySelector('[data-testid=detail]')).toBeNull(); // no separate Selected box
@@ -121,6 +124,24 @@ describe('Target step', () => {
     expect(mode('arm')).toBe('active');
   });
 
+  it('spaces the list out (best row per 30s by default, the others dimmed below) and the caption says how many are best', async () => {
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
+    await waitTargets();
+    // R_PLAY and R_PLAY + 600 frames fall in the same 30s of play time: the better one is first, the other is dimmed, and both stay.
+    expect(targets()).toHaveLength(2);
+    expect(targets().map((tr) => tr.classList.contains('dim'))).toEqual([false, true]);
+    expect(run().getByTestId('target-count').textContent).toBe('1 best of 2 targets');
+    const legend = [...document.querySelectorAll('legend')].find((l) => l.textContent!.startsWith('Best target per'))!;
+    expect(legend.querySelector('.info')?.getAttribute('aria-label')).toContain('dimmed below it'); // the explanation is on the label
+    fireEvent.click(run().getByLabelText('20s'));
+    expect(targets()).toHaveLength(2); // 28947 and 29547 frames are both in the 28800 to 29999 bucket
+    expect(targets().filter((tr) => tr.classList.contains('dim'))).toHaveLength(1);
+    fireEvent.click(run().getByLabelText('Off'));
+    expect(targets()).toHaveLength(2);
+    expect(targets().some((tr) => tr.classList.contains('dim'))).toBe(false);
+    expect(run().getByTestId('target-count').textContent).toBe('2 targets');
+  });
+
   it('greys targets closer than the cue span plus 3s, with the reason, and will not pick them', async () => {
     await toTarget(tech({ windowMinutes: [5, 6], minCoverage: 1 }));
     await waitTargets();
@@ -139,6 +160,65 @@ describe('Target step', () => {
     expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0s needed/);
   });
 
+  it('keeps the rows where they are while the timer runs, calls a passed cue "too late", and Update list makes the list again', async () => {
+    await toTarget(tech({ windowMinutes: [5, 6], minCoverage: 1 }));
+    await waitTargets();
+    const order = () => targets().map((tr) => cell(tr, 0));
+    const before = order();
+    expect(screen.getByTestId('update-list').classList.contains('spacer')).toBe(true); // drawn but invisible, so nothing shifts
+    const frames = (tr: HTMLElement) => playTimeFrames(Number(cell(tr, 0).slice(0, 2)), Number(cell(tr, 0).slice(4, 6)), Number(cell(tr, 0).slice(8, 10)));
+    const cue = (tr: HTMLElement) => targetForPlay(frames(tr), 4500, DEFAULT_PLAN);
+    const mid = [...targets()].map(cue).sort((x, y) => x - y)[Math.floor(targets().length / 2)]!;
+    clock = 1000 + mid + 1000; // past the cue of about half the rows
+    await waitFor(() => expect(targets().some((tr) => tr.textContent!.includes('too late'))).toBe(true), { timeout: 5000 });
+    expect(order()).toEqual(before); // nothing moved, swapped or dropped: rows only changed where they stand
+    expect(screen.getByTestId('update-list').classList.contains('spacer')).toBe(false);
+    fireEvent.click(screen.getByTestId('update-list'));
+    expect(order()).not.toEqual(before);
+    expect(screen.getByTestId('update-list').classList.contains('spacer')).toBe(true);
+  });
+
+  it('draws only the first 50 rows of a long list until "Show all", and the caption says so', async () => {
+    const many = fixedPlanRunner(Array.from({ length: 300 }, (_, i) => playTimeFrames(8, 0, 0) + i * 6)).runner;
+    await toTarget(R_ONLY, 'Mudkip', many);
+    await waitTargets();
+    expect(targets()).toHaveLength(50);
+    expect(screen.getByTestId('target-count').textContent).toBe('Showing 50 of 300 targets, 1 best first'); // all 300 fall in one 30s
+    expect(screen.getByTestId('show-all-targets').textContent).toBe('Show all 300 targets');
+    fireEvent.click(run().getByLabelText('Off'));
+    expect(screen.getByTestId('target-count').textContent).toBe('Showing 50 of 300 targets'); // Off: every row counts, so only the cap applies
+    fireEvent.click(screen.getByTestId('show-all-targets'));
+    expect(targets()).toHaveLength(300);
+    expect(screen.getByTestId('target-count').textContent).toBe('300 targets');
+    expect(screen.queryByTestId('show-all-targets')).toBeNull();
+  });
+
+  it('never hides a best row behind the cap: with more spaced rows than 50 they are all drawn', async () => {
+    const wide = fixedPlanRunner(Array.from({ length: 80 }, (_, i) => playTimeFrames(0, 0, 0) + i * 1800)).runner; // one per 30s for 40 minutes
+    await toTarget(tech({ windowMinutes: [0, 40], minCoverage: 1 }), 'Mudkip', wide);
+    await waitTargets();
+    expect(targets()).toHaveLength(80);
+    expect(screen.queryByTestId('show-all-targets')).toBeNull();
+    expect(screen.getByTestId('target-count').textContent).toBe('80 targets');
+  });
+
+  it('makes a list for ten seconds ahead: the default pick has that lead to spare, and a row inside it is still usable', async () => {
+    const start = playTimeFrames(8, 0, 0);
+    const fixed = fixedPlanRunner(Array.from({ length: 6 }, (_, i) => start + i * 600)).runner; // targets 10 s apart
+    await toTarget(tech({ windowMinutes: [8, 8], minCoverage: 1 }), 'Mudkip', fixed);
+    await waitTargets();
+    const cue0 = targetForPlay(start, 4500, DEFAULT_PLAN);
+    const shown = () => screen.getByTestId('elapsed-target').textContent;
+    const was = shown();
+    clock = 1000 + cue0 - 7000; // the first target is 7 s away: usable (5 s needed) but inside the 10 s lead
+    await waitFor(() => expect(shown()).not.toBe(was), { timeout: 5000 });
+    fireEvent.click(run().getByLabelText('20s')); // makes the list again at this time
+    const first = targets().find((tr) => cell(tr, 0) === formatPlayTime(start))!;
+    expect(first).toBeDefined();
+    expect(first.classList.contains('grey')).toBe(false); // still usable by hand
+    expect(screen.getByTestId('selected-target').textContent).toContain(formatPlayTime(start + 600)); // but the default is the next, with 17 s to spare
+  });
+
   it('"Next target" moves the selection by 3599 frames', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
     await waitTargets();
@@ -153,7 +233,8 @@ describe('Target step', () => {
   it('gives the nature of each shiny seed, in the same order as the seeds, in both tables', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
-    for (const id of ['targets', 'alternatives']) {
+    for (const id of ['alternatives', 'targets']) {
+      if (id === 'targets') fireEvent.click(within(document.querySelector('[data-testid=alternatives] tr[aria-current=true]') as HTMLElement).getByText('Keep')); // the list is its own view
       expect([...document.querySelectorAll(`[data-testid=${id}] thead th`)].map((th) => th.firstChild?.textContent)).toContain('Natures');
       const rows = [...document.querySelectorAll(`[data-testid=${id}] tbody tr`)].filter((tr) => cell(tr, 1) !== '-');
       expect(rows.length).toBeGreaterThan(0);
@@ -216,11 +297,12 @@ describe('no good path', () => {
     // a combination that reaches no shiny seed at all is not offered (the current choice always is)
     for (const tr of alts) if (tr.getAttribute('aria-current') !== 'true') expect(cell(tr, 3)).not.toBe('0 / 8');
     const current = alts.filter((tr) => tr.getAttribute('aria-current') === 'true');
-    expect(current).toHaveLength(1); // the current choice is shown, highlighted, with no Use button
+    expect(current).toHaveLength(1); // the current choice is shown, highlighted, with Keep and no Use button
     expect(`${cell(current[0]!, 4)}|${cell(current[0]!, 5)}`).toBe('Mudkip|XX:00');
     expect(current[0]!.classList.contains('sel')).toBe(true);
-    expect(within(current[0] as HTMLElement).queryByRole('button')).toBeNull();
-    expect(current[0]!.querySelector('button')).toBeNull(); // nothing to press on the current row
+    expect(within(current[0] as HTMLElement).queryByText('Use')).toBeNull();
+    expect(within(current[0] as HTMLElement).getByText('Keep')).toBeDefined();
+    expect(document.querySelector('[data-testid=targets]')).toBeNull(); // the options come first, the targets are a second view
     expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 7)).toEqual(['Best play time', 'Shiny seeds', 'Natures', 'Best coverage', 'Starter', 'Clock', 'Note']);
     for (const phrase of ['(no change)', '(nudge)', 'mash A', 'hard to set exactly']) expect(document.querySelector('[data-testid=alternatives]')!.textContent).not.toContain(phrase);
     const torchic = alts.find((tr) => cell(tr, 4) === 'Torchic' && cell(tr, 5) === 'XX:00')!;
@@ -229,6 +311,41 @@ describe('no good path', () => {
     await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Torchic · XX:00'), { timeout: 30_000 });
     // the rival follows the starter
     expect(stepEl('target').textContent).toContain('rival takes Mudkip');
+    expect(document.querySelector('[data-testid=alternatives]')).toBeNull(); // Use moved to the targets view
+    await waitFor(() => expect(document.querySelector('[data-testid=targets]')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(screen.getByTestId('back-to-options'));
+    expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy();
+    expect(document.querySelector('[data-testid=targets]')).toBeNull();
+  });
+
+  it('Keep shows the targets of the current choice without changing the Plan', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(within(document.querySelector('[data-testid=alternatives] tr[aria-current=true]') as HTMLElement).getByText('Keep'));
+    expect(stepEl('plan').textContent).toContain('Mudkip · XX:00');
+    await waitFor(() => expect(document.querySelector('[data-testid=targets]')).toBeTruthy());
+    expect(screen.getByTestId('target-count').textContent).toContain('(all below the minimum coverage)');
+    expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
+  });
+
+  it('keeps the options as they were while the timer runs, dims a row whose best target has passed, and Update list refreshes them', async () => {
+    const start = playTimeFrames(8, 0, 0);
+    const fixed = fixedPlanRunner(Array.from({ length: 20 }, (_, i) => start + i * 600)).runner; // coverage 8, so minimum 9 is never met
+    await toTarget(tech({ windowMinutes: [8, 15], minCoverage: 9 }), 'Mudkip', fixed);
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy());
+    const grid = () => [...document.querySelectorAll('[data-testid=alternatives] tbody tr')].map((tr) => [0, 4, 5].map((i) => cell(tr, i)).join('|'));
+    const before = grid();
+    expect(before.length).toBeGreaterThan(1);
+    expect(screen.getByTestId('update-options').classList.contains('spacer')).toBe(true);
+    clock = 1000 + targetForPlay(start, 4500, DEFAULT_PLAN) + 1000; // just past the cue of the earliest target
+    await waitFor(() => expect(screen.getByTestId('update-options').classList.contains('spacer')).toBe(false), { timeout: 5000 });
+    expect(grid()).toEqual(before); // nothing reordered and no best time changed
+    const rowsNow = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
+    expect(rowsNow.every((tr) => tr.classList.contains('dim') || tr.classList.contains('sel'))).toBe(true);
+    expect(rowsNow.some((tr) => tr.textContent!.includes('best target has passed'))).toBe(true);
+    fireEvent.click(screen.getByTestId('update-options'));
+    expect(grid()).not.toEqual(before);
+    expect(screen.getByTestId('update-options').classList.contains('spacer')).toBe(true);
   });
 
   it('ranks the options by coverage, then clock ease, with the current choice among them', async () => {

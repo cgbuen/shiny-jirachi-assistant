@@ -3,7 +3,7 @@ import { fixedSum, fold, timeWord, seenWord, type Character, type Clock, type St
 import { allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
 import { DEFAULT_TECHNIQUE, OUTCOMES, scoreWindow, withOutcome, type Technique } from '../src/core/planner';
 import {
-  CLOCKS, RIVAL_STARTER, STARTERS, findPath, rankOptions, scoreCombo, summarize, visibleList, windowFor, type PathOption, type PathWindow,
+  CLOCKS, RIVAL_STARTER, STARTERS, findPath, rankOptions, scoreCombo, summarize, spacedList, windowFor, type PathOption, type PathWindow,
 } from '../src/core/pathfinder';
 
 const R: Character = {
@@ -138,36 +138,44 @@ describe('option ranking', () => {
   });
 });
 
-describe('visibleList', () => {
+describe('spacedList', () => {
   const row = (frames: number) => ({ frames });
-  // ranked order is not time order
+  // best first, as rankTargets gives them: not time order
   const ranked = [row(500), row(100), row(300), row(900), row(200), row(700), row(800)];
+  const frames = (v: { row: { frames: number } }[]) => v.map((e) => e.row.frames);
 
-  it('keeps rank order and marks rows before notBefore as too close', () => {
-    const v = visibleList(ranked, 250);
-    expect(v.map((e) => [e.row.frames, e.reachable])).toEqual([[500, true], [100, false], [300, true], [900, true], [200, false], [700, true], [800, true]]);
+  it('with no bucket every reachable row is spaced, in time order, after the rows too close to cue', () => {
+    const v = spacedList(ranked, 250, null);
+    expect(v.map((e) => [e.row.frames, e.reachable, e.spaced])).toEqual([
+      [100, false, false], [200, false, false], [300, true, true], [500, true, true], [700, true, true], [800, true, true], [900, true, true]]);
   });
 
-  it('shows everything as reachable when notBefore is 0', () => {
-    expect(visibleList(ranked, 0).every((e) => e.reachable)).toBe(true);
-    expect(visibleList(ranked, 0)).toHaveLength(7);
+  it('lists the best row of each time bucket (the first in rank order) first, then every other row dimmed, so no row is dropped', () => {
+    // buckets of 400 frames: 0-399 has 100, 300, 200 (best is 100), 400-799 has 500, 700 (500), 800-1199 has 900, 800 (900)
+    const v = spacedList(ranked, 0, 400);
+    expect(frames(v)).toEqual([100, 500, 900, 200, 300, 700, 800]);
+    expect(v.map((e) => e.spaced)).toEqual([true, true, true, false, false, false, false]);
+    // a bucket of 1000 holds everything, and 500 ranks first
+    expect(spacedList(ranked, 0, 1000).filter((e) => e.spaced).map((e) => e.row.frames)).toEqual([500]);
+    // an empty stretch (frames 400 to 799) has no row
+    expect(spacedList([row(10), row(900)], 0, 400).every((e) => e.spaced)).toBe(true);
   });
 
-  it('limits the reachable rows, and greys only rows above the last shown one', () => {
-    const v = visibleList(ranked, 250, 2, 3);
-    expect(v.map((e) => e.row.frames)).toEqual([500, 100, 300]); // 900 and later are cut, 200 ranks below 300
+  it('has the same rows whatever the spacing, only which are spaced changes', () => {
+    const sorted = (v: { row: { frames: number } }[]) => frames(v).sort((a, b) => a - b);
+    expect(sorted(spacedList(ranked, 250, 400))).toEqual(sorted(spacedList(ranked, 250, null)));
   });
 
-  it('limits the greyed rows to the ones nearest the reachable list', () => {
+  it('keeps no more than the last few too-close rows, nearest the reachable ones', () => {
     const many = [row(1), row(2), row(3), row(4), row(5), row(100)];
-    expect(visibleList(many, 50, 10, 2).map((e) => e.row.frames)).toEqual([4, 5, 100]);
+    expect(frames(spacedList(many, 50, null, 2))).toEqual([4, 5, 100]);
   });
 
-  it('with nothing reachable it shows the greyed rows only (up to the limit)', () => {
-    const v = visibleList(ranked, 10_000, 10, 3);
+  it('with nothing reachable it shows the too-close rows only (up to the limit), and nothing for an empty list', () => {
+    const v = spacedList(ranked, 10_000, null, 3);
     expect(v.every((e) => !e.reachable)).toBe(true);
     expect(v).toHaveLength(3);
-    expect(visibleList([], 0)).toEqual([]);
+    expect(spacedList([], 0, null)).toEqual([]);
   });
 });
 
