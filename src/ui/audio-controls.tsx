@@ -23,8 +23,9 @@ export function AudioControls(props: { id: string; settings: CueSettings; onChan
   const [note, setNote] = useState('');
   const [reported, setReported] = useState<number | null>(null);
   const play = async (final: boolean) => {
-    const ok = await playPreview(s.sound, s.volume, final);
-    setNote(ok ? '' : 'The browser did not play the sound. Click the page and try again.');
+    // A refusal (no user activation yet) comes back as false, a sound that will not decode as a rejection.
+    const ok = await playPreview(s.sound, s.volume, final).catch(() => null);
+    setNote(ok === null ? 'The browser could not play this sound.' : ok ? '' : 'The browser did not play the sound. Click the page and try again.');
     setReported(ok ? outputDelayMs(audioContext()) : null);
   };
   return (

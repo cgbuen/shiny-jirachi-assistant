@@ -29,6 +29,7 @@ describe('bias for each cue type', () => {
     const s = panel('settings');
     expect((s.getByLabelText('Bias (frames)') as HTMLInputElement).value).toBe('-4');
     expect(store.dump().biasByMode).toEqual({ visual: -4, audio: 0, both: 0 });
+    expect(store.dump().constants).not.toHaveProperty('biasFrames'); // the old single bias is not written back
     fireEvent.click(s.getByLabelText('Audio'));
     expect((s.getByLabelText('Bias (frames)') as HTMLInputElement).value).toBe('0');
     expect(s.getByText(/the bias for Audio cues/)).toBeTruthy();
