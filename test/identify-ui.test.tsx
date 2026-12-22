@@ -129,13 +129,13 @@ describe('Identify tab', () => {
   });
 
   describe('near-target check', () => {
-    it('defaults to the last armed target, and a typed seed replaces it', () => {
+    it('defaults to the last committed target, and a typed seed replaces it', () => {
       mount({ lastAim: { seed: 0xf500, frames: playTimeFrames(8, 2, 27), options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
-      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last armed target (08m 02s 27F)');
+      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last committed target (08m 02s 27F)');
       type(screen.getByLabelText('Seed (hex)'), '2354');
       type(screen.getByLabelText('Seed (hex)'), 'F5');
-      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last armed target'); // 2 digits is not a seed
+      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last committed target'); // 2 digits is not a seed
       type(screen.getByLabelText('Seed (hex)'), '2354');
       expect(screen.getByTestId('aim-source').textContent).toBe('Using 2354 (typed).');
       expect(screen.getByTestId('near-status').textContent).toContain('supported');
@@ -310,7 +310,7 @@ describe('Identify tab', () => {
         };
         return { jobs, runner: runner as never };
       };
-      it('asks for the times nearest the last armed target and shows how far each is from it', async () => {
+      it('asks for the times nearest the last committed target and shows how far each is from it', async () => {
         const { jobs, runner } = stub();
         mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
@@ -641,7 +641,7 @@ describe('Identify in the app', () => {
     await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
     fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
     fireEvent.click(screen.getByTestId('use-target'));
-    fireEvent.click(run.getByRole('button', { name: 'Arm' }));
+    fireEvent.click(run.getByRole('button', { name: 'Commit to target' }));
     return run;
   }
   const P = playTimeFrames(8, 2, 27);
@@ -658,14 +658,14 @@ describe('Identify in the app', () => {
     // Aborting returns to the Run, so the tabs work again and the aim is still known.
     fireEvent.click(run.getByRole('button', { name: 'Abort' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
-    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last armed target`);
+    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last committed target`);
     expect(stored(store)).toMatchObject({ seed: want, frames: P });
     // The options the nudge asked for and the encounters ticked are kept with it, for Identify's play times.
     const n = bestNudgeAt(C, OUTCOMES[7]!, P)!;
     expect(stored(store)).toMatchObject({ options: n.variant, seen: { zigzagoon: false, wurmple: false, wingull: false } });
   });
 
-  it('the Calculator\'s Load from Run brings the encounters, options and aimed time of the last armed target', async () => {
+  it('the Calculator\'s Load from Run brings the encounters, options and aimed time of the last committed target', async () => {
     const store = memoryStore();
     const run = await armR(store);
     fireEvent.click(run.getByLabelText('Zigzagoon'));

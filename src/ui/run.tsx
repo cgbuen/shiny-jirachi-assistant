@@ -20,10 +20,10 @@ const ORDER: readonly RunStep[] = ['plan', 'start', 'tid', 'target', 'arm'];
 
 type Mode = 'active' | 'done' | 'locked';
 
-function Step(props: { n: number; title: string; mode: Mode; summary?: ComponentChildren; edit?: { label: string; onClick: () => void } | undefined; children?: ComponentChildren }) {
+function Step(props: { n: number; title: string; id: RunStep; mode: Mode; summary?: ComponentChildren; edit?: { label: string; onClick: () => void } | undefined; children?: ComponentChildren }) {
   const mark = props.mode === 'done' ? '✓' : String(props.n);
   return (
-    <section class={`step ${props.mode}`} aria-label={props.title} data-step={props.title.toLowerCase()}>
+    <section class={`step ${props.mode}`} aria-label={props.title} data-step={props.id}>
       <div class="step-head">
         <span class="n" aria-hidden="true">{mark}</span>
         <h3>{props.title}</h3>
@@ -62,31 +62,31 @@ export function Run(props: {
       <RunBar state={s} dispatch={dispatch} />
 
       {/* Plan stays visible at every stage: a summary row once confirmed, openable for starter and clock. */}
-      <Step n={1} title="Plan" mode={s.step === 'plan' || s.editingPlan ? 'active' : 'done'} summary={planSummary}
+      <Step n={1} id="plan" title="Plan" mode={s.step === 'plan' || s.editingPlan ? 'active' : 'done'} summary={planSummary}
         edit={s.step === 'plan' || s.editingPlan || s.armed ? undefined : { label: 'edit', onClick: () => dispatch({ type: 'editPlan', open: true }) }}>
         <PlanForm state={s} dispatch={dispatch} confirmLabel={s.step === 'plan' ? 'Continue to Start →' : 'Done'} />
       </Step>
 
-      <Step n={2} title="Start" mode={mode('start')} summary={running ? <>running <span class="mono" data-testid="stopwatch">{formatStopwatch(elapsed)}</span></> : 'ready'}>
+      <Step n={2} id="start" title="Start" mode={mode('start')} summary={running ? <>running <span class="mono" data-testid="stopwatch">{formatStopwatch(elapsed)}</span></> : 'ready'}>
         <p class="mute">Press Start at the moment you power on the console/soft reset. The timer will run until the end.</p>
         <button type="button" class="btn primary big" disabled={!planReady(p)} onClick={() => dispatch({ type: 'start', now: performance.now() })}>Start</button>
         <span class="stopwatch mono mute"> 0:00.0</span>
         <p class="mute small">See Settings &gt; Timing Constants and Cues.</p>
       </Step>
 
-      <Step n={3} title="TID" mode={mode('tid')}
+      <Step n={3} id="tid" title="TID" mode={mode('tid')}
         summary={s.id ? `TID ${s.id.tid} · SID ${s.id.sid} · frame ${s.id.frame}` : 'enter the TID'}
         edit={(s.step === 'target' || s.step === 'arm') && !s.armed ? { label: 'change', onClick: () => dispatch({ type: 'changeId' }) } : undefined}>
         <LookupPanel onPick={(row) => dispatch({ type: 'pickId', row })} elapsedMs={running ? elapsed : null} fps={plan.fps} />
       </Step>
 
-      <Step n={4} title="Target" mode={mode('target')}
+      <Step n={4} id="target" title="Target" mode={mode('target')}
         summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}` : s.step === 'target' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span> · rival takes {RIVAL_STARTER[p.starter]}</> : 'locked'}
         edit={s.step === 'arm' ? { label: 'change', onClick: () => dispatch({ type: 'changeTarget' }) } : undefined}>
         <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
 
-      <Step n={5} title="Arm" mode={mode('arm')} summary={s.step === 'arm' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span></> : undefined}>
+      <Step n={5} id="arm" title="Commit" mode={mode('arm')} summary={s.step === 'arm' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span></> : undefined}>
         <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
     </div>

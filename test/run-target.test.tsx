@@ -443,7 +443,7 @@ describe('Arm and the armed view', () => {
   it('nothing arms by itself, and Arm switches to the armed view with the tabs disabled', async () => {
     await toArm();
     expect(document.querySelector('[data-testid=armed]')).toBeNull();
-    fireEvent.click(run().getByRole('button', { name: 'Arm' }));
+    fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
     expect(document.querySelector('[data-testid=armed]')).toBeTruthy();
     expect(screen.getByTestId('remaining').textContent).toBe(((T_MS - (clock - 1000)) / 1000).toFixed(3));
     for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) {
@@ -464,7 +464,7 @@ describe('Arm and the armed view', () => {
     expect(details.contains(run().getByLabelText('Offset'))).toBe(true);
     expect(run().getByLabelText('Offset').textContent).toBe(String(offsetMs(R_PLAY, DEFAULT_PLAN)));
     expect(details.textContent).toContain('Frame (submitted)');
-    expect(details.contains(run().getByRole('button', { name: 'Arm' }))).toBe(false);
+    expect(details.contains(run().getByRole('button', { name: 'Commit to target' }))).toBe(false);
     expect(details.contains(screen.getByTestId('from-now'))).toBe(false);
   });
 
@@ -474,19 +474,19 @@ describe('Arm and the armed view', () => {
     expect(run().queryByLabelText('Minus one frame')).toBeNull();
     expect(run().queryByLabelText('Frames adjusted')).toBeNull();
     expect(stepEl('arm').textContent).not.toContain('Adjust frame');
-    expect(run().getByRole('button', { name: 'Arm' })).toBeTruthy();
+    expect(run().getByRole('button', { name: 'Commit to target' })).toBeTruthy();
   });
 
   it('Arm is disabled with the reason when the target is too close', async () => {
     await toArm();
     clock = 1000 + T_MS - 4000; // 4s before the target: needs 5s
-    await waitFor(() => expect((run().getByRole('button', { name: 'Arm' }) as HTMLButtonElement).disabled).toBe(true), { timeout: 5000 });
-    expect(stepEl('arm').textContent).toContain('Too close to arm: 1.0s short of the 5.0s needed');
+    await waitFor(() => expect((run().getByRole('button', { name: 'Commit to target' }) as HTMLButtonElement).disabled).toBe(true), { timeout: 5000 });
+    expect(stepEl('arm').textContent).toContain('Too close to commit: 1.0s short of the 5.0s needed');
   });
 
   it('Abort returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {
     await toArm();
-    fireEvent.click(run().getByRole('button', { name: 'Arm' }));
+    fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
     fireEvent.click(screen.getByText('Abort'));
     expect(document.querySelector('[data-testid=armed]')).toBeNull();
     expect(mode('target')).toBe('active');

@@ -54,7 +54,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   const runCue = runCueSettings(settings.runCues, cue[0], reduced);
   const blocked = identityLocked(run)
     ? 'Name and gender are locked in the Run: the TID exists.'
-    : choicesLocked(run) ? 'The Run is armed.' : null;
+    : choicesLocked(run) ? 'The Run has committed to a target.' : null;
   // Once the stopwatch is running the console is running too, so the Run is the only tab until the armed timer ends or Start over.
   const locked = tabsLocked(run);
   const optional = props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion };

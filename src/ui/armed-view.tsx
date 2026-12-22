@@ -55,7 +55,7 @@ export function ArmedView(props: {
   return (
     <div class="armed-view" data-testid="armed">
       <div class="row run-bar">
-        <span class="pill">{done ? 'DONE' : 'ARMED'}</span>
+        <span class="pill">{done ? 'DONE' : 'COMMITTED'}</span>
         {done ? null : <button type="button" class="btn danger" onClick={() => dispatch({ type: 'abort' })}>Abort</button>}
       </div>
       <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>

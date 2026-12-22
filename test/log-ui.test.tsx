@@ -329,7 +329,7 @@ describe('hooks from Run and Identify', () => {
     await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
     fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
     fireEvent.click(screen.getByTestId('use-target'));
-    fireEvent.click(run.getByRole('button', { name: 'Arm' }));
+    fireEvent.click(run.getByRole('button', { name: 'Commit to target' }));
     // Run the clock past the target so the armed view reaches its Done card.
     const T = targetForPlay(P, 4500, DEFAULT_PLAN);
     clock = 1000 + T + 2000;
@@ -344,7 +344,7 @@ describe('hooks from Run and Identify', () => {
       const run = await armAndFinish(memoryStore());
       for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) expect(tabDisabled(name)).toBe(false);
       expect(run.getByText('DONE').textContent).toBe('DONE');
-      expect(run.queryByText('ARMED')).toBeNull();
+      expect(run.queryByText('COMMITTED')).toBeNull();
       expect(run.queryByRole('button', { name: 'Abort' })).toBeNull();
       expect(run.queryByRole('button', { name: /Start over/ })).toBeNull();
       expect(run.queryByRole('button', { name: 'Back to the Plan' })).toBeNull();

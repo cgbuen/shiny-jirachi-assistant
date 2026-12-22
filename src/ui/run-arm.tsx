@@ -21,7 +21,7 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
     <div class="stack">
       <div class="stack tight">
         <p class="mute">Target play time <span class="mono">{formatPlayTime(s.target)}</span>, final cue <span class="mono" data-testid="from-now">{lead >= 0 ? `in ${secs(lead)}` : `${secs(-lead)} ago`}</span></p>
-        <p class="mute">You should arm early: the Nudge happens while the timer runs.</p>
+        <p class="mute">Commit as early as you can: the Nudge happens while the timer runs.</p>
       </div>
       <details data-testid="arm-details">
         <summary class="mute">Details</summary>
@@ -32,11 +32,11 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
         </div>
       </details>
       <div class="row arm-actions">
-        <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Arm</button>
+        <button type="button" class="btn primary big" disabled={!ok} onClick={() => dispatch({ type: 'arm', now: performance.now(), frame, cfg })}>Commit to target</button>
         <button type="button" class="btn big" onClick={() => dispatch({ type: 'changeTarget' })}>Pick a different target</button>
       </div>
-      {!ok ? <p class="notice" role="status">Too close to arm: <span class="mono">{secs(needed - lead)}</span> short of the <span class="mono">{secs(needed)}</span> needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</p> : null}
-      {s.armError ? <p class="notice" role="alert">Could not arm: {s.armError}.</p> : null}
+      {!ok ? <p class="notice" role="status">Too close to commit: <span class="mono">{secs(needed - lead)}</span> short of the <span class="mono">{secs(needed)}</span> needed (cue span plus {RUN_MARGIN_MS / 1000}s). Pick a later target.</p> : null}
+      {s.armError ? <p class="notice" role="alert">Could not commit: {s.armError}.</p> : null}
     </div>
   );
 }

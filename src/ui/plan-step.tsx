@@ -37,7 +37,7 @@ export function PlanForm(props: { state: RunState; dispatch: (a: RunAction) => v
         </div>
         <div>
           {picksLocked
-            ? <p><span aria-hidden="true">🔒</span> Starter: <b>{p.starter}</b> · Clock: <b>{p.clock}</b> <span class="mute">Locked: armed.</span></p>
+            ? <p><span aria-hidden="true">🔒</span> Starter: <b>{p.starter}</b> · Clock: <b>{p.clock}</b> <span class="mute">Locked: committed.</span></p>
             : (
               <>
                 <Segmented<Clock> label="Preferred room clock · fixed in the game once set, after TID generation" name="run-clock" value={p.clock} options={CLOCK_OPTS} onChange={(clock) => dispatch({ type: 'plan', patch: { clock } })} />

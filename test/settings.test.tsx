@@ -244,10 +244,10 @@ describe('Settings reach the Run', () => {
     expect(run.getByLabelText('Frame').textContent).toBe('4414'); // 4500 - 86
 
     const T = targetForPlay(playTimeFrames(8, 2, 27), 4500, { ...DEFAULT_PLAN, idFrameAdjustment: -86 });
-    const arm = () => run.getByRole('button', { name: 'Arm' }) as HTMLButtonElement;
+    const arm = () => run.getByRole('button', { name: 'Commit to target' }) as HTMLButtonElement;
     clock = 1000 + T - 11_000; // 11s ahead: enough for the default 5 beeps, not for a 10s span plus 3s
     await waitFor(() => expect(arm().disabled).toBe(true), { timeout: 5000 });
-    expect(run.getByText(/Too close to arm/).textContent).toMatch(/2\.0s short of the 13/);
+    expect(run.getByText(/Too close to commit/).textContent).toMatch(/2\.0s short of the 13/);
     clock = 1000 + T - 15_000;
     await waitFor(() => expect(arm().disabled).toBe(false), { timeout: 5000 });
     fireEvent.click(arm());

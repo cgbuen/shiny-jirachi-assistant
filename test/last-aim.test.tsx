@@ -32,7 +32,7 @@ describe('the last aimed target', () => {
     const { result, rerender } = renderHook(({ run }) => useLastAim(store, run, { bias: 3, mode: 'audio' }), { initialProps: { run: armedAt(WITH_AIM) } });
     expect(result.current).not.toBeNull();
     act(() => rerender({ run: armedAt(NO_AIM) }));
-    expect(result.current).toBeNull(); // Identify must not go on saying "using XXXX, the last armed target" for an older Run
+    expect(result.current).toBeNull(); // Identify must not go on saying "using XXXX, the last committed target" for an older Run
     expect((store.saved() as Record<string, unknown>)['lastAim']).toBeNull();
   });
 

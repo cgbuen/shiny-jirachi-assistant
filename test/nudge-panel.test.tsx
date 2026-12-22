@@ -41,7 +41,7 @@ async function armed(opts: { runner?: ReturnType<typeof fixedPlanRunner>['runner
   const row = [...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!;
   fireEvent.click(row);
   fireEvent.click(screen.getByTestId('use-target'));
-  fireEvent.click(run().getByRole('button', { name: 'Arm' }));
+  fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
 }
 const tick = (name: string) => fireEvent.click(run().getByLabelText(name));
 const values = () => [...document.querySelectorAll('[data-testid=nudge-panel] table tbody tr')].map((tr) => tr.children[1]!.textContent);

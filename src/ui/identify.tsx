@@ -169,8 +169,8 @@ export function Identify(props: {
               onInput={(v) => set({ aim: v.toUpperCase() })} />
           </FieldGroup>
           <p class="mute small" data-testid="aim-source">
-            {aim === null ? 'No aimed seed yet. Arm a Run, or type the seed you aimed at to check for a near miss.'
-              : aimFromRun ? `Using ${hex4(aim)}, the last armed target${props.lastAim ? ` (${formatPlayTime(props.lastAim.frames)})` : ''}. Type a seed to use another.`
+            {aim === null ? 'No aimed seed yet. Commit to a target in the Run tab, or type the seed you aimed at to check for a near miss.'
+              : aimFromRun ? `Using ${hex4(aim)}, the last committed target${props.lastAim ? ` (${formatPlayTime(props.lastAim.frames)})` : ''}. Type a seed to use another.`
                 : `Using ${hex4(aim)} (typed).`}
           </p>
         </Card>
@@ -275,7 +275,7 @@ export function Identify(props: {
                     {s.observations.length < MAX_OBSERVATIONS ? <li>Several seeds can share the same stats. A second observation at another level separates them.</li> : null}
                     <li>Candidates with no save time for this character are not listed (the count's tooltip says how many). They still count in the luck check. Rows with no time near the aim are greyed and moved down.</li>
                     <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
-                    <li>They use the options and encounters of the last armed target. With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
+                    <li>They use the options and encounters of the last committed target. With no committed Run they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
                     {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}
                     {aimFrames !== null ? <li>The near check uses the time with the fewest option changes, because a plan that was followed needs none.</li> : null}
                   </ul>
