@@ -40,6 +40,16 @@ export function About() {
         </ul>
       </Card>
       <SeedTable />
+      <Card title="Sources">
+        <ul>
+          <li><strong><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a></strong> · ginzaru</li>
+          <li><strong><a href="https://github.com/Admiral-Fish/RNGReporter">RNG Reporter</a></strong> · (many names)</li>
+          <li><strong><a href="https://github.com/stringflow/FlowTimer-Java">FlowTimer</a></strong> · Gunnermaniac</li>
+          <li><strong><a href="https://www.youtube.com/watch?v=ZyXQyMUs8S8">YouTube guide</a></strong> · Professor Rex</li>
+          <li><strong><a href="https://www.youtube.com/watch?v=mCVlYlHl4TI">YouTube guide</a></strong> · Papa Jefe</li>
+          <li><strong><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled binary from bonus disc post</a></strong> · DRayX17</li>
+        </ul>
+      </Card>
     </>
   );
 }

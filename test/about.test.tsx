@@ -14,7 +14,7 @@ const open = () => { render(<App store={store()} reducedMotion={false} />); fire
 describe('About tab', () => {
   it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'The nine shiny seeds']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'The nine shiny seeds', 'Sources']) expect(about.getByText(h)).toBeTruthy();
   });
 
   it('holds the nine shiny seeds table with each seed, nature, IVs and berry', () => {
@@ -26,6 +26,25 @@ describe('About tab', () => {
       const s = spreadOf(seed);
       expect(rows[i + 1]!.textContent).toBe(`${hex4(seed)}${s.nature}${s.ivs.join('/')}${s.berry}`);
     });
+  });
+
+  it('lists each source with its author and a link, after the seed table', () => {
+    const about = open();
+    const sources = about.getByText('Sources').closest('section')!;
+    const items = within(sources).getAllByRole('listitem').map((li) => li.textContent);
+    expect(items).toEqual([
+      'rschecksum · ginzaru',
+      'RNG Reporter · (many names)',
+      'FlowTimer · Gunnermaniac',
+      'YouTube guide · Professor Rex',
+      'YouTube guide · Papa Jefe',
+      'Dissembled binary from bonus disc post · DRayX17',
+    ]);
+    const links = within(sources).getAllByRole('link') as HTMLAnchorElement[];
+    expect(links).toHaveLength(6);
+    for (const a of links) expect(a.href).toMatch(/^https:\/\//);
+    const table = about.getByText('The nine shiny seeds').closest('section')!;
+    expect(table.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('is gone from the Calculator tab', () => {
