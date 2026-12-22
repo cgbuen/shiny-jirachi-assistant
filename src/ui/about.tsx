@@ -50,6 +50,10 @@ export function About() {
           <li><strong><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled binary from bonus disc post</a></strong> · DRayX17</li>
         </ul>
       </Card>
+      <Card title="License">
+        <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
+        <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.</p>
+      </Card>
     </>
   );
 }

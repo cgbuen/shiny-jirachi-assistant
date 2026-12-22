@@ -14,7 +14,7 @@ const open = () => { render(<App store={store()} reducedMotion={false} />); fire
 describe('About tab', () => {
   it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'The nine shiny seeds', 'Sources']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'The nine shiny seeds', 'Sources', 'License']) expect(about.getByText(h)).toBeTruthy();
   });
 
   it('holds the nine shiny seeds table with each seed, nature, IVs and berry', () => {
@@ -45,6 +45,18 @@ describe('About tab', () => {
     for (const a of links) expect(a.href).toMatch(/^https:\/\//);
     const table = about.getByText('The nine shiny seeds').closest('section')!;
     expect(table.compareDocumentPosition(sources) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('states the licence, links the source repository, and says it is unofficial, after the sources', () => {
+    const about = open();
+    const card = about.getByText('License').closest('section')!;
+    expect(card.textContent).toContain('GPL-2.0-or-later');
+    expect(card.textContent).toContain('Preact');
+    expect(card.textContent).toContain('not affiliated');
+    const link = within(card).getByRole('link', { name: 'Source code' }) as HTMLAnchorElement;
+    expect(link.href).toBe('https://github.com/cgbuen/shiny-jirachi-assistant');
+    const sources = about.getByText('Sources').closest('section')!;
+    expect(sources.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('is gone from the Calculator tab', () => {

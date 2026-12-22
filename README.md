@@ -101,6 +101,6 @@ The Swift sources are compiled unmodified and are read-only references.
 
 ## Licence
 
-GPL-2.0-or-later, see `LICENSE`. `NOTICE` lists where the work comes from, the Preact licence, and one exception: the four beep sounds are FlowTimer's files, are not covered by the GPL grant, and have no licence that I could find.
+GPL-2.0-or-later, see `LICENSE`. Source: https://github.com/cgbuen/shiny-jirachi-assistant. `NOTICE` lists where the work comes from, the Preact licence, and one exception: the four beep sounds are FlowTimer's files, are not covered by the GPL grant, and have no licence that I could find.
 
 This is an unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.
