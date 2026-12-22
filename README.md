@@ -98,3 +98,9 @@ The Swift sources are compiled unmodified and are read-only references.
 - `tasks/device-checklist.md` lists what only the owner can measure on the real console
 - `src/core/` is the pure, tested logic. `src/ui/` is the screens, `src/cues/` the visual and audio cues, `src/state/` persistence.
 - `design/wireframes/` has the screen layouts
+
+## Licence
+
+GPL-2.0-or-later, see `LICENSE`. `NOTICE` lists where the work comes from, the Preact licence, and one exception: the four beep sounds are FlowTimer's files, are not covered by the GPL grant, and have no licence that I could find.
+
+This is an unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.
