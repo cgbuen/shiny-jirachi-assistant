@@ -16,6 +16,9 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 const natures = (seeds: readonly number[]) => seeds.map((seed) => spreadOf(seed).nature).join(', ');
 const NATURES_TIP = 'The nature of the Jirachi each shiny seed gives, in the same order as the seeds.';
 
+/** A first cue further away than this is called out: a normal run is a window of play time (up to about 15 minutes) plus a little. */
+const FAR_CUE_MS = 30 * 60 * 1000;
+
 /** The Target step: a coverage-ranked list for the current starter and clock, or alternatives when there is no good path. */
 export function TargetStep(props: {
   state: RunState; dispatch: (a: RunAction) => void; runner: PlanRunner; technique: Technique; plan: PlanConstants; cues: RunCues; elapsedMs: number;
@@ -79,6 +82,9 @@ export function TargetStep(props: {
 
   const reach = selected === null ? null : reachability(selected, id.frame, props.elapsedMs, interval, beeps, k);
   const next = selected === null ? null : nextRepeat(selected);
+  // A first cue far beyond a normal run usually means the TID frame is wrong (for instance later than the timer).
+  const firstLead = firstReachable === null ? null : reachability(firstReachable, id.frame, props.elapsedMs, interval, beeps, k).leadMs;
+  const farCue = firstLead !== null && firstLead > FAR_CUE_MS;
 
   const alternatives = needAll && STARTERS.every((st) => CLOCKS.every((c) => rows[comboKey(st, c)] !== undefined))
     ? rankOptions(STARTERS.flatMap((st) => CLOCKS.map((c) => summarize(st, c, rows[comboKey(st, c)]!, t, nb))))
@@ -86,7 +92,12 @@ export function TargetStep(props: {
 
   return (
     <div class="stack">
-      <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000}s ahead are greyed.</p>
+      <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000}s ahead are greyed. Play times here are the save's clock (the {t.windowMinutes[0]}–{t.windowMinutes[1]}min window is for it), not time since power-on.</p>
+      {farCue ? (
+        <p class="notice" role="status" data-testid="far-cue">
+          The first cue is {formatStopwatch(firstLead)} away, far longer than a normal run. The TID frame may be wrong: frame {id.frame} is {formatStopwatch((id.frame / k.fps) * 1000)} after power-on and the timer reads {formatStopwatch(props.elapsedMs)}. Use "change" on the TID step to check it.
+        </p>
+      ) : null}
       {error ? <p class="notice" role="alert">Planning failed: {error}</p> : null}
       {progress ? <progress max={progress.total} value={progress.done} aria-label="Planning progress" /> : null}
 

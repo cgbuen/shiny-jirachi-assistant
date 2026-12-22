@@ -127,7 +127,7 @@ describe('Settings tab', () => {
     fireEvent.click(run.getByRole('button', { name: 'Start' }));
     type(run, 'TID (read from the game)', '17070');
     type(run, 'SID (optional)', '2128');
-    fireEvent.click(run.getByText('Use frame 4500'));
+    fireEvent.click(run.getByText(/^Use frame 4500/));
     await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
     const rows = [...document.querySelectorAll('[data-testid=targets] tbody tr')].map((tr) => tr.children[0]!.textContent!);
     expect(rows).toContain('08m 02s 27F');
@@ -237,7 +237,7 @@ describe('Settings reach the Run', () => {
     fireEvent.click(run.getByRole('button', { name: 'Start' }));
     type(run, 'TID (read from the game)', '17070');
     type(run, 'SID (optional)', '2128');
-    fireEvent.click(run.getByText('Use frame 4500'));
+    fireEvent.click(run.getByText(/^Use frame 4500/));
     await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
     fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
     fireEvent.click(run.getByText('Use this target'));

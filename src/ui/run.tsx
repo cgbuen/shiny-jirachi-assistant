@@ -77,7 +77,7 @@ export function Run(props: {
       <Step n={3} title="TID" mode={mode('tid')}
         summary={s.id ? `TID ${s.id.tid} · SID ${s.id.sid} · frame ${s.id.frame}` : 'enter the TID'}
         edit={(s.step === 'target' || s.step === 'arm') && !s.armed ? { label: 'change', onClick: () => dispatch({ type: 'changeId' }) } : undefined}>
-        <LookupPanel onPick={(row) => dispatch({ type: 'pickId', row })} />
+        <LookupPanel onPick={(row) => dispatch({ type: 'pickId', row })} elapsedMs={running ? elapsed : null} fps={plan.fps} />
       </Step>
 
       <Step n={4} title="Target" mode={mode('target')}

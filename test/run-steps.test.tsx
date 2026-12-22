@@ -67,7 +67,7 @@ describe('Plan step', () => {
     toTid();
     setInput(TID_LABEL, '17070');
     setInput('SID (optional)', '2128');
-    fireEvent.click(run().getByText('Use frame 4500'));
+    fireEvent.click(run().getByText(/^Use frame 4500/));
     expect(stepEl('target').textContent).toContain('rival takes Mudkip'); // default Torchic
   });
 
@@ -148,6 +148,26 @@ describe('TID step', () => {
     expect(rows.every((r) => r.children[2]!.textContent === '17070')).toBe(true);
   });
 
+  it('flags frames later than the timer, puts the ones it could have reached first, and still lets a late one be used', () => {
+    toTid();
+    // About 0 s on the timer: every frame is later than it.
+    setInput(TID_LABEL, '17070');
+    const rows = () => [...stepEl('tid').querySelectorAll('tbody tr')] as HTMLElement[];
+    expect(rows().every((r) => r.children[4]!.textContent === 'later than the timer')).toBe(true);
+    expect(within(stepEl('tid')).getByTestId('late-frame').textContent).toContain('later than the timer reads (0:00)');
+    expect(within(stepEl('tid')).getByText(/^Use frame 4500 anyway/)).toBeTruthy();
+    cleanup();
+    // 80 s on the timer: the 75 s frame (4500) could have been reached, so it comes first and is not flagged.
+    toTid();
+    act(() => { clock += 80_000; vi.advanceTimersByTime(100); });
+    setInput(TID_LABEL, '17070');
+    expect(rows()[0]!.children[1]!.textContent).toBe('4500');
+    expect(rows()[0]!.children[4]!.textContent).toBe('closest to the timer');
+    expect(rows()[1]!.children[4]!.textContent).toBe('later than the timer');
+    expect(within(stepEl('tid')).queryByTestId('late-frame')).toBeNull();
+    expect(within(stepEl('tid')).getByText(/^Use frame 4500$/)).toBeTruthy();
+  });
+
   it('an approximate frame sorts the closest first', () => {
     toTid();
     setInput(TID_LABEL, '17070');
@@ -202,14 +222,14 @@ describe('TID step', () => {
     setInput(TID_LABEL, '17070');
     setInput('SID (optional)', '2128');
     const table = within(stepEl('tid')).getByRole('region', { name: 'Matching frames' });
-    expect([...table.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['Play time', 'Frame', 'TID', 'SID']);
+    expect([...table.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['Time since power-on', 'Frame', 'TID', 'SID', 'Note']);
     const row = [...table.querySelectorAll('tbody tr')].find((tr) => tr.children[1]!.textContent === '4500') as HTMLElement;
     expect(row.children[0]!.textContent).toBe('01m 15s 00F'); // 4,500 frames
     expect(table.querySelector('input[type=radio]')).toBeNull();
     expect(row.tabIndex).toBe(0);
     fireEvent.click(row);
     expect(row.getAttribute('aria-selected')).toBe('true');
-    expect(within(stepEl('tid')).getByText('Use frame 4500')).toBeTruthy();
+    expect(within(stepEl('tid')).getByText(/^Use frame 4500/)).toBeTruthy();
   });
 
   it('picking a row sets the frame and SID, moves to Target and locks name and gender', () => {
@@ -217,7 +237,7 @@ describe('TID step', () => {
     setInput(TID_LABEL, '17070');
     setInput('SID (optional)', '2128');
     setInput('Approx. frame (optional, sorts by closeness)', '4400');
-    fireEvent.click(run().getByText('Use frame 4500'));
+    fireEvent.click(run().getByText(/^Use frame 4500/));
     expect(mode('tid')).toBe('done');
     expect(stepEl('tid').textContent).toContain('TID 17070 · SID 2128 · frame 4500');
     expect(mode('target')).toBe('active');

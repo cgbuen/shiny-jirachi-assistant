@@ -34,7 +34,7 @@ async function armed() {
   fireEvent.click(run().getByRole('button', { name: 'Start' }));
   setInput('TID (read from the game)', '17070');
   setInput('SID (optional)', '2128');
-  fireEvent.click(run().getByText('Use frame 4500'));
+  fireEvent.click(run().getByText(/^Use frame 4500/));
   await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
   const row = [...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!;
   fireEvent.click(row);

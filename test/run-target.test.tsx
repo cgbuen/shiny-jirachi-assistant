@@ -38,12 +38,33 @@ async function toTarget(technique: Technique, starter = 'Mudkip', runner: PlanRu
   fireEvent.click(run().getByRole('button', { name: 'Start' }));
   setInput('TID (read from the game)', '17070');
   setInput('SID (optional)', '2128');
-  fireEvent.click(run().getByText('Use frame 4500'));
+  fireEvent.click(run().getByText(/^Use frame 4500/));
   return r;
 }
 const targets = () => [...document.querySelectorAll('[data-testid=targets] tbody tr')] as HTMLElement[];
 const cell = (tr: Element, i: number) => tr.children[i]!.textContent!;
 const waitTargets = () => waitFor(() => expect(targets().length).toBeGreaterThan(0), { timeout: 20_000 });
+
+describe('Target step: a TID frame that looks wrong', () => {
+  it('says the first cue is far away and points at the TID frame, and says the window is for the save', async () => {
+    render(<App store={memoryStore()} planRunner={R_TARGETS} technique={R_ONLY} reducedMotion={false} />);
+    for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run().getByLabelText(ch));
+    fireEvent.click(run().getByText('Continue to Start →'));
+    fireEvent.click(run().getByRole('button', { name: 'Start' }));
+    setInput('TID (read from the game)', '17070');
+    const last = [...stepEl('tid').querySelectorAll('tbody tr')].pop() as HTMLElement; // the latest frame: hours after power-on
+    fireEvent.click(last);
+    fireEvent.click(within(stepEl('tid')).getByText(/^Use frame \d+ anyway$/));
+    await waitTargets();
+    expect(screen.getByTestId('far-cue').textContent).toMatch(/far longer than a normal run.*may be wrong/);
+    expect(stepEl('target').textContent).toContain("not time since power-on");
+  });
+  it('says nothing about a far cue for a normal frame', async () => {
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
+    await waitTargets();
+    expect(screen.queryByTestId('far-cue')).toBeNull();
+  });
+});
 
 describe('Target step', () => {
   it('scores the plan in the background and lists targets, best coverage first', async () => {
@@ -171,7 +192,7 @@ describe('what gets scored', () => {
       fireEvent.click(run().getByRole('button', { name: 'Start' }));
       setInput('TID (read from the game)', '17070');
       setInput('SID (optional)', '2128');
-      fireEvent.click(run().getByText('Use frame 4500'));
+      fireEvent.click(run().getByText(/^Use frame 4500/));
       return r;
     };
     const first = await go(t);

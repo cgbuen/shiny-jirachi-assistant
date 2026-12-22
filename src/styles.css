@@ -141,7 +141,8 @@ textarea.input { height: auto; padding: 6px 9px; }
 .tid-table th:nth-child(1) { width: calc(13 * var(--ch) + 23px); }  /* 4660m 35s 59F, the last frame the lookup searches */
 .tid-table th:nth-child(2) { width: calc(8 * var(--ch) + 23px); }
 .tid-table th:nth-child(3), .tid-table th:nth-child(4) { width: calc(5 * var(--ch) + 23px); }
-.tid-table th:nth-child(5) { width: calc(19 * var(--ch) + 23px); } /* closest to 16776959 */
+.tid-table th:nth-child(5) { width: calc(22 * var(--ch) + 23px); } /* closest to 16776959, later than the timer */
+.tid-table tr.late:not(.sel) td { color: var(--mute); }
 .tid-table :is(th, td) { white-space: nowrap; }
 /* The Game Options table in the armed view: narrow, with the value column as wide as the longest value (Stereo, Normal). */
 .nudge-table { --ch: calc(1ch * 13 / 12); }
