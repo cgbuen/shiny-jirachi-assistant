@@ -90,7 +90,7 @@ describe('Target step', () => {
     const row = targets().find((tr) => cell(tr, 0) === '08m 02s 27F');
     expect(row).toBeTruthy();
     fireEvent.click(row!);
-    fireEvent.click(run().getByText('Use this target'));
+    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
     expect(mode('arm')).toBe('active');
     expect(run().getByLabelText('Frame').textContent).toBe('4413');
     expect(run().getByLabelText('Offset').textContent).toBe('494042');
@@ -120,7 +120,7 @@ describe('Target step', () => {
     expect(targets().find((tr) => cell(tr, 0) === second)!.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(rows[0]!, { key: ' ' });
     expect(targets().find((tr) => cell(tr, 0) === first)!.getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(run().getByText('Use this target'));
+    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
     expect(mode('arm')).toBe('active');
   });
 
@@ -156,7 +156,8 @@ describe('Target step', () => {
     expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 5.0s (span 2.0s + 3.0s)');
     expect([...document.querySelectorAll('[data-testid=targets] thead th')].map((th) => th.textContent)).not.toContain('Status');
     fireEvent.click(grey);
-    expect((run().getByText('Use this target') as HTMLButtonElement).disabled).toBe(true);
+    expect(grey.querySelector('button')).toBeNull(); // a too close row has no Use button
+    expect(grey.querySelector('.spacer')).not.toBeNull(); // but keeps its space, so the column does not change width
     expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0s needed/);
   });
 
@@ -165,17 +166,17 @@ describe('Target step', () => {
     await waitTargets();
     const order = () => targets().map((tr) => cell(tr, 0));
     const before = order();
-    expect(screen.getByTestId('update-list').classList.contains('spacer')).toBe(true); // drawn but invisible, so nothing shifts
+    expect(screen.queryByTestId('update-list')).toBeNull(); // nothing until a row goes stale
     const frames = (tr: HTMLElement) => playTimeFrames(Number(cell(tr, 0).slice(0, 2)), Number(cell(tr, 0).slice(4, 6)), Number(cell(tr, 0).slice(8, 10)));
     const cue = (tr: HTMLElement) => targetForPlay(frames(tr), 4500, DEFAULT_PLAN);
     const mid = [...targets()].map(cue).sort((x, y) => x - y)[Math.floor(targets().length / 2)]!;
     clock = 1000 + mid + 1000; // past the cue of about half the rows
     await waitFor(() => expect(targets().some((tr) => tr.textContent!.includes('too late'))).toBe(true), { timeout: 5000 });
     expect(order()).toEqual(before); // nothing moved, swapped or dropped: rows only changed where they stand
-    expect(screen.getByTestId('update-list').classList.contains('spacer')).toBe(false);
+    expect(screen.getByTestId('update-list')).toBeDefined();
     fireEvent.click(screen.getByTestId('update-list'));
     expect(order()).not.toEqual(before);
-    expect(screen.getByTestId('update-list').classList.contains('spacer')).toBe(true);
+    expect(screen.queryByTestId('update-list')).toBeNull();
   });
 
   it('draws only the first 50 rows of a long list until "Show all", and the caption says so', async () => {
@@ -183,7 +184,7 @@ describe('Target step', () => {
     await toTarget(R_ONLY, 'Mudkip', many);
     await waitTargets();
     expect(targets()).toHaveLength(50);
-    expect(screen.getByTestId('target-count').textContent).toBe('Showing 50 of 300 targets, 1 best first'); // all 300 fall in one 30s
+    expect(screen.getByTestId('target-count').textContent).toBe('1 best of 300 targets'); // all 300 fall in one 30s
     expect(screen.getByTestId('show-all-targets').textContent).toBe('Show all 300 targets');
     fireEvent.click(run().getByLabelText('Off'));
     expect(screen.getByTestId('target-count').textContent).toBe('Showing 50 of 300 targets'); // Off: every row counts, so only the cap applies
@@ -253,11 +254,24 @@ describe('Target step', () => {
       await toTarget(eightMin, 'Mudkip', mixed);
       await waitTargets();
       fireEvent.change(natureSelect()!, { target: { value: String(ECDD) } });
-      fireEvent.click(run().getByText('Use this target'));
+      fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
       expect(mode('arm')).toBe('active');
       // Arm step shows the target: the Docile play time
       expect(stepEl('arm').textContent).toContain(formatPlayTime(start + 3600));
     });
+  });
+
+  it('every usable row has its own Use button that picks that row, the selected one is the primary button, and the bar has no Use', async () => {
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
+    await waitTargets();
+    fireEvent.click(run().getByLabelText('Off'));
+    const buttons = () => targets().map((tr) => tr.querySelector('button')!);
+    expect(buttons().every((b) => b.textContent === 'Use')).toBe(true);
+    expect(buttons().map((b) => b.classList.contains('primary'))).toEqual([true, false]); // the selected row is the first
+    expect(within(screen.getByTestId('target-actions')).queryByText(/Use this target/)).toBeNull();
+    fireEvent.click(buttons()[1]!); // the second row, not selected
+    expect(mode('arm')).toBe('active');
+    expect(stepEl('arm').textContent).toContain(formatPlayTime(R_PLAY + 600));
   });
 
   it('"Next target" moves the selection by 3599 frames', async () => {
@@ -365,7 +379,8 @@ describe('no good path', () => {
     fireEvent.click(within(document.querySelector('[data-testid=alternatives] tr[aria-current=true]') as HTMLElement).getByText('Keep'));
     expect(stepEl('plan').textContent).toContain('Mudkip · XX:00');
     await waitFor(() => expect(document.querySelector('[data-testid=targets]')).toBeTruthy());
-    expect(screen.getByTestId('target-count').textContent).toContain('(all below the minimum coverage)');
+    expect(screen.getByTestId('target-count').textContent).not.toContain('minimum');
+    expect(document.querySelector('.target-caption .info')?.getAttribute('aria-label')).toContain('None reach the minimum coverage');
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
   });
 
@@ -410,7 +425,7 @@ describe('Arm and the armed view', () => {
     await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
     await waitTargets();
     fireEvent.click(targets().find((tr) => cell(tr, 0) === target)!);
-    fireEvent.click(run().getByText('Use this target'));
+    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
   }
   const T_MS = targetForPlay(playTimeFrames(8, 2, 27), 4500, DEFAULT_PLAN);
 

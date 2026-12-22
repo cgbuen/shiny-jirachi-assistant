@@ -72,7 +72,7 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void; elapsedMs?: n
           <p class="mute small" role="status">{rows.length} {rows.length === 1 ? 'match' : 'matches'}{result.truncated ? ' (list cut short)' : ''}. A TID can come from more than one frame: click the one that fits when you saw it.</p>
           <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Matching frames">
             <table class="tid-table">
-              <thead><tr><th class="m">Time since power-on</th><th class="m">Frame</th><th class="m">TID</th><th class="m">SID</th>{near !== null || guarded ? <th class="m">Note</th> : null}</tr></thead>
+              <thead><tr><th>Time since power-on</th><th>Frame</th><th>TID</th><th>SID</th>{near !== null || guarded ? <th>Note</th> : null}</tr></thead>
               <tbody>
                 {rows.map((r, i) => (
                   <tr key={r.frame} class={`${sel?.frame === r.frame ? 'sel' : ''}${late(r.frame) ? ' late' : ''}`.trim() || undefined} aria-selected={sel?.frame === r.frame} {...pickable(() => setChosen(r.frame))}>

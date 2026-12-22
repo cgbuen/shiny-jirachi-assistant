@@ -40,7 +40,7 @@ async function armed(opts: { runner?: ReturnType<typeof fixedPlanRunner>['runner
   if (opts.nature !== undefined) fireEvent.change(document.getElementById('target-nature')!, { target: { value: String(opts.nature) } });
   const row = [...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!;
   fireEvent.click(row);
-  fireEvent.click(run().getByText('Use this target'));
+  fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
   fireEvent.click(run().getByRole('button', { name: 'Arm' }));
 }
 const tick = (name: string) => fireEvent.click(run().getByLabelText(name));

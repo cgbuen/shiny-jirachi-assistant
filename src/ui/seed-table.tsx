@@ -11,7 +11,7 @@ export function SeedTable() {
       <div class="table-wrap short" tabIndex={0} role="region" aria-label="Shiny seeds">
         <table>
           <thead>
-            <tr><th class="m">Seed</th><th>Nature</th><th class="m">IVs HP/Atk/Def/SpA/SpD/Spe</th><th>Berry</th></tr>
+            <tr><th>Seed</th><th>Nature</th><th>IVs HP/Atk/Def/SpA/SpD/Spe</th><th>Berry</th></tr>
           </thead>
           <tbody>
             {SHINY_SEEDS.map((seed) => {

@@ -59,7 +59,7 @@ export function NudgePanel(props: {
           <p data-testid="nudge-aim">Aiming at seed <b class="mono">{hex4(nudge.seed)}</b> · {spreadOf(nudge.seed).nature}</p>
           <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Game options to set">
             <table class="nudge-table">
-              <thead><tr><th>Game option</th><th class="m">Set to</th></tr></thead>
+              <thead><tr><th>Game option</th><th>Set to</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.option}><td>{r.option}</td><td class="m">{r.value}</td></tr>
@@ -74,7 +74,7 @@ export function NudgePanel(props: {
           {near ? (
             <>
               <table>
-                <thead><tr><th>Nearest play time that works</th><th class="m">Shift</th><th>Options to set</th><th class="m">Time until cue</th></tr></thead>
+                <thead><tr><th>Nearest play time that works</th><th>Shift</th><th>Options to set</th><th>Time until cue</th></tr></thead>
                 <tbody>
                   <tr class="sel" data-testid="reaim-row">
                     <td class="m">{formatPlayTime(near.frames)}</td>

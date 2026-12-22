@@ -328,7 +328,7 @@ describe('hooks from Run and Identify', () => {
     fireEvent.click(run.getByText(/^Use frame 4500/));
     await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(0), { timeout: 20_000 });
     fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '08m 02s 27F')!);
-    fireEvent.click(run.getByText('Use this target'));
+    fireEvent.click(within(document.querySelector('[data-testid=targets] tr.sel') as HTMLElement).getByText('Use'));
     fireEvent.click(run.getByRole('button', { name: 'Arm' }));
     // Run the clock past the target so the armed view reaches its Done card.
     const T = targetForPlay(P, 4500, DEFAULT_PLAN);

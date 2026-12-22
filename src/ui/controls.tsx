@@ -165,7 +165,8 @@ export function Stepper(props: { label: string; value: number; min: number; max:
 export const pickable = (pick: () => void) => ({
   tabIndex: 0,
   onClick: pick,
-  onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } },
+  // Only for the row itself: a button inside the row keeps its own Enter and Space.
+  onKeyDown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(); } },
 });
 
 export function Check(props: { label: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; note?: string }) {

@@ -226,7 +226,7 @@ export function Identify(props: {
             <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
               <table data-testid="candidates">
                 <thead>
-                  <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th class="m">IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}{props.onAddLog ? <th><span class="sr-only">Log</span></th> : null}</tr>
+                  <tr><th>Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th>IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}{props.onAddLog ? <th><span class="sr-only">Log</span></th> : null}</tr>
                 </thead>
                 <tbody>
                   {rowsShown.map((c) => {

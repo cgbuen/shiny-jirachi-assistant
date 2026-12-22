@@ -59,6 +59,9 @@ h3 { font-size: 15px; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .range-row { align-items: flex-end; justify-content: space-between; }
 .hit-row { align-items: flex-start; }
+/* The count stays at the right edge, also when it wraps onto a line of its own, and wraps itself rather than overflow. */
+/* The Update list link appears to the left of the text, so the text stays put. The line keeps the link's height so the page does not jump. */
+.target-caption { margin-inline-start: auto; text-align: right; max-inline-size: 100%; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 var(--s2); min-block-size: 28px; }
 .status-line { display: flex; gap: var(--s2); align-items: baseline; max-inline-size: none; }
 .status-line > .tag { flex: none; }
 .far td, tr.dim:not(.sel) td { color: var(--mute); }
@@ -141,6 +144,8 @@ textarea.input { height: auto; padding: 6px 9px; }
 .finder-status progress { width: 100%; height: 8px; }
 .table-wrap { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .table-wrap.short { max-height: 340px; }
+/* The Target list: about 55% of the window so the controls above and the Next target bar below stay in view, never under 5 rows (about 250px). */
+.table-wrap.targets { max-height: clamp(250px, 55vh, 480px); }
 .table-wrap.compact { max-height: 200px; width: fit-content; max-width: 100%; }
 .table-wrap.compact table { width: auto; }
 .table-wrap.compact :is(th, td) { padding: 3px 14px 3px 9px; }
@@ -161,6 +166,14 @@ textarea.input { height: auto; padding: 6px 9px; }
 .fit-cols :is(th, td) { width: 1%; white-space: nowrap; }
 .c { text-align: center; }
 .fit-cols :is(th, td).grow { width: auto; white-space: normal; }
+/* The Target list: columns share the full width in set proportions (see the colgroup) and Use is right-aligned in the last, so the data is not clumped
+   to the left. Natures and the cue time with its badge may wrap. A minimum width keeps the headers readable, and the table scrolls sideways below it. */
+table.spread { table-layout: fixed; min-width: 800px; }
+table.spread :is(th, td) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.spread td:is(:nth-child(3), :nth-child(5)) { white-space: normal; } /* natures, and the time with its badge */
+table.spread :is(th, td).r { text-align: right; }
+/* The Target list, its controls and its bar share one width, so the count and Use stay near the data on a wide window (like the reading width of text). */
+.capped { max-inline-size: 860px; }
 .alt-wrap { max-height: none; } /* at most 9 rows (3 starters by 3 clocks): no scrolling needed */
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { padding: 5px 9px; text-align: left; border-bottom: 1px solid var(--line); }

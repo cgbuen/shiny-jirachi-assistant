@@ -91,7 +91,7 @@ export function TargetFinder(props: {
           <div>
             <div class="table-wrap" tabIndex={0} role="region" aria-label="Matches">
               <table>
-                <thead><tr><th>Play time</th><th>Option changes</th><th class="m">Seed</th></tr></thead>
+                <thead><tr><th>Play time</th><th>Option changes</th><th>Seed</th></tr></thead>
                 <tbody>
                   {result.targets.map((t, i) => (
                     <tr key={rowKey(t, i)} class={selected === i ? 'sel' : ''} aria-selected={selected === i} {...pickable(() => { setSelected(i); setNote(''); })}>

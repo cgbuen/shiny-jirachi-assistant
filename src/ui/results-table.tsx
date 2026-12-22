@@ -72,7 +72,7 @@ export function ResultsTable(props: { character: Character; center: number; rang
       <p class="mute small" role="status">{note || `${rows.length} rows. Click to select, shift-click for a range, cmd/ctrl-click to add.`}</p>
       <div class="table-wrap" tabIndex={0} role="region" aria-label="Checksum results">
         <table>
-          <thead><tr><th>Play time</th><th class="m">Shift</th><th class="m">Checksum</th></tr></thead>
+          <thead><tr><th>Play time</th><th>Shift</th><th>Checksum</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.frames} id={`row-${r.frames}`} class={`${r.shift === 0 ? 'center ' : ''}${selected.has(r.frames) ? 'sel' : ''}`}
