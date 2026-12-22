@@ -34,7 +34,7 @@ export interface IdentifyState {
 
 /** The choices for how far from the aimed time play times are listed, in seconds (0 is all). */
 export const RANGE_CHOICES = [5, 10, 30, 60, 0] as const;
-export const DEFAULT_RANGE_S = 10;
+export const DEFAULT_RANGE_S = 5;
 
 export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 

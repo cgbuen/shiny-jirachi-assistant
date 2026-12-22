@@ -97,10 +97,10 @@ describe('widestSupportedWindow', () => {
 });
 
 describe('the play time range', () => {
-  it('is one of the choices, and 10 seconds when missing or odd', () => {
+  it('is one of the choices, and 5 seconds when missing or odd', () => {
     expect(parseIdentify({ range: 30 }).range).toBe(30);
     expect(parseIdentify({ range: 0 }).range).toBe(0);
-    expect(parseIdentify({ range: 7 }).range).toBe(10);
-    expect(parseIdentify({}).range).toBe(10);
+    expect(parseIdentify({ range: 7 }).range).toBe(5);
+    expect(parseIdentify({}).range).toBe(5);
   });
 });

@@ -316,8 +316,8 @@ describe('Identify tab', () => {
         own();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
         expect(jobs[0]!.near).toBe(P);
-        // The default range is 10s of the aim: the time a minute away is counted, not listed.
-        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62) · 1 outside 10s`);
+        // The default range is 5s of the aim: the time a minute away is counted, not listed.
+        expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62) · 1 outside 5s`);
         fireEvent.click(screen.getByLabelText('All'));
         expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+62), ${formatPlayTime(P + 62 + 3599)} (+3661, Frame type → 5)`);
       });
