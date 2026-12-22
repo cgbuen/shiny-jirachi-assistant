@@ -13,13 +13,15 @@ import { copyText } from './clipboard';
 import { Tip } from './tip';
 import { buildLogEntry } from '../state/identify-log';
 import { useCandidates, useNear, usePlayTimes } from './use-identify';
-import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField } from './controls';
+import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField, pickable } from './controls';
 
 const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const SHOWN_TIMES = 3;
 const NATURES_A_Z = [...NATURES].sort((a, b) => a.localeCompare(b));
+/** A second observation starts at a level different from the first, so it separates the seeds. */
+const SECOND_LEVEL = 10;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
@@ -35,9 +37,6 @@ function timeLabel(t: PlayTime, aimFrames: number | null): string {
   ];
   return formatPlayTime(t.frames) + (notes.length ? ` (${notes.join(', ')})` : '');
 }
-/** A second observation starts at a level different from the first, so it separates the seeds. */
-const SECOND_LEVEL = 10;
-
 type ObsPatch = Partial<ObsForm> | ((o: ObsForm) => Partial<ObsForm>);
 
 function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: ObsPatch) => void; onRemove?: () => void; onAdd?: () => void }) {
@@ -166,73 +165,72 @@ export function Identify(props: {
       </div>
     </div>
     {entered.length === 0 && !problemShown ? null : <div>
-        <Card title="Candidates" aside={<span class="mono" data-testid="candidate-count">{entered.length === 0 || problemShown ? '' : `${all.length} · Salac ${salac} · Ganlon ${ganlon}`}</span>}>
-          {problemShown ? <p class="notice" role="alert">{problemShown}</p> : null}
-          {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level and the EVs.</p> : null}
-          {entered.length > 0 && !problemShown && all.length > 0 ? (
-            <>
-              {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
-                <p data-testid="near-status">
-                  {near.supported ? <><span class="tag ok">supported</span>{' '}</> : null}
-                  {near.within.length > 0
-                    ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
-                    : <>No candidate is within {near.window} {nearWhere(near, aim!, aimFrames)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
-                  {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
-                  {' '}<span data-testid="luck"><InfoTip text={`Chance that a miss lands on one of the ${listed.length} candidates by luck: ${pct(near.luck)} (${listed.length} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`} /></span>
-                </p>
-              ) : null}
-              {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
-              {props.hasIds ? <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} /> : null}
-              {props.hasIds ? <Check label={`Show candidates with no play time${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`} checked={showNone} onChange={setShowNone} /> : null}
-              <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
-                <table data-testid="candidates">
-                  <thead>
-                    <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th class="m">IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}</tr>
-                  </thead>
-                  <tbody>
-                    {rowsShown.map((c) => {
-                      const ts = timesBySeed.get(c.seed) ?? [];
-                      return (
-                        <tr key={c.seed} class={`pick${near?.within.some((w) => w.spread.seed === c.seed) ? ' sel' : ''}${pickedSeed === c.seed ? ' picked' : ''}`}
-                          tabIndex={0} aria-selected={pickedSeed === c.seed} onClick={() => togglePick(c.seed)}
-                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePick(c.seed); } }}>
-                          <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
-                          <td class="m">{c.ivs.join('/')}</td>
-                          {props.hasIds ? <td class="m">
-                            {timesError !== null ? <Tip text={timesError}><span class="mute">failed</span></Tip> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
-                              : ts.length === 0 ? <span class="mute">none</span>
-                                : <>{ts.slice(0, SHOWN_TIMES).map((t) => timeLabel(t, aimFrames)).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
-                          </td> : null}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
-              {props.hasIds ? (
-                <details>
-                  <summary class="mute small">How the play times are worked out</summary>
-                  <div class="stack">
-                    <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, TID {props.character.tid} SID {props.character.sid}).</p>
-                    <ul class="mute small">
-                      <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
-                      <li>They use the options and encounters of the last armed target. With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
-                      {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}
-                      {aimFrames !== null ? <li>The near check uses the time with the fewest option changes, because a plan that was followed needs none.</li> : null}
-                    </ul>
-                  </div>
-                </details>
-              ) : null}
-              {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
-              <div class="row">
-                <button type="button" class="btn" onClick={copy}>Copy</button>
-                {props.onAddLog ? <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked} onClick={addToLog}>Add to log</button> : null}
-                {note ? <span class="mute small" role="status">{note}</span> : null}
-              </div>
-            </>
-          ) : null}
-        </Card>
+      <Card title="Candidates" aside={<span class="mono" data-testid="candidate-count">{entered.length === 0 || problemShown ? '' : `${all.length} · Salac ${salac} · Ganlon ${ganlon}`}</span>}>
+        {problemShown ? <p class="notice" role="alert">{problemShown}</p> : null}
+        {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level and the EVs.</p> : null}
+        {entered.length > 0 && !problemShown && all.length > 0 ? (
+          <>
+            {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
+              <p data-testid="near-status">
+                {near.supported ? <><span class="tag ok">supported</span>{' '}</> : null}
+                {near.within.length > 0
+                  ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
+                  : <>No candidate is within {near.window} {nearWhere(near, aim!, aimFrames)}. The nearest is {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
+                {near.within.length > 0 && !near.supported ? <>{' '}Too many candidates for this window to count as support.</> : null}
+                {' '}<span data-testid="luck"><InfoTip text={`Chance that a miss lands on one of the ${listed.length} candidates by luck: ${pct(near.luck)} (${listed.length} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`} /></span>
+              </p>
+            ) : null}
+            {s.observations.length < MAX_OBSERVATIONS ? <p class="mute small">Several seeds can share the same stats. A second observation at another level separates them.</p> : null}
+            {props.hasIds ? <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} /> : null}
+            {props.hasIds ? <Check label={`Show candidates with no play time${hiddenCount > 0 ? ` (${hiddenCount} hidden)` : ''}`} checked={showNone} onChange={setShowNone} /> : null}
+            <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
+              <table data-testid="candidates">
+                <thead>
+                  <tr><th class="m">Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th class="m">IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}</tr>
+                </thead>
+                <tbody>
+                  {rowsShown.map((c) => {
+                    const ts = timesBySeed.get(c.seed) ?? [];
+                    return (
+                      <tr key={c.seed} class={`pick${near?.within.some((w) => w.spread.seed === c.seed) ? ' sel' : ''}${pickedSeed === c.seed ? ' picked' : ''}`}
+                        aria-selected={pickedSeed === c.seed} {...pickable(() => togglePick(c.seed))}>
+                        <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
+                        <td class="m">{c.ivs.join('/')}</td>
+                        {props.hasIds ? <td class="m">
+                          {timesError !== null ? <Tip text={timesError}><span class="mute">failed</span></Tip> : times === null || !times.seeds.has(c.seed) ? <span class="mute">{s.tune && timesProgress > 0 ? `${Math.floor(timesProgress * 100)}%` : '...'}</span>
+                            : ts.length === 0 ? <span class="mute">none</span>
+                              : <>{ts.slice(0, SHOWN_TIMES).map((t) => timeLabel(t, aimFrames)).join(', ')}{ts.length > SHOWN_TIMES ? ` +${ts.length - SHOWN_TIMES}` : ''}</>}
+                        </td> : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
+            {props.hasIds ? (
+              <details>
+                <summary class="mute small">How the play times are worked out</summary>
+                <div class="stack">
+                  <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, TID {props.character.tid} SID {props.character.sid}).</p>
+                  <ul class="mute small">
+                    <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
+                    <li>They use the options and encounters of the last armed target. With no Run armed they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
+                    {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}
+                    {aimFrames !== null ? <li>The near check uses the time with the fewest option changes, because a plan that was followed needs none.</li> : null}
+                  </ul>
+                </div>
+              </details>
+            ) : null}
+            {props.onAddLog ? <p class="mute small">Click the row you think made your Jirachi, then Add to log, to keep that candidate with how many frames off it was. With no row picked, only the counts are logged.</p> : null}
+            <div class="row">
+              <button type="button" class="btn" onClick={copy}>Copy</button>
+              {props.onAddLog ? <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked} onClick={addToLog}>Add to log</button> : null}
+              {note ? <span class="mute small" role="status">{note}</span> : null}
+            </div>
+          </>
+        ) : null}
+      </Card>
     </div>}
     </>
   );

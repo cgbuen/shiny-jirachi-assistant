@@ -1,5 +1,5 @@
 import { createContext, type ComponentChildren } from 'preact';
-import { useContext, useEffect, useState } from 'preact/hooks';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { clampInt } from '../core/u32';
 import { Tip } from './tip';
 
@@ -39,19 +39,21 @@ const GroupContext = createContext<GroupReport | null>(null);
  */
 export function FieldGroup(props: { id: string; class?: string; children: ComponentChildren }) {
   const [bad, setBad] = useState<Record<string, { label: string; message: string }>>({});
-  const report = (field: string, label: string, message: string | null) =>
+  // Stable, so the fields (which read this context) do not redraw every time the group does.
+  const report = useCallback((field: string, label: string, message: string | null) =>
     setBad((cur) => {
       const was = cur[field];
       if (message === null ? was === undefined : was?.label === label && was.message === message) return cur;
       const next = { ...cur };
       if (message === null) delete next[field]; else next[field] = { label, message };
       return next;
-    });
+    }), []);
+  const context = useMemo(() => ({ id: `${props.id}-err`, report }), [props.id, report]);
   // One line per distinct message: "Atk, Def: Enter a whole number from 0 to 999."
   const lines = new Map<string, string[]>();
   for (const { label, message } of Object.values(bad)) lines.set(message, [...(lines.get(message) ?? []), label]);
   return (
-    <GroupContext.Provider value={{ id: `${props.id}-err`, report }}>
+    <GroupContext.Provider value={context}>
       <div class={props.class ? `row ${props.class}` : 'row'}>{props.children}</div>
       {lines.size > 0 ? (
         <FieldError id={`${props.id}-err`} group>
