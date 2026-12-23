@@ -2,10 +2,7 @@ import hero from '../assets/hero.png';
 import { Card, InfoTip } from './controls';
 import { SeedTable } from './seed-table';
 
-/**
- * Background the owner writes up. Edit the text here. 
- * The starting text below only states what the SPEC and the device checklist already record.
- */
+/** Background text for the About tab, written by the owner. Edit the copy here. The shiny seeds table is its own component. */
 export function About() {
   return (
     <>
@@ -13,8 +10,8 @@ export function About() {
       <div class="two even">
         <div>
           <Card title="Overview">
-            <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths from a brand new game(choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc (US) to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
-            <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options you need to adjust in this tool update accordingly, and the target countdown time only moves when no combination of game option adjustments reaches a shiny seed frame.</p>
+            <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths from a brand new game (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc (US) to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
+            <p>After the TID and SID are generated, paths are dictated by wild encounters and game options. The game options you need to change will update accordingly, and the target countdown time only moves when no combination of game option adjustments reaches a shiny seed frame.</p>
             <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
           </Card>
           <Card title="Required hardware">
@@ -44,7 +41,7 @@ export function About() {
               <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 is hard to set precisely and is untested.</li>
               <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat the rival.</li>
               <li>You are only able to receive a Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
-              <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay (9726) was calibrated to 3, and a different count may shift timing (i.e. purposefully trigger more encounters before going back to the lab if you don't have enough, or restart the process if you hit a fourth).</li>
+              <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay (9726) was calibrated to 3, and a different count may shift timing, so you'll want to purposefully trigger more encounters before going back to the lab if you didn't reach 3, or restart the whole process if you hit 4).</li>
               <li>Only straight minimal runs have been tested working (the following have not been tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, more than 3 encounters, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.).</li>
               <li>Not every minimal run reaches a shiny frame.</li>
             </ul>
@@ -54,6 +51,7 @@ export function About() {
               <li>Keep the page/tab in front and visible (as your timing may otherwise be throttled).</li>
               <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
               <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. You can use the Export JSON button to save a backup.</li>
+              <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
             </ul>
           </Card>
           <Card title="Sources">
