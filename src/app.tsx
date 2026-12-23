@@ -6,6 +6,7 @@ import { Calculator } from './ui/calculator';
 import { Timers } from './ui/timers';
 import { Run } from './ui/run';
 import { useRun } from './ui/use-run';
+import { useRunAnnouncement } from './ui/announce';
 import { useCueSettings } from './ui/use-cue-settings';
 import { useSettings } from './ui/use-settings';
 import { Identify } from './ui/identify';
@@ -72,6 +73,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     if (tabFromHash() !== id) window.location.hash = id;
   };
   const [run, dispatch] = useRun(store);
+  const announcement = useRunAnnouncement(run);
   const cue = useCueSettings(store);
   const settings = useSettings(store, cue[0].mode);
   const technique = props.technique ?? settings.technique;
@@ -147,6 +149,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
           </div>
         ))}
       </main>
+      <div class="sr-only" role="status" data-testid="announcer">{announcement}</div>
     </div>
   );
 }

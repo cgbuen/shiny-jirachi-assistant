@@ -545,6 +545,17 @@ describe('Arm and the armed view', () => {
     expect(screen.getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('tells a screen reader about the step and the commit through one status region', async () => {
+    const live = () => screen.getByTestId('announcer');
+    await toArm();
+    expect(live().getAttribute('role')).toBe('status');
+    expect(live().textContent).toBe('Step 5 of 5: Commit.');
+    fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
+    expect(live().textContent).toBe('Committed. The timer is running.');
+    // Nothing the stopwatch or the cues do is announced, only the step and the commit.
+    expect(live().textContent).not.toMatch(/\d+:\d+/);
+  });
+
   it('arrow keys skip the tabs the stopwatch has locked', async () => {
     await toArm();
     const run = screen.getByRole('tab', { name: 'Run' });

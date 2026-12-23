@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { runAnnouncement } from '../src/ui/announce';
+
+const at = (step: 'plan' | 'start' | 'tid' | 'target' | 'arm', armed = false) => ({ step, armed });
+
+describe('runAnnouncement', () => {
+  it('names the step, its number and the total when the step changes', () => {
+    expect(runAnnouncement(at('plan'), at('start'))).toBe('Step 2 of 5: Start.');
+    expect(runAnnouncement(at('target'), at('arm'))).toBe('Step 5 of 5: Commit.');
+    expect(runAnnouncement(at('tid'), at('plan'))).toBe('Step 1 of 5: Plan.'); // Start over
+  });
+  it('says Committed when the run is armed, and Aborted when it is let go (the step changes too, the armed change wins)', () => {
+    expect(runAnnouncement(at('arm'), at('arm', true))).toBe('Committed. The timer is running.');
+    expect(runAnnouncement(at('arm', true), at('target'))).toBe('Aborted. Back to the Target step.');
+  });
+  it('says nothing when neither changed', () => {
+    expect(runAnnouncement(at('target'), at('target'))).toBeNull();
+    expect(runAnnouncement(at('arm', true), at('arm', true))).toBeNull();
+  });
+});

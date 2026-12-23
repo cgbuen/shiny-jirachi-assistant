@@ -28,6 +28,11 @@ describe('page structure (WCAG 1.3.1, 2.4.1, 2.4.6)', () => {
     expect(window.location.hash).toBe('#log');
   });
 
+  it('has one empty status region on load, so nothing is announced for the state the page starts in', () => {
+    render(<App store={store()} reducedMotion={false} />);
+    expect(screen.getByTestId('announcer').textContent).toBe('');
+  });
+
   it.each(TABS)('%s: the shown panel starts with an h2 named for the tab and no heading level is skipped', (name) => {
     render(<App store={store()} reducedMotion={false} />);
     fireEvent.click(screen.getByRole('tab', { name }));
