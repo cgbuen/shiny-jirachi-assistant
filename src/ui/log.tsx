@@ -122,7 +122,7 @@ export function Log(props: { log: AttemptLog }) {
         {sorted.length === 0 ? <p class="mute" data-testid="empty">No attempts yet. Finish a Run, or use "Add to log" on the Identify tab.</p> : (
           <div class="table-wrap" tabIndex={0} role="region" aria-label="Attempts">
             <table data-testid="log-table">
-              <thead><tr><th>When</th><th>Character</th><th>Target</th><th>Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th /></tr></thead>
+              <thead><tr><th>When</th><th>Character</th><th>Target</th><th>Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {sorted.map((a) => {
                   const r = toResult(a.outcome.shiny);

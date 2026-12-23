@@ -57,6 +57,15 @@ describe('Log tab', () => {
     expect(r[1]!.textContent).toContain('pending');
   });
 
+  it('names every column, the one with the edit and delete buttons too (an empty header fails the table once a row is open)', () => {
+    mount(withLog([entry()]));
+    goto('Log');
+    const heads = panel('log').getAllByRole('columnheader').map((h) => h.textContent!);
+    expect(heads).toHaveLength(7);
+    expect(heads.every((t) => t.trim() !== '')).toBe(true);
+    expect(heads[6]).toBe('Actions');
+  });
+
   it('keeps each play time, pair and tag in one piece so a narrow window wraps between them, not inside them', () => {
     const picked = { seed: 0x3546, berry: 'Salac' as const, frames: P + 9, shift: 9, changes: [] };
     mount(withLog([entry({ identification: { candidates: 31, window: 20, supported: false, nearestSeed: 0x3546, nearestDistance: 9, nearestUnit: 'frames', level: 5, picked } })]));

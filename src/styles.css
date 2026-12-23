@@ -198,7 +198,7 @@ th { position: sticky; top: 0; background: var(--panel); color: var(--mute); fon
 tr[aria-selected], tr.pick { cursor: pointer; }
 tr.center td { background: var(--hi); }
 tr.sel td { background: var(--accent); color: var(--accent-ink); }
-tr.sel .tag { color: inherit; border-color: currentColor; }
+tr.sel :is(.tag, .mute) { color: inherit; border-color: currentColor; } /* muted text on the solid fill would be unreadable */
 /* One meaning everywhere: the solid fill (tr.sel) is the row you chose, the pale tint (tr.center) is a row the app singled out. */
 /* Keeps the current row as tall as the rows that hold a Use button. */
 .btn.spacer { display: inline-block; visibility: hidden; }

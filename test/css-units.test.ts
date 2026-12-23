@@ -19,4 +19,8 @@ describe('stylesheet units', () => {
     expect(css).toMatch(/--control-h:\s*[\d.]+rem/);
     expect(css).not.toMatch(/\.input\s*\{[^}]*\bwidth:\s*\d+px/);
   });
+
+  it('lets muted text and tags in the chosen row take the row colour, since the solid fill would hide them', () => {
+    expect(css).toMatch(/tr\.sel :is\([^)]*\.mute[^)]*\)\s*\{[^}]*color:\s*inherit/);
+  });
 });
