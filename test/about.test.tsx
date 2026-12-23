@@ -74,14 +74,15 @@ describe('About tab', () => {
     expect(heads).toEqual(['Before you start', 'During the run', 'Known limits']);
   });
 
-  it('keeps the advanced setup in a closed details section, with the OBS sentence and the hardware list inside', () => {
+  it('shows the advanced setup always, under the basic hardware list, with the OBS sentence and its own list', () => {
     const about = open();
-    const details = about.getByText('Consider an advanced setup').closest('details')!;
-    expect(details.open).toBe(false);
-    expect(details.textContent).toContain('Using OBS');
-    expect(within(details).getAllByRole('listitem', { hidden: true }).map((li) => li.textContent)).toContain('OBS software');
-    // The basic hardware list stays outside it.
-    expect(details.contains(about.getByText('Game Boy Advance'))).toBe(false);
+    const heading = about.getByText('Consider an advanced setup');
+    expect(heading.closest('details')).toBeNull();
+    const card = heading.closest('section')!;
+    expect(within(card).getByText(/^Using OBS/)).toBeTruthy();
+    expect(within(card).getByText('OBS software')).toBeTruthy();
+    // The basic list comes first.
+    expect(about.getByText('Game Boy Advance').compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('is gone from the Calculator tab', () => {

@@ -22,16 +22,14 @@ export function About() {
               <li>Pokemon Colosseum Bonus Disc (US)</li>
               <li>Pokemon Ruby or Sapphire with a dead battery</li>
             </ul>
-            <details>
-              <summary class="group-title">Consider an advanced setup</summary>
-              <p class="mute small">Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side.</p>
-              <ul class="notes">
-                <li>A second GameCube with a Game Boy Player and original start-up disc (or Game Boy Interface, if modded)</li>
-                <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
-                <li>A capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
-                <li>OBS software</li>
-              </ul>
-            </details>
+            <strong class="group-title">Consider an advanced setup</strong>
+            <p class="mute small">Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side.</p>
+            <ul class="notes">
+              <li>A second GameCube with a Game Boy Player and original start-up disc (or Game Boy Interface, if modded)</li>
+              <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
+              <li>A capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
+              <li>OBS software</li>
+            </ul>
           </Card>
           <SeedTable />
         </div>
