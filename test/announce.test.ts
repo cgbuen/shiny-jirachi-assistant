@@ -13,6 +13,9 @@ describe('runAnnouncement', () => {
     expect(runAnnouncement(at('arm'), at('arm', true))).toBe('Committed. The timer is running.');
     expect(runAnnouncement(at('arm', true), at('target'))).toBe('Back to the Target step.');
   });
+  it('says the Plan step, not Back to the Target step, when New attempt on the Done card starts over', () => {
+    expect(runAnnouncement(at('arm', true), at('plan'))).toBe('Step 1 of 5: Plan.');
+  });
   it('says nothing when neither changed', () => {
     expect(runAnnouncement(at('target'), at('target'))).toBeNull();
     expect(runAnnouncement(at('arm', true), at('arm', true))).toBeNull();

@@ -402,7 +402,7 @@ describe('hooks from Run and Identify', () => {
 
   describe('after the timer ends', () => {
     const tabDisabled = (name: string) => (screen.getByRole('tab', { name }) as HTMLButtonElement).disabled;
-    it('opens the other tabs, shows DONE and offers no Abort or Start over', async () => {
+    it('opens the other tabs, shows DONE and offers no Pick a different target or Start over', async () => {
       const run = await armAndFinish(memoryStore());
       for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) expect(tabDisabled(name)).toBe(false);
       expect(run.getByText('DONE').textContent).toBe('DONE');

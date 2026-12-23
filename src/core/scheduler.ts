@@ -145,7 +145,7 @@ export function variableCues(s: VariableState, cfg: VariableConfig): Cue[] {
   return t === null ? [] : cuesFor(t, cfg.interval, cfg.beeps);
 }
 
-// ---- Reachability and next target (Run screen) ----
+// ---- Reachability ----
 
 export interface Reach {
   ok: boolean;

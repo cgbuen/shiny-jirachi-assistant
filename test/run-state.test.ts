@@ -172,7 +172,7 @@ describe('Target and Arm', () => {
     expect(t.engine).toEqual(s.engine);
   });
 
-  it('Abort goes back to Target, keeping the stopwatch and TID, and unlocks starter and clock', () => {
+  it('Pick a different target (abort) goes back to Target, keeping the stopwatch and TID, and unlocks starter and clock', () => {
     const s = run(atArm(), ARM(1000), { type: 'abort' });
     expect(s).toMatchObject({ armed: false, engine: null, target: null, step: 'target', startedAt: 1000, id: ROW });
     expect(choicesLocked(s)).toBe(false);
@@ -202,7 +202,7 @@ describe('A finished Run', () => {
     expect(run(s, { type: 'reopen' })).toBe(s);
     expect(run(initialRun(), { type: 'reopen' })).toEqual(initialRun());
   });
-  it('keeps everything the log and Identify need, and can no longer be aborted or changed', () => {
+  it('keeps everything the log and Identify need, and can no longer go back to the Target step or be changed', () => {
     const f = run(atArm(), ARM(1000), { type: 'seen', patch: { zigzagoon: true } }, { type: 'finish' });
     expect(run(f, { type: 'abort' })).toBe(f);
     expect(run(f, { type: 'seen', patch: { wurmple: true } }).seen).toEqual(f.seen);

@@ -132,7 +132,7 @@ The native apps and data are read-only references: `RSChecksum/Sources/RSChecksu
 ### 5.1 Screens
 Tabs, in this order: **Run** (guided, the only tab used during a live run), **Identify**, **Log**, **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder), **Timers** (manual Fixed Offset timer and cue test), **Settings** (constants, cue, latency, technique defaults) and **About** (background the owner writes: the dead battery, why to type the name, and the nine shiny seeds table). Run is the tab shown first. **The open tab is kept in the URL hash** (`#run`, `#identify`, `#log`, `#calculator`, `#timers`, `#settings`, `#about`), so a refresh, the back and forward buttons and a shared link keep it. An empty or unknown hash opens Run. A hash, not a path, because the offline single-file build runs from `file://` and a path needs a server rewrite. While the stopwatch locks the other tabs the Run is shown whatever the hash says, the hash is left alone, and its tab opens once the lock ends. The order follows use: Run, then Identify and Log after a run, then the lookup tools, then settings and background. **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
 
-**Screen reader announcements (22 Dec 2026).** One polite status region says "Step N of 5: Title." when the Run step changes, "Committed. The timer is running." on Commit, and "Back to the Target step." when a committed Run is let go (Pick a different target, or the Done card link). The stopwatch, the countdown and the cues are never announced: they are timed to the frame for someone watching the game, so a spoken timer would be late and would talk over the game. Errors and the Done card announce themselves (alert and status roles).
+**Screen reader announcements (22 Dec 2026).** One polite status region says "Step N of 5: Title." when the Run step changes, "Committed. The timer is running." on Commit, and "Back to the Target step." when a committed Run goes back to Target (Pick a different target, or the Done card link). New attempt on the Done card goes to Plan and says "Step 1 of 5: Plan." instead. The stopwatch, the countdown and the cues are never announced: they are timed to the frame for someone watching the game, so a spoken timer would be late and would talk over the game. Errors and the Done card announce themselves (alert and status roles).
 
 The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**. A finished step collapses to a one-line summary (click to reopen); later steps are locked until the earlier one is done. The collapsed Plan row stays at the top of the Run tab, so the character is always visible. Name and gender show a lock once the TID is entered; starter and clock stay editable until the timer is armed. After Arm the screen is the armed view with the **Nudge** panel (section 5.4a). Wireframes: `design/wireframes/`.
 
@@ -321,7 +321,7 @@ Conventions: `camelCase` functions, `PascalCase` types, file names kebab-case, 2
 5. **Mutation checks** on the core before sign-off (break the shiny threshold, PID halves, adjustment sign, sort key, range ends, stat formula, nature table; each must fail a test). Equivalent mutants are noted, not hidden.
 6. **Scheduler tests with a fake clock.** Cue times, last cue exactly at the offset, Submit enable rules, Undo, "too close" detection in the Run screen.
 7. **UI.** Component tests for the keypad, tables and Run flow; one browser run (Chrome DevTools or Playwright) to check each tab renders the reference scenario, no console errors, no network requests.
-8. **Device checklist (manual, cannot be automated).** Cue timing measured on the user's real display with the capture setup; practice-mode results recorded. The spec does not claim any latency number until this is done.
+8. **Device checklist (manual, cannot be automated).** Cue timing measured on the user's real display with the capture setup; audio checked on the real output. The spec does not claim any latency number until this is done.
 
 ## 8. Boundaries
 
@@ -382,7 +382,7 @@ Timers and Run
 - [ ] The Plan step holds only name, gender, starter and clock; name and gender lock after the TID is entered; starter and clock lock when armed; the armed view keeps the dimmed tab bar and the sweep bar is visible in every armed state.
 - [ ] In the armed view, ticking an encounter updates the Nudge list; a species ticked later changes it and the note says to check the list again.
 
-Cues and practice
+Cues
 - [ ] Visual cue scheduling error is at most half a display frame in a recorded test (from `requestAnimationFrame` timestamps), and a real-device measurement with the capture setup is recorded.
 - [ ] A hidden tab or an interval below 334ms produces the specified warning.
 

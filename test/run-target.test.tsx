@@ -516,7 +516,7 @@ describe('Arm and the armed view', () => {
     expect((run().getByRole('button', { name: 'Commit to target' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('Abort returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {
+  it('Pick a different target returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {
     await toArm();
     fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
     fireEvent.click(screen.getByText('Pick a different target'));

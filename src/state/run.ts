@@ -74,6 +74,7 @@ export type RunAction =
   | { type: 'seen'; patch: Partial<Seen> }
   | { type: 'reaim'; frames: number; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'undo'; now: number; k: PlanConstants; cues?: RunCues }
+  /** The "Pick a different target" button (the action keeps its original name). */
   | { type: 'abort' }
   /** From the Done card, before the attempt is logged: the save was not made, so pick a later target. */
   | { type: 'reopen' }

@@ -4,7 +4,7 @@ import { NOTHING_SEEN } from '../src/core/nudge';
 import { START_OPTIONS } from '../src/core/planner';
 import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY } from '../src/state/identify';
 
-describe('a saved Hit window', () => {
+describe('a saved Hit window (legacy field)', () => {
   it('is ignored now that the field is gone', () => {
     expect(parseIdentify({ window: 70 })).toEqual(parseIdentify({}));
     expect('window' in parseIdentify({ window: 70 })).toBe(false);

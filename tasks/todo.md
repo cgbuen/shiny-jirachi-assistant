@@ -629,9 +629,9 @@ Target: WCAG 2.2 AA. Found by reading the code and computing contrast, **not** b
 Independent pass over `src` and `test` since the C9 to C23 fixes (typecheck, lint and 761 tests green). Reducer, log import validation, service worker guards, the Typekit strip in the offline build and the removals (Practice, luck and Hit window, Next target) were checked and are fine.
 
 **Required**
-- [ ] **R1: New attempt is announced as "Back to the Target step."** `runAnnouncement` (`src/ui/announce.ts:15`) says it whenever `armed` goes true to false, but New attempt on the Done card resets to the Plan step. Say it only when `next.step === 'target'`, otherwise fall through to "Step 1 of 5: Plan." Add a test for armed to plan.
-- [ ] **R2: Stale Practice text in SPEC.** Line 324 (device checklist) still lists "practice-mode results recorded". The section at line 385 is headed "Cues and practice". Reword and rename to "Cues".
-- [ ] **R3: Test titles still say "Abort".** `test/run-target.test.tsx:505`, `test/run-state.test.ts:175` and `:205`, `test/log-ui.test.tsx:405`. Rename the titles. Keep the `abort` action name and add a one-line comment on `RunAction` saying it is the "Pick a different target" button.
+- [x] **R1: New attempt is announced as "Back to the Target step."** `runAnnouncement` (`src/ui/announce.ts:15`) says it whenever `armed` goes true to false, but New attempt on the Done card resets to the Plan step. Say it only when `next.step === 'target'`, otherwise fall through to "Step 1 of 5: Plan." Add a test for armed to plan.
+- [x] **R2: Stale Practice text in SPEC.** Line 324 (device checklist) still lists "practice-mode results recorded". The section at line 385 is headed "Cues and practice". Reword and rename to "Cues".
+- [x] **R3: Test titles still say "Abort".** `test/run-target.test.tsx:505`, `test/run-state.test.ts:175` and `:205`, `test/log-ui.test.tsx:405`. Rename the titles. Keep the `abort` action name and add a one-line comment on `RunAction` saying it is the "Pick a different target" button.
 - [ ] **R4: Security headers (owner decision).** `vercel.json` sets none, and the site now loads CSS from `use.typekit.net`. Suggested: Content-Security-Policy (`default-src 'self'; style-src 'self' 'unsafe-inline' https://use.typekit.net https://p.typekit.net; font-src https://use.typekit.net; img-src 'self' data:; script-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. The CSP is untested: check it on a Vercel preview first (Vite `data:` assets, Typekit fonts, the service worker).
 
 **Optional**
@@ -641,8 +641,8 @@ Independent pass over `src` and `test` since the C9 to C23 fixes (typecheck, lin
 - [ ] **O4: All 8 panels render on every App render** (`src/app.tsx:144`). Not a regression, `Run` ticks in its own component. Only act if it shows up in a profile.
 
 **Nits**
-- [ ] **Z1:** retitle the "Reachability and next target (Run screen)" comment in `src/core/scheduler.ts:148` to "Reachability".
-- [ ] **Z2:** rename the "a saved Hit window" describe in `test/identify-state.test.ts:7` to say it is the legacy field.
+- [x] **Z1:** retitle the "Reachability and next target (Run screen)" comment in `src/core/scheduler.ts:148` to "Reachability".
+- [x] **Z2:** rename the "a saved Hit window" describe in `test/identify-state.test.ts:7` to say it is the legacy field.
 - [x] **N11: Target step does not ask for the starter and clock twice.** Coming back to Target (Pick a different target, Pick a later target) reopened on the options table with a "Keep Mudkip" button when the current choice had no good path. New `settled` flag in the run state (set when a target is picked, cleared by `changeId` and reset) makes the step open on the targets then. Abort and reopen also keep `seen` (species already met), since those encounters happened in the game. Tests in `run-state` and `run-target`.
 - [x] **N12: Save prompts described.** The two save prompts (first save asks once and saves, later saves ask again and then show the overwrite prompt, whose yes is the final cue) are now in the About page's Game notes (During the run), as one line under the countdown in the armed view (which also says to set the options first), and in SPEC workflow step 6. Tests in `about` and `nudge-panel`.
 - [x] **N13: Advanced setup always visible.** The About page's "Consider an advanced setup" is no longer inside a collapsed details section. It is a group title under the basic hardware list. Test in `about`.
