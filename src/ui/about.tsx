@@ -24,7 +24,7 @@ export function About() {
             </ul>
             <strong class="group-title">Consider an advanced setup<InfoTip text="Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side." /></strong>
             <ul>
-              <li>A second GameCube with a Game Boy Player and original disc (or Game Boy Interface, if modded)</li>
+              <li>A second GameCube with a Game Boy Player and original start-up disc (or Game Boy Interface, if modded)</li>
               <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
               <li>A capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
               <li>OBS software</li>
@@ -36,11 +36,11 @@ export function About() {
           <Card title="Game notes">
             <ul>
               <li>Clear any existing data using Up + Select + B at the title screen to enter a Clear Data menu.</li>
-              <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name as this has not been found to work.</li>
+              <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
               <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 is hard to set precisely and is untested.</li>
               <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat the rival.</li>
               <li>You are only able to receive a Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
-              <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay (9726) was calibrated to 3, and a different count may shift timing, so you'll want to purposefully trigger more encounters before going back to the lab if you didn't reach 3, or restart the whole process if you hit 4).</li>
+              <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay (9726) was calibrated to 3, and a different count may shift timing, so you'll want to purposefully trigger more encounters before going back to the lab if you didn't reach 3, or restart the whole process if you hit 4.</li>
               <li>Only straight minimal runs have been tested working (the following have not been tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, more than 3 encounters, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.).</li>
               <li>Not every minimal run reaches a shiny frame.</li>
             </ul>
