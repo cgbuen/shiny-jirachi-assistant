@@ -545,6 +545,15 @@ describe('Arm and the armed view', () => {
     expect(screen.getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('arrow keys skip the tabs the stopwatch has locked', async () => {
+    await toArm();
+    const run = screen.getByRole('tab', { name: 'Run' });
+    fireEvent.keyDown(run, { key: 'ArrowRight' });
+    fireEvent.keyDown(run, { key: 'End' });
+    expect(run.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('tab').filter((t) => t.getAttribute('aria-selected') === 'true')).toHaveLength(1);
+  });
+
   it('changing the starter after picking a target clears it, until armed', async () => {
     await toArm();
     fireEvent.click(within(stepEl('plan')).getByText('edit'));

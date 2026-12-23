@@ -48,6 +48,17 @@ function skipToMain(e: Event) {
   document.getElementById('main')?.focus();
 }
 
+/** Arrow keys, Home and End move between the enabled tabs (the tab pattern), and the tab moved to is opened. */
+function nextTabId(key: string, from: TabId, enabled: TabId[]): TabId | null {
+  const i = enabled.indexOf(from);
+  if (i < 0 || enabled.length === 0) return null;
+  if (key === 'ArrowRight') return enabled[(i + 1) % enabled.length]!;
+  if (key === 'ArrowLeft') return enabled[(i - 1 + enabled.length) % enabled.length]!;
+  if (key === 'Home') return enabled[0]!;
+  if (key === 'End') return enabled[enabled.length - 1]!;
+  return null;
+}
+
 export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique?: Technique; store?: KeyValueStore | undefined; reducedMotion?: boolean } = {}) {
   const store = props.store ?? browserStore();
   const [chosen, setChosen] = useState<TabId>(tabFromHash);
@@ -113,10 +124,17 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
         <span class="sp" />
         {log.saveProblem ? <span class="tag warn" title={log.saveProblem}>log not saved</span> : null}
       </header>
-      <div class="tabs" role="tablist" aria-label="Sections">
+      <div class="tabs" role="tablist" aria-label="Sections" onKeyDown={(e) => {
+        const from = TABS.find((t) => `tab-${t.id}` === (e.target as HTMLElement).id);
+        const to = from ? nextTabId(e.key, from.id, TABS.filter((t) => !locked || t.id === 'run').map((t) => t.id)) : null;
+        if (!to) return;
+        e.preventDefault();
+        setTab(to);
+        document.getElementById(`tab-${to}`)?.focus();
+      }}>
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} class={[t.id === tab ? 'tab on' : 'tab', locked && t.id !== 'run' ? 'dim' : ''].join(' ').trim()}
-            disabled={locked && t.id !== 'run'} aria-selected={t.id === tab} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>
+            disabled={locked && t.id !== 'run'} aria-selected={t.id === tab} tabIndex={t.id === tab ? 0 : -1} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
         ))}
