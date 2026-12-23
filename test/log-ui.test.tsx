@@ -437,6 +437,23 @@ describe('hooks from Run and Identify', () => {
       fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
       expect(screen.queryByTestId('not-saved')).toBeNull();
     });
+    it('deleting the logged entry in the Log tab makes the Done card unlogged again', async () => {
+      const run = await armAndFinish(memoryStore());
+      fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
+      expect(screen.queryByTestId('not-saved')).toBeNull();
+      goto('Log');
+      fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'delete' }));
+      fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'confirm delete' }));
+      goto('Run');
+      expect(screen.getByTestId('not-saved')).toBeTruthy();
+      expect((run.getByRole('button', { name: 'Add to log' }) as HTMLButtonElement).disabled).toBe(false);
+      expect(run.queryByTestId('to-identify')).toBeNull();
+    });
+    it('does not put a live region on the Done card, since the announcer says it once', async () => {
+      await armAndFinish(memoryStore());
+      expect(screen.getByTestId('done').getAttribute('role')).toBeNull();
+      expect(screen.getByTestId('announcer').textContent).toBe('Done. Add this attempt to the log.');
+    });
     it('the link goes back to the Target step with the stopwatch and TID kept, and locks the tabs', async () => {
       const run = await armAndFinish(memoryStore());
       fireEvent.click(screen.getByTestId('not-saved'));

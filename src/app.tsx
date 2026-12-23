@@ -100,7 +100,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     ...(lastAim ? { ...lastAim.options, seenZigzagoon: lastAim.seen.zigzagoon, seenWurmple: lastAim.seen.wurmple, seenWingull: lastAim.seen.wingull } : {}),
   };
   const panels: Record<TabId, () => ComponentChildren> = {
-    run: () => <Run state={run} dispatch={dispatch} onLog={log.add} onIdentify={() => setTab('identify')} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
+    run: () => <Run state={run} dispatch={dispatch} onLog={log.add} inLog={(id) => log.attempts.some((a) => a.id === id)} onIdentify={() => setTab('identify')} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
       {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />,
     calculator: () => <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
       character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,

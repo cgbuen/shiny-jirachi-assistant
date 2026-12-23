@@ -21,10 +21,13 @@ export function ArmedView(props: {
   onLog?: (a: Attempt) => void;
   /** Goes to the Identify tab. Offered once the attempt is logged. */
   onIdentify?: () => void;
+  /** Whether the log still holds this entry. Deleting the entry in the Log tab makes the attempt unlogged again. */
+  inLog?: (id: string) => boolean;
 }) {
   const { state: s, plan: k, dispatch } = props;
   const done = s.finished;
-  const [logged, setLogged] = useState(false);
+  const [loggedId, setLoggedId] = useState<string | null>(null);
+  const logged = loggedId !== null && (props.inLog ? props.inLog(loggedId) : true);
   const [asking, setAsking] = useState(false);
   const left = useRef<HTMLSpanElement>(null);
   const spent = useRef<HTMLSpanElement>(null);
@@ -62,14 +65,14 @@ export function ArmedView(props: {
       </div>
       <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>
       {done ? (
-        <div class="card" role="status" data-testid="done">
+        <div class="card" data-testid="done">
           <h3>Done. Log this attempt</h3>
           <p class="mute">Target <span class="mono">{formatPlayTime(s.target!)}</span>. The entry holds the character, constants, cues, and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
           <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {
                 const a = attemptFromRun(s, { plan: k, cue: props.cue, runCues: cues, now: Date.now() });
-                if (a) { props.onLog!(a); setLogged(true); }
+                if (a) { props.onLog!(a); setLoggedId(a.id); }
               }}>{logged ? 'Added to the log' : 'Add to log'}</button>
             ) : null}
             {asking ? null : <button type="button" class="btn" onClick={() => (logged ? dispatch({ type: 'reset' }) : setAsking(true))}>New attempt</button>}

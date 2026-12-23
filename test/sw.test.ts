@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import template from '../tools/sw-template.js?raw';
 import { renderServiceWorker } from '../tools/sw-plugin.mjs';
 import { canRegister, type SwEnv } from '../src/register-sw';
@@ -18,10 +18,11 @@ type Store = Map<string, Response>;
 function setup(urls = ['/', '/index.html', '/assets/a.js'], version = 'v2') {
   const handlers = new Map<string, (event: FakeEvent) => void>();
   const stores = new Map<string, Store>();
-  const net = { online: true, status: 200, calls: [] as string[] };
+  const net = { online: true, hang: false, status: 200, calls: [] as string[] };
 
   const fetchFake = async (req: string | { url: string }): Promise<Response> => {
     net.calls.push(href(req));
+    if (net.hang) return new Promise<Response>(() => {});
     if (!net.online) throw new TypeError('offline');
     return new Response('net:' + href(req), { status: net.status });
   };
@@ -44,7 +45,7 @@ function setup(urls = ['/', '/index.html', '/assets/a.js'], version = 'v2') {
   const code = renderServiceWorker(template, version, urls);
   new Function('self', 'caches', 'fetch', code)(self, cachesFake, fetchFake);
 
-  async function run(type: string, request?: FakeRequest) {
+  async function run(type: string, request?: FakeRequest, opts: { skipWaits?: boolean } = {}) {
     const waits: Promise<unknown>[] = [];
     let responded: Promise<Response> | undefined;
     const event: FakeEvent = {
@@ -54,12 +55,14 @@ function setup(urls = ['/', '/index.html', '/assets/a.js'], version = 'v2') {
     };
     handlers.get(type)!(event);
     const response = responded ? await responded : undefined;
-    await Promise.all(waits);
+    if (!opts.skipWaits) await Promise.all(waits);
     return { handled: responded !== undefined, response };
   }
   const get = (path: string, mode = 'no-cors', method = 'GET'): FakeRequest => ({ url: href(path), method, mode });
   return { run, get, stores, net };
 }
+
+afterEach(() => { vi.useRealTimers(); });
 
 describe('service worker', () => {
   it('installs by caching every listed file under a versioned name', async () => {
@@ -90,6 +93,28 @@ describe('service worker', () => {
     net.online = false;
     const { response } = await run('fetch', get('/some/path?x=1', 'navigate'));
     expect(await response!.text()).toBe(`net:${ORIGIN}/`);
+  });
+
+  it('opens the cached page after 3s when the network does not answer, and waits for the network when nothing is cached', async () => {
+    vi.useFakeTimers();
+    const { run, get, net } = setup();
+    await run('install');
+    net.hang = true;
+    const answer = run('fetch', get('/', 'navigate'), { skipWaits: true });
+    await vi.advanceTimersByTimeAsync(2999);
+    let settled = false;
+    void answer.then(() => { settled = true; });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await (await answer).response!.text()).toBe(`net:${ORIGIN}/`);
+    // With no cached copy there is nothing to fall back to, so the page keeps waiting.
+    const fresh = setup();
+    fresh.net.hang = true;
+    let freshSettled = false;
+    void fresh.run('fetch', fresh.get('/', 'navigate'), { skipWaits: true }).then(() => { freshSettled = true; });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(freshSettled).toBe(false);
   });
 
   it('does not cache an error page', async () => {

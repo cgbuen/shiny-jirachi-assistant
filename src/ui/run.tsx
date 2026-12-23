@@ -41,6 +41,8 @@ export function Run(props: {
   cue?: CueSettings; reducedMotion?: boolean; onLog?: (a: Attempt) => void;
   /** Goes to the Identify tab, offered on the Done card once the attempt is logged. */
   onIdentify?: () => void;
+  /** Whether the log still holds an entry by id. */
+  inLog?: (id: string) => boolean;
 }) {
   const { state: s, dispatch } = props;
   const technique = props.technique ?? DEFAULT_TECHNIQUE;
@@ -56,7 +58,7 @@ export function Run(props: {
   const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
 
   if (s.armed) {
-    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.onIdentify ? { onIdentify: props.onIdentify } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
+    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.onIdentify ? { onIdentify: props.onIdentify } : {})} {...(props.inLog ? { inLog: props.inLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
   }
 
   return (
