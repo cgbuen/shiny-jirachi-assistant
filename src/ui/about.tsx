@@ -54,7 +54,8 @@ export function About() {
                   <li>If you hit 4, restart the whole process.</li>
                 </ul>
               </li>
-              <li>Before the final save at the lab, check off the species you met in this tool's Game Options panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+              <li>Back at the lab, check off the species you met in this tool's Game Options panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+              <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
             </ul>
             <strong class="group-title">Known limits</strong>
             <ul class="notes">

@@ -17,6 +17,11 @@ describe('About tab', () => {
     for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'Shiny seeds', 'Sources', 'License']) expect(about.getByText(h)).toBeTruthy();
   });
 
+  it('says to save twice, and that yes at the overwrite prompt is the final cue', () => {
+    const about = open();
+    expect(about.getByText(/you will need to save twice.*overwrite your previous save.*"Yes" there is the frame to save on\. That is the final cue/)).toBeTruthy();
+  });
+
   it('holds the nine shiny seeds table with each seed, nature, IVs and berry', () => {
     const about = open();
     const table = about.getByText('Shiny seeds').closest('section')!;

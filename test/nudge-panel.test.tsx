@@ -85,6 +85,11 @@ describe('Nudge panel with a nature asked for', () => {
 });
 
 describe('Nudge panel', () => {
+  it('the armed view says to set the options first, then yes on the final cue at the overwrite prompt', async () => {
+    await armed();
+    expect(screen.getByTestId('save-prompts').textContent).toMatch(/second save\. Set the options in the panel below first.*yes again at the overwrite prompt on the final cue/);
+  });
+
   it('this fixture has outcomes with and without a nudge at the planned time', () => {
     expect(withNudge.length).toBeGreaterThan(0);
     expect(withoutNudge.length).toBeGreaterThan(0);

@@ -97,6 +97,7 @@ export function ArmedView(props: {
             <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
             <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(s.target!)}</span></div>
           </CueRunner>
+          <p class="mute small" data-testid="save-prompts">At the lab, this is your second save. Set the options in the panel below first, then choose yes at the save prompt and yes again at the overwrite prompt on the final cue.</p>
           {s.armError ? <p class="notice" role="alert">Refused: {s.armError}.</p> : null}
           <NudgePanel state={s} dispatch={dispatch} plan={k} cues={cues} collapsed={flags.collapsed} canChange={flags.adjustable} />
         </>

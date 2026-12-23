@@ -41,7 +41,7 @@ Workflow in the app:
 3. Read the TID; look up the frame and SID (**TID** step). The path finder then checks the preferred starter and clock and, if there is no good path, offers other starter and clock combinations (**Target** step).
 4. Choose a target play time **P** and **Arm** the timer (the timer is armed minutes before the save).
 5. During the countdown, after the rival battle, enter the encounters actually seen (**Nudge**). The app lists the six option values to set in the game that put the checksum at P on a shiny seed, or a nearby P' if none exist.
-6. Press on the final cue. Receive the Jirachi.
+6. Press on the final cue. Receive the Jirachi. You save twice. The first save has one prompt. The second save adds an overwrite prompt ("There is already a save file. Overwrite?") and yes there is the timed press, so the game options must be set before it. The About page's Game notes and a line under the countdown in the armed view say so.
 7. Identify the Jirachi from its stats, check how close it landed to the aimed seed, log the attempt. If it was not shiny, change Bias in Settings by the shift the Log shows and try again.
 
 ### Scope (version 1)
