@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       include: ['test/**/*.test.{ts,tsx}'],
+      setupFiles: ['test/setup.ts'],
     },
   };
 });

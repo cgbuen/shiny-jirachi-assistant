@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import logo from './assets/logo.png';
 import { About } from './ui/about';
 import { Calculator } from './ui/calculator';
@@ -36,9 +36,24 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
+// The tab lives in the URL hash (#identify) so a refresh, back and forward, and shared links keep it.
+function tabFromHash(): TabId {
+  const id = window.location.hash.slice(1);
+  return TABS.find(t => t.id === id)?.id ?? 'run';
+}
+
 export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique?: Technique; store?: KeyValueStore | undefined; reducedMotion?: boolean } = {}) {
   const store = props.store ?? browserStore();
-  const [tab, setTab] = useState<TabId>('run');
+  const [chosen, setChosen] = useState<TabId>(tabFromHash);
+  useEffect(() => {
+    const onHash = () => setChosen(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const setTab = (id: TabId) => {
+    setChosen(id);
+    if (tabFromHash() !== id) window.location.hash = id;
+  };
   const [run, dispatch] = useRun(store);
   const cue = useCueSettings(store);
   const settings = useSettings(store, cue[0].mode);
@@ -57,6 +72,8 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     : choicesLocked(run) ? 'The Run has committed to a target.' : null;
   // Once the stopwatch is running the console is running too, so the Run is the only tab until the armed timer ends or Start over.
   const locked = tabsLocked(run);
+  // The hash is left alone while locked, so the chosen tab comes back when the Run ends.
+  const tab: TabId = locked ? 'run' : chosen;
   const optional = props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion };
   // The Run's character with the options and encounters of the last armed target (what the nudge asked for), and the ids.
   const aimedCharacter: Character = {

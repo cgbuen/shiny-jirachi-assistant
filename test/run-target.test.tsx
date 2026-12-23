@@ -535,6 +535,16 @@ describe('Arm and the armed view', () => {
     expect((screen.getByRole('tab', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('keeps showing the Run for a tab hash while the stopwatch runs, and opens that tab after Start over', async () => {
+    await toArm();
+    window.location.hash = '#settings';
+    fireEvent(window, new HashChangeEvent('hashchange'));
+    expect(screen.getByRole('tab', { name: 'Run' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
+    expect(screen.getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('changing the starter after picking a target clears it, until armed', async () => {
     await toArm();
     fireEvent.click(within(stepEl('plan')).getByText('edit'));
