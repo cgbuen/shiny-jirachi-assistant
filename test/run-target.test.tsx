@@ -301,17 +301,6 @@ describe('Target step', () => {
     expect(stepEl('arm').textContent).toContain(formatPlayTime(R_PLAY + 600));
   });
 
-  it('"Next target" moves the selection by 3599 frames', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 1 }));
-    await waitTargets();
-    const before = screen.getByTestId('selected-target').textContent!;
-    const t0 = /Selected (\d+)m (\d+)s (\d+)F/.exec(before)!;
-    const frames = playTimeFrames(+t0[1]!, +t0[2]!, +t0[3]!);
-    fireEvent.click(run().getByText('Next target'));
-    const after = /Selected (\d+)m (\d+)s (\d+)F/.exec(screen.getByTestId('selected-target').textContent!)!;
-    expect(playTimeFrames(+after[1]!, +after[2]!, +after[3]!)).toBe(frames + 3599);
-  });
-
   it('gives the nature of each shiny seed, in the same order as the seeds, in both tables', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });

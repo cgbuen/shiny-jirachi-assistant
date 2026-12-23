@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   IDLE, NUDGE_GUARD_MS, RUN_MARGIN_MS, canChange, canSubmit, cueSpan, cuesFor, earliestReachable, elapsed, fixedCues,
-  fixedRemaining, isRunning, nextRepeat, reachability, remaining, start, submit, targetForPlay, targetMs, undo, variableCues,
+  fixedRemaining, isRunning, reachability, remaining, start, submit, targetForPlay, targetMs, undo, variableCues,
   type VariableConfig, type VariableState,
 } from '../src/core/scheduler';
 import { validateFixed } from '../src/core/timerspec';
@@ -217,13 +217,5 @@ describe('reachability (Run screen)', () => {
     const biased = { ...k, biasFrames: 3 };
     expect(offsetMs(R, biased)).toBeGreaterThan(offsetMs(R, k));
     expect(targetForPlay(R, idFrame, biased)).toBeGreaterThan(targetForPlay(R, idFrame, k));
-  });
-});
-
-describe('next target', () => {
-  it('is +3599 frames, and none past the largest play time', () => {
-    expect(nextRepeat(playTimeFrames(8, 2, 27))).toBe(playTimeFrames(9, 2, 26));
-    expect(nextRepeat(MAX_FRAMES - 3599)).toBe(MAX_FRAMES);
-    expect(nextRepeat(MAX_FRAMES - 3598)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { CLOCKS, STARTERS, rankOptions, spacedList, summarize, windowFor } from 
 import { rankTargets, type Technique } from '../core/planner';
 import { spreadOf } from '../core/jirachi';
 import { SHINY_SEEDS } from '../core/shiny';
-import { REPEAT_FRAMES, cueSpan, earliestReachable, nextRepeat, reachability, RUN_MARGIN_MS } from '../core/scheduler';
+import { cueSpan, earliestReachable, reachability, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
 import { InfoTip, Segmented, pickable } from './controls';
@@ -144,7 +144,7 @@ export function TargetStep(props: {
   const firstReachable = list.find((e) => e.reachable && usable(e.row.frames))?.row.frames ?? list.find((e) => usable(e.row.frames))?.row.frames ?? null; // the default pick is one with the lead to spare, else any usable row
   const selected = picked ?? firstReachable;
   // Until "Show all", the spaced rows and the too-close rows before them are drawn (but with Off every row is spaced, so then
-  // only ROW_CAP), and the rest of the dimmed rows fill up to ROW_CAP. All are drawn when the selected row (Next target) lies beyond.
+  // only ROW_CAP), and the rest of the dimmed rows fill up to ROW_CAP. All are drawn when the selected row lies beyond.
   const [expanded, setExpanded] = useState(false);
   const [altPick, setAltPick] = useState<string | null>(null); // the highlighted row of the options table, the current choice until another is clicked
   const bestCount = spacingChoice.frames === null ? 0 : list.filter((e) => e.spaced || !e.reachable).length;
@@ -167,7 +167,6 @@ export function TargetStep(props: {
   ].filter(Boolean).join(' ');
 
   const reach = selected === null ? null : reachability(selected, id.frame, props.elapsedMs, interval, beeps, k);
-  const next = selected === null ? null : nextRepeat(selected);
   // A TID frame far later than the timer reads cannot be right (the TID is read after it appears), and the cues would be that far off.
   // This is judged on the frame itself: the first cue's distance also includes the window's play time, so it says nothing alone.
   const frameMs = (id.frame / k.fps) * 1000;
@@ -314,12 +313,7 @@ export function TargetStep(props: {
               onClick={() => selected !== null && dispatch({ type: 'pickTarget', frames: selected, ...(wantSeed !== null ? { seed: wantSeed } : {}) })}>
               {selected === null ? 'Use this target' : <>Use <span class="mono btn-time">{formatPlayTime(selected)}</span></>}
             </button>
-            {selected !== null ? (
-              <>
-                <span class="sr-only" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span>
-                <button type="button" class="btn" disabled={next === null} title={`The same targets come round again ${REPEAT_FRAMES} frames (about a minute) later`} onClick={() => next !== null && setPicked(next)}>Next target</button>
-              </>
-            ) : null}
+            {selected !== null ? <span class="sr-only" data-testid="selected-target">Selected <span class="mono">{formatPlayTime(selected)}</span></span> : null}
             {drawn.length < list.length ? <button type="button" class="btn" data-testid="show-all-targets" onClick={() => setExpanded(true)}>Show all {list.length} targets</button> : null}
           </div>
           {reach && !reach.ok ? <span class="mute small">{reach.leadMs < 0 ? <>Too late: the cue time passed <span class="mono">{secs(-reach.leadMs)}</span> ago.</> : <>Too close: <span class="mono">{secs(reach.shortByMs)}</span> short of the <span class="mono">{secs(reach.neededMs)}</span> needed.</>}</span> : null}

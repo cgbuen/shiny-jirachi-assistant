@@ -12,8 +12,6 @@ import { frameFor, offsetMs, type PlanConstants } from './flowplan';
 export const RUN_MARGIN_MS = 3000;
 /** Native FlowTimer keeps the target at least this far beyond the cue span before +/- is allowed. */
 export const NUDGE_GUARD_MS = 50;
-/** The same seed comes round again after this many play-time frames (one minute less one frame). */
-export const REPEAT_FRAMES = 3599;
 
 export interface Cue {
   /** Milliseconds on the timer clock (since Start). */
@@ -190,10 +188,4 @@ export function earliestReachable(
     if (ok(mid)) hi = mid; else lo = mid;
   }
   return hi;
-}
-
-/** The same seed one repeat later (+3599 frames), or null past the largest play time. */
-export function nextRepeat(playFrames: number): number | null {
-  const n = playFrames + REPEAT_FRAMES;
-  return n > MAX_FRAMES ? null : n;
 }
