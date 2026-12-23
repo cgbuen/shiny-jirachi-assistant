@@ -235,7 +235,10 @@ details[open] > summary + * { margin-top: var(--s2); }
 /* Run stepper */
 .steps { display: flex; flex-direction: column; gap: var(--s2); }
 .step { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
-.step.locked { opacity: .55; }
+/* A step not reached yet is dashed and muted, not faded: its title and "locked" stay readable (WCAG 1.4.3). */
+.step.locked { border-style: dashed; }
+.step.locked .step-head h3 { color: var(--mute); }
+.step.locked .sum { color: var(--mute); }
 .step.active { border-color: var(--accent); }
 .step-head { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
 .step-head h3 { font-size: 0.9375rem; }

@@ -21,6 +21,7 @@ open dist-offline/index.html
 - The final save press is still frame-perfect. The app removes only the TID/SID step that other guides need.
 - Keep the tab in front and visible during a run as browsers may throttle hidden tabs.
 - The log is kept in the browser only. Use Export JSON in the Log tab for a backup.
+- Accessibility aims for WCAG 2.2 AA. The stopwatch and cues are not read out, since they are timed for watching the game.
 
 ## Developing
 
