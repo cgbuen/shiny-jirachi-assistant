@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { InfoTip } from '../src/ui/controls';
 import { Tip } from '../src/ui/tip';
 
-afterEach(() => { cleanup(); document.getElementById('app-tooltip')?.remove(); });
+afterEach(() => { vi.useRealTimers(); cleanup(); document.getElementById('app-tooltip')?.remove(); });
 const tipBox = () => document.getElementById('app-tooltip');
 
 describe('tooltips', () => {
@@ -29,7 +29,27 @@ describe('tooltips', () => {
     expect(tipBox()).toBeNull();
     fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
     expect(tipBox()!.hidden).toBe(false);
+    vi.useFakeTimers();
     fireEvent.pointerLeave(trigger);
+    vi.advanceTimersByTime(300);
+    expect(tipBox()!.hidden).toBe(true);
+  });
+
+  it('stay open while the pointer is on the box (1.4.13), and close shortly after it leaves', () => {
+    render(<Tip text="Hover me"><span>label</span></Tip>);
+    const trigger = screen.getByText('label').parentElement!;
+    fireEvent.pointerEnter(trigger, { pointerType: 'mouse' });
+    vi.useFakeTimers();
+    fireEvent.pointerLeave(trigger);
+    vi.advanceTimersByTime(100); // still crossing the gap to the box
+    expect(tipBox()!.hidden).toBe(false);
+    fireEvent.pointerEnter(tipBox()!);
+    vi.advanceTimersByTime(1000);
+    expect(tipBox()!.hidden).toBe(false);
+    fireEvent.pointerDown(tipBox()!); // a click inside the box does not close it
+    expect(tipBox()!.hidden).toBe(false);
+    fireEvent.pointerLeave(tipBox()!);
+    vi.advanceTimersByTime(300);
     expect(tipBox()!.hidden).toBe(true);
   });
 

@@ -8,6 +8,10 @@ const ID = 'app-tooltip';
 let box: HTMLDivElement | null = null;
 let owner: HTMLElement | null = null;
 let listening = false;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Time to move the pointer from the trigger onto the box (WCAG 1.4.13: the box stays while the pointer is over it). */
+const LEAVE_MS = 200;
 
 function boxEl(): HTMLDivElement {
   if (box && box.isConnected) return box;
@@ -16,6 +20,8 @@ function boxEl(): HTMLDivElement {
   box.className = 'tooltip';
   box.setAttribute('role', 'tooltip');
   box.hidden = true;
+  box.addEventListener('pointerenter', cancelHide);
+  box.addEventListener('pointerleave', hideSoon);
   document.body.appendChild(box);
   return box;
 }
@@ -34,7 +40,11 @@ function place(el: HTMLElement, b: HTMLElement) {
   b.style.top = `${Math.round(top)}px`;
 }
 
+function cancelHide() { clearTimeout(hideTimer); }
+function hideSoon() { cancelHide(); hideTimer = setTimeout(hideTip, LEAVE_MS); }
+
 function hideTip() {
+  cancelHide();
   if (owner) { owner.removeAttribute('aria-describedby'); owner = null; }
   if (box) box.hidden = true;
 }
@@ -43,7 +53,7 @@ function showTip(el: HTMLElement, text: string) {
   if (!listening) {
     listening = true;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
-    document.addEventListener('pointerdown', (e) => { if (owner && !owner.contains(e.target as Node)) hideTip(); });
+    document.addEventListener('pointerdown', (e) => { if (owner && !owner.contains(e.target as Node) && !box?.contains(e.target as Node)) hideTip(); });
     window.addEventListener('resize', hideTip);
     window.addEventListener('scroll', hideTip, true);
   }
@@ -58,7 +68,8 @@ function showTip(el: HTMLElement, text: string) {
 
 /**
  * Wraps content with a tooltip that shows on mouse hover, keyboard focus or a tap, and closes on Escape, a tap
- * elsewhere, leaving, scrolling or resizing.
+ * elsewhere, leaving, scrolling or resizing. The box can be hovered: leaving the trigger waits a moment so the
+ * pointer can move onto the box.
  */
 export function Tip(props: { text: string; class?: string; label?: string; role?: 'note'; children: ComponentChildren }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -67,7 +78,7 @@ export function Tip(props: { text: string; class?: string; label?: string; role?
   return (
     <span
       ref={ref} class={props.class ?? 'tip'} tabIndex={0} {...(props.role ? { role: props.role } : {})} {...(props.label ? { 'aria-label': props.label } : {})}
-      onPointerEnter={(e) => { if (e.pointerType !== 'touch') show(); }} onPointerLeave={hideTip}
+      onPointerEnter={(e) => { if (e.pointerType !== 'touch') show(); }} onPointerLeave={hideSoon}
       onFocus={show} onBlur={hideTip} onClick={show}
     >{props.children}</span>
   );

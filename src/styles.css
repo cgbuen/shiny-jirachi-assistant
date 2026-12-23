@@ -207,7 +207,8 @@ tr[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2p
 .arm-numbers { gap: 36px; align-items: flex-start; }
 .arm-numbers .bignum { font-size: 34px; }
 .armed-view .remain { font-size: 64px; }
-details > summary { cursor: pointer; }
+/* The toggle is at least 24px tall (WCAG 2.5.8). */
+details > summary { cursor: pointer; padding-block: 3px; }
 details[open] > summary + * { margin-top: var(--s2); }
 
 /* Visual cues: only the panel flashes, never the page */
@@ -257,10 +258,12 @@ details[open] > summary + * { margin-top: var(--s2); }
 .obs > h3 .btn { margin-left: var(--s2); }
 
 .label-row { display: flex; align-items: center; }
-.info { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 5px; border: 1px solid var(--mute); border-radius: 50%; font-size: 10px; font-style: normal; font-weight: 600; line-height: 1; vertical-align: baseline; cursor: default; }
+.info { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 5px; border: 1px solid var(--mute); border-radius: 50%; font-size: 10px; font-style: normal; font-weight: 600; line-height: 1; vertical-align: baseline; cursor: default; position: relative; }
+/* The circle is 14px, the target 24px (WCAG 2.5.8). */
+.info::before { content: ""; position: absolute; inset: -6px; }
 .info:hover, .info:focus-visible { color: var(--ink); border-color: var(--ink); }
 .tip { cursor: default; }
-.tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); font-size: 12.5px; line-height: 1.4; font-weight: 400; box-shadow: 0 4px 14px rgb(0 0 0 / .28); pointer-events: none; }
+.tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); font-size: 12.5px; line-height: 1.4; font-weight: 400; box-shadow: 0 4px 14px rgb(0 0 0 / .28); }
 .tooltip[hidden] { display: none; }
 .notes { white-space: pre-line; }
 /* Log notes can be long: the Result column stops growing at about 30 characters and the text wraps. */
