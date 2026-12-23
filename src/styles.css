@@ -263,6 +263,8 @@ details[open] > summary + * { margin-top: var(--s2); }
 .tooltip { position: fixed; z-index: 50; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); font-size: 12.5px; line-height: 1.4; font-weight: 400; box-shadow: 0 4px 14px rgb(0 0 0 / .28); pointer-events: none; }
 .tooltip[hidden] { display: none; }
 .notes { white-space: pre-line; }
+/* Log notes can be long: the Result column stops growing at about 30 characters and the text wraps. */
+.log-notes { max-inline-size: 30ch; overflow-wrap: anywhere; }
 
 /* Phones: the name keys get bigger targets in fewer columns, and a segmented control wraps into separate buttons. */
 @media (max-width: 520px) {

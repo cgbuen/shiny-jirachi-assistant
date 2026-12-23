@@ -38,11 +38,12 @@ function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
   if (!shown) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit} away`}`}</>;
   // With a play time the offset in frames is already shown, so a seed distance is only for a candidate without one.
   const away = shown.shift !== null || !props.aim ? null : seedDistance(shown.seed, props.aim.seed);
-  const more = [shown.berry, away === null ? null : `${away} seed steps away`, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
+  const more = [shown.berry, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
       <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span></>}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
       {shown.frames === null || shown.shift === null ? null : <div><span class="nw">{shiftText(shown.shift)}</span></div>}
+      {away === null ? null : <div><span class="nw">{`${away} seed steps away`}</span></div>}
       <div class="mute">{more.map((x, i) => <Fragment key={i}>{i > 0 ? ' · ' : null}<span class="nw">{x}</span></Fragment>)}</div>
     </>
   );
@@ -132,7 +133,7 @@ export function Log(props: { log: AttemptLog }) {
                         <td>{a.character.name || '(no name)'}<div class="mute small nw">{a.character.starter}</div><div class="mute small nw">{a.character.clock}</div></td>
                         <td class="m">{a.aim ? <><div class="nw">{formatPlayTime(a.aim.frames)}</div><div class="nw">{`Seed ${hex4(a.aim.seed)}`}</div></> : '-'}</td>
                         <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div></> : '-'}</td>
-                        <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes">{a.outcome.notes}</div> : null}</td>
+                        <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes log-notes">{a.outcome.notes}</div> : null}</td>
                         <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} /> : '-'}</td>
                         <td>
                           <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
