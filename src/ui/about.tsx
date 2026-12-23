@@ -20,7 +20,7 @@ export function About() {
               <li>Game Boy Advance</li>
               <li>GameCube to Game Boy Advance link cable</li>
               <li>Pokemon Colosseum Bonus Disc (US)</li>
-              <li>Pokemon Ruby or Sapphire with dead battery</li>
+              <li>Pokemon Ruby or Sapphire with a dead battery</li>
             </ul>
             <strong class="group-title">Consider an advanced setup<InfoTip text="Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side." /></strong>
             <ul>
@@ -40,17 +40,20 @@ export function About() {
               <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 is hard to set precisely and is untested.</li>
               <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat the rival.</li>
               <li>You are only able to receive a Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
+              <li>Each save file can only receive one Jirachi, so you have to clear data and start a new save file if you did not reach your desired Jirachi seed.</li>
               <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay (9726) was calibrated to 3, and a different count may shift timing, so you'll want to purposefully trigger more encounters before going back to the lab if you didn't reach 3, or restart the whole process if you hit 4.</li>
-              <li>Only straight minimal runs have been tested working (the following have not been tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, more than 3 encounters, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.).</li>
-              <li>Not every minimal run reaches a shiny frame.</li>
+              <li>Before the final save at the lab, check off the species you met in this tool's Game Options panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+              <li>Only straight minimal runs have been tested working (the following have not been tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.).</li>
+              <li>Not every minimal run reaches a shiny frame due to combinations of wild grass encounters. The Coverage column in the Target step shows how many of the 8 (2<sup>3</sup>) possible encounter outcomes can reach one.</li>
             </ul>
           </Card>
           <Card title="Assistant notes">
             <ul>
               <li>Keep the browser page/tab for this tool in front and visible (as your timing may otherwise be throttled).</li>
               <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
-              <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. You can use the Export JSON button to save a backup.</li>
               <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
+              <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. A local copy keeps its own separate log.</li>
+              <li>Use Export JSON to save a backup of your log, and Import JSON to restore it or move entries between browsers and copies.</li>
             </ul>
           </Card>
           <Card title="Sources">
