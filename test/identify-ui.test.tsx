@@ -606,7 +606,7 @@ describe('Identify tab', () => {
       type(obs(1).getByLabelText('Spe'), '15'); // the real value is back before the pause ends
       expect(rows()).toHaveLength(54);
       type(obs(1).getByLabelText('Spe'), '1');
-      await waitFor(() => expect(screen.getByTestId('none').textContent).toBe('No seed gives these stats. Check each number, the level and the EVs.'), { timeout: 1500 });
+      await waitFor(() => expect(screen.getByTestId('none').textContent).toBe('No seed gives these stats. Check each number, the level, and the EVs.'), { timeout: 1500 });
       expect(rows()).toHaveLength(0);
     });
   });

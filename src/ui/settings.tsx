@@ -118,7 +118,7 @@ export function Settings(props: { settings: AppSettings; cue: [CueSettings, (pat
       <TechniqueCard technique={s.technique} onChange={s.setTechnique} />
       <CuesCard run={s.runCues} onRun={s.setRunCues} cue={props.cue[0]} onCue={props.cue[1]} reducedMotion={props.reducedMotion ?? prefersReducedMotion()} />
       <Card title="Reset">
-        <p class="mute">Restores the timing constants (the bias of every cue type goes back to 0), technique defaults and Run cue group. Flash length, display delay and the flashing choice are kept.</p>
+        <p class="mute">Restores the timing constants (the bias of every cue type goes back to 0), technique defaults, and Run cue group. Flash length, display delay, and the flashing choice are kept.</p>
         {confirmReset ? (
           <div class="row center">
             <button type="button" class="btn danger" onClick={() => { s.resetAll(); setConfirmReset(false); }}>Yes, reset them</button>

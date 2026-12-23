@@ -22,12 +22,11 @@ export function About() {
               <li>Pokemon Colosseum Bonus Disc (US)</li>
               <li>Pokemon Ruby or Sapphire with dead battery</li>
             </ul>
-            <strong class="group-title">Hardware for advanced setup<InfoTip text="Using OBS, you can see the game, the distribution disc and this tool all at once, side-by-side." /></strong>
+            <strong class="group-title">Consider an advanced setup<InfoTip text="Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side." /></strong>
             <ul>
-              <li>Modded GameCube with Game Boy Player & Game Boy Interface</li>
-              <li>Another GameCube or Wii (a model that can play GameCube games)</li>
+              <li>A second GameCube with a Game Boy Player and original disc (or Game Boy Interface, if modded)</li>
               <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
-              <li>Capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
+              <li>A capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
               <li>OBS software</li>
             </ul>
           </Card>
@@ -48,7 +47,7 @@ export function About() {
           </Card>
           <Card title="Assistant notes">
             <ul>
-              <li>Keep the page/tab in front and visible (as your timing may otherwise be throttled).</li>
+              <li>Keep the browser page/tab for this tool in front and visible (as your timing may otherwise be throttled).</li>
               <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
               <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. You can use the Export JSON button to save a backup.</li>
               <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
@@ -67,7 +66,7 @@ export function About() {
           <Card title="License">
             <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
             <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
-            <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures or The Pokemon Company.</p>
+            <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
           </Card>
         </div>
       </div>

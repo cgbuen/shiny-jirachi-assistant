@@ -227,7 +227,7 @@ export function TargetStep(props: {
         </div>
         <div class="table-wrap alt-wrap capped" tabIndex={0} aria-label="Starter and clock options">
           <table class="fit-cols" data-testid="alternatives">
-            <thead><tr><th>Best play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th></tr></thead>
+            <thead><tr><th>Best play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Best coverage<InfoTip text="How many of the 8 encounter outcomes (the Zigzagoon, Wurmple, and Wingull combinations you might meet) have a shiny nudge at the best play time for this starter and clock." /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th></tr></thead>
             <tbody>
               {shown.map((o) => {
                 const key = comboKey(o.starter, o.clock), current = key === prefKey;
@@ -286,7 +286,7 @@ export function TargetStep(props: {
           <div class="table-wrap targets" tabIndex={0} aria-label="Targets">
             <table class="spread" data-testid="targets">
               <thead><tr><th>Play time</th><th class="c">Shiny seeds<InfoTip text="The distinct shiny seeds the nudges land on across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Coverage<InfoTip text={wantSeed === null
-              ? 'How many of the 8 encounter outcomes (the Zigzagoon, Wurmple and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny.'
+              ? 'How many of the 8 encounter outcomes (the Zigzagoon, Wurmple, and Wingull combinations you might meet) have a shiny nudge at this play time. Higher means more of them end in a shiny.'
               : `How many of the 8 encounter outcomes have a nudge to a shiny ${spreadOf(wantSeed).nature} at this play time. Only play times that reach the minimum of ${t.minCoverage} are listed, and the nudge shown in the run aims at ${spreadOf(wantSeed).nature}.`} /></th><th>Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
               <tbody>
                 {drawn.map(({ row, spaced }) => {

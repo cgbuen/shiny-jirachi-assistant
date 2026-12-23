@@ -179,7 +179,7 @@ export function Identify(props: {
     {entered.length === 0 && !problemShown ? null : <div>
       <Card title="Candidates">
         {problemShown ? <p class="notice" role="alert">{problemShown}</p> : null}
-        {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level and the EVs.</p> : null}
+        {entered.length > 0 && !problemShown && all.length === 0 ? <p class="notice" role="status" data-testid="none">No seed gives these stats. Check each number, the level, and the EVs.</p> : null}
         {entered.length > 0 && !problemShown && all.length > 0 ? (
           <>
             {checking || near || hint ? (

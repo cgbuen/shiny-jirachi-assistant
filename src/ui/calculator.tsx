@@ -71,7 +71,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
                 ...(r.aimFrames === null ? {} : { minutes: Math.floor(r.aimFrames / 3600), seconds: Math.floor(r.aimFrames / 60) % 60, frames: r.aimFrames % 60 }),
               }));
             }}>Load from Run</button>
-            <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter and clock to the Run plan'}
+            <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter, and clock to the Run plan'}
               onClick={() => props.run!.onUse(c)}>Use in Run</button>
             {props.run.useBlocked ? <small class="mute">{props.run.useBlocked}</small> : null}
           </div>
