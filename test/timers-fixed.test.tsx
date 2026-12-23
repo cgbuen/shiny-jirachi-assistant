@@ -81,6 +81,27 @@ describe('manual Fixed Offset timer', () => {
     expect(start().disabled).toBe(false);
   });
 
+  it('asks for confirmation when two offsets put cues closer than 334ms, even with a slow interval', () => {
+    render(<Timers store={memoryStore()} reducedMotion={false} />);
+    type('Interval (ms)', '500');
+    type('Beeps', '1');
+    type(OFFSETS, '10000/10200');
+    expect(start().disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('I understand, flash anyway'));
+    expect(start().disabled).toBe(false);
+  });
+
+  it('needs none when the offsets are 334ms apart or more, or the same', () => {
+    render(<Timers store={memoryStore()} reducedMotion={false} />);
+    type('Beeps', '1');
+    type(OFFSETS, '10000/10334');
+    expect(start().disabled).toBe(false);
+    type(OFFSETS, '10000/10333');
+    expect(start().disabled).toBe(true);
+    type(OFFSETS, '10000/10000');
+    expect(start().disabled).toBe(false);
+  });
+
   it('asks again after any field changes', () => {
     render(<Timers store={memoryStore()} reducedMotion={false} />);
     type('Interval (ms)', '300');

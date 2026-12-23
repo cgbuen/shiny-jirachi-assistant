@@ -42,6 +42,16 @@ export function fixedCues(info: FixedInfo): Cue[] {
   return all.map((c, i) => ({ c, i })).sort((a, b) => a.c.atMs - b.c.atMs || a.i - b.i).map((x) => x.c);
 }
 
+/** The shortest gap between two different cue times, or Infinity with fewer than two. Cues at the same time are one flash. */
+export function minCueGap(cues: readonly Cue[]): number {
+  let gap = Infinity;
+  for (let i = 1; i < cues.length; i++) {
+    const d = cues[i]!.atMs - cues[i - 1]!.atMs;
+    if (d > 0 && d < gap) gap = d;
+  }
+  return gap;
+}
+
 /** Fixed timer countdown: milliseconds left until the largest offset, never below 0. */
 export const fixedRemaining = (info: FixedInfo, elapsedMs: number): number =>
   Math.max(0, (info.offsets[info.offsets.length - 1] ?? 0) - elapsedMs);

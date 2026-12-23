@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { fixedCues, fixedRemaining, cueSpan } from '../core/scheduler';
+import { fixedCues, fixedRemaining, cueSpan, minCueGap } from '../core/scheduler';
 import { validateFixed, type FixedField, type FixedFields } from '../core/timerspec';
 import { CueRunner, prefersReducedMotion, type CueRun } from '../cues/render';
-import { FAST_INTERVAL_MS, needsConfirmation, type CueSettings } from '../cues/gating';
+import { FAST_INTERVAL_MS, fastFlash, needsConfirmation, type CueSettings } from '../cues/gating';
 import { parseFixedFields } from '../state/timer';
 import { readAll, writeSection, type KeyValueStore } from '../state/persist';
 import { Card, Check, FieldGroup, TextField } from './controls';
@@ -12,7 +12,7 @@ const SECTION = 'timer';
 const TAIL_MS = 600;
 
 const LABELS: Record<FixedField, string> = { offsets: 'Offset(s), ms, separated by /', interval: 'Interval (ms)', beeps: 'Beeps' };
-const WIDTH: Record<FixedField, string> = { offsets: '260px', interval: '100px', beeps: '80px' };
+const WIDTH: Record<FixedField, string> = { offsets: '16.25rem', interval: '6.25rem', beeps: '5rem' };
 
 /** The manual Fixed Offset timer: a countdown from the largest offset, cues before each offset. */
 export function FixedTimer(props: { store: KeyValueStore | undefined; settings: CueSettings; reducedMotion?: boolean }) {
@@ -28,7 +28,8 @@ export function FixedTimer(props: { store: KeyValueStore | undefined; settings: 
   const result = validateFixed(fields);
   const errors = result.ok ? {} : result.errors;
   const info = result.ok ? result.info : null;
-  const needConfirm = info !== null && needsConfirmation(info.interval, info.beeps, props.settings, reduced);
+  // Two offsets close together flash as fast as a short interval does, so the gap between any two cues counts.
+  const needConfirm = info !== null && (needsConfirmation(info.interval, info.beeps, props.settings, reduced) || fastFlash(minCueGap(fixedCues(info)), props.settings, reduced));
   const canStart = info !== null && !run && (!needConfirm || confirmed);
   const maxOffset = info?.offsets[info.offsets.length - 1] ?? 0;
 
@@ -64,7 +65,7 @@ export function FixedTimer(props: { store: KeyValueStore | undefined; settings: 
       </FieldGroup>
       {needConfirm && (
         <div class="notice" role="alert">
-          An interval below {FAST_INTERVAL_MS}ms flashes more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
+          Cues closer together than {FAST_INTERVAL_MS}ms (the interval, or two offsets) flash more than three times a second, which can be uncomfortable or unsafe for people sensitive to flashing.
           <Check label="I understand, flash anyway" checked={confirmed} onChange={setConfirmed} />
         </div>
       )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cuesFor } from '../src/core/scheduler';
+import { cuesFor, fixedCues, minCueGap } from '../src/core/scheduler';
 import {
   DEFAULT_CUES, FAST_INTERVAL_MS, flashEnabled, needsConfirmation, parseCueSettings,
 } from '../src/cues/gating';
@@ -220,5 +220,17 @@ describe('sweep bar geometry', () => {
 
   it('is null with no cues', () => {
     expect(sweepAt([], 0, 0)).toBeNull();
+  });
+});
+
+describe('minCueGap (the flash rate of a whole Fixed timer)', () => {
+  it('is the interval for one group, and infinity for a single cue', () => {
+    expect(minCueGap(cuesFor(5000, 500, 5))).toBe(500);
+    expect(minCueGap(cuesFor(5000, 500, 1))).toBe(Infinity);
+  });
+  it('sees two groups that overlap, and counts cues at the same time as one flash', () => {
+    expect(minCueGap(fixedCues({ offsets: [10000, 10200], interval: 500, beeps: 1 }))).toBe(200);
+    expect(minCueGap(fixedCues({ offsets: [10000, 10000], interval: 500, beeps: 1 }))).toBe(Infinity);
+    expect(minCueGap(fixedCues({ offsets: [10000, 10500], interval: 500, beeps: 5 }))).toBe(500); // the two groups interleave on the same grid
   });
 });
