@@ -9,9 +9,9 @@ describe('runAnnouncement', () => {
     expect(runAnnouncement(at('target'), at('arm'))).toBe('Step 5 of 5: Commit.');
     expect(runAnnouncement(at('tid'), at('plan'))).toBe('Step 1 of 5: Plan.'); // Start over
   });
-  it('says Committed when the run is armed, and Aborted when it is let go (the step changes too, the armed change wins)', () => {
+  it('says Committed when the run is armed, and Back to the Target step when it is let go (the step changes too, the armed change wins)', () => {
     expect(runAnnouncement(at('arm'), at('arm', true))).toBe('Committed. The timer is running.');
-    expect(runAnnouncement(at('arm', true), at('target'))).toBe('Aborted. Back to the Target step.');
+    expect(runAnnouncement(at('arm', true), at('target'))).toBe('Back to the Target step.');
   });
   it('says nothing when neither changed', () => {
     expect(runAnnouncement(at('target'), at('target'))).toBeNull();

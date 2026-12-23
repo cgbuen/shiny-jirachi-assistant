@@ -12,7 +12,7 @@ import { NudgePanel } from './nudge-panel';
 import { formatStopwatch } from './stopwatch';
 
 /**
- * The armed view (SPEC 5.6): Abort, time remaining, the cue panel with the sweep bar, plus and minus one
+ * The armed view (SPEC 5.6): Pick a different target, time remaining, the cue panel with the sweep bar, plus and minus one
  * frame with Undo, and the Nudge panel, which shrinks to one line once the final cue span is near.
  */
 export function ArmedView(props: {
@@ -58,7 +58,7 @@ export function ArmedView(props: {
     <div class="armed-view" data-testid="armed">
       <div class="row run-bar">
         <span class="pill">{done ? 'DONE' : 'COMMITTED'}</span>
-        {done ? null : <button type="button" class="btn danger" onClick={() => dispatch({ type: 'abort' })}>Abort</button>}
+        {done ? null : <button type="button" class="btn" title="Goes back to the Target step. The stopwatch keeps running and your TID is kept." onClick={() => dispatch({ type: 'abort' })}>Pick a different target</button>}
       </div>
       <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>
       {done ? (
@@ -75,6 +75,13 @@ export function ArmedView(props: {
             {asking ? null : <button type="button" class="btn" onClick={() => (logged ? dispatch({ type: 'reset' }) : setAsking(true))}>New attempt</button>}
             {logged && props.onIdentify ? <button type="button" class="btn primary" data-testid="to-identify" onClick={props.onIdentify}>Identify the Jirachi →</button> : null}
           </div>
+          {/* Saved or not saved are the two answers to "Done": once the attempt is logged the line is empty (it keeps its height, so nothing moves). */}
+          <p class="small line-hold">
+            {logged ? null : (
+              <button type="button" class="textlink" data-testid="not-saved" title="Only if you have not saved. Goes back to the Target step with the stopwatch still running."
+                onClick={() => dispatch({ type: 'reopen' })}>Haven't saved yet? Pick a later target</button>
+            )}
+          </p>
           {asking ? (
             <div class="row start-over">
               <span class="mute small">This attempt isn't in the log yet. Start a new one anyway?</span>

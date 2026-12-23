@@ -11,7 +11,7 @@ const STEPS: readonly { id: RunStep; title: string }[] = [
 /** The sentence for a change from one Run state to the next, or null when nothing worth saying changed. */
 export function runAnnouncement(prev: Pick<RunState, 'step' | 'armed'>, next: Pick<RunState, 'step' | 'armed'>): string | null {
   if (!prev.armed && next.armed) return 'Committed. The timer is running.';
-  if (prev.armed && !next.armed) return 'Aborted. Back to the Target step.';
+  if (prev.armed && !next.armed) return 'Back to the Target step.';
   if (prev.step !== next.step) {
     const i = STEPS.findIndex((s) => s.id === next.step);
     return `Step ${i + 1} of ${STEPS.length}: ${STEPS[i]!.title}.`;

@@ -188,6 +188,20 @@ describe('A finished Run', () => {
     expect(run(initialRun(), { type: 'finish' }).finished).toBe(false);
     expect(initialRun().finished).toBe(false);
   });
+  it('reopen goes back to the Target step from the Done card, keeping the stopwatch and TID, and locks the tabs again', () => {
+    const f = run(atArm(), ARM(1000), { type: 'finish' });
+    expect(tabsLocked(f)).toBe(false);
+    const r = run(f, { type: 'reopen' });
+    expect(r).toMatchObject({ armed: false, finished: false, engine: null, target: null, step: 'target', startedAt: 1000, id: ROW, history: [] });
+    expect(tabsLocked(r)).toBe(true);
+  });
+  it('reopen does nothing unless the run is armed and finished', () => {
+    const armed = run(atArm(), ARM(1000));
+    expect(run(armed, { type: 'reopen' })).toBe(armed);
+    const s = atArm();
+    expect(run(s, { type: 'reopen' })).toBe(s);
+    expect(run(initialRun(), { type: 'reopen' })).toEqual(initialRun());
+  });
   it('keeps everything the log and Identify need, and can no longer be aborted or changed', () => {
     const f = run(atArm(), ARM(1000), { type: 'seen', patch: { zigzagoon: true } }, { type: 'finish' });
     expect(run(f, { type: 'abort' })).toBe(f);

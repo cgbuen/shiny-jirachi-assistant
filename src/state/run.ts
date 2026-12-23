@@ -73,6 +73,8 @@ export type RunAction =
   | { type: 'reaim'; frames: number; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'undo'; now: number; k: PlanConstants; cues?: RunCues }
   | { type: 'abort' }
+  /** From the Done card, before the attempt is logged: the save was not made, so pick a later target. */
+  | { type: 'reopen' }
   | { type: 'finish' }
   | { type: 'reset' };
 
@@ -126,6 +128,9 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     case 'abort':
       // The console is still running, so the stopwatch and TID stay. Pick a new target.
       return s.armed && !s.finished ? { ...s, armed: false, engine: null, target: null, armError: null, step: 'target', seen: NOTHING_SEEN, history: [] } : s;
+    case 'reopen':
+      // Nothing is torn down: the stopwatch is only the time of Start, and the TID stays, so a later target can be picked while the console runs.
+      return s.armed && s.finished ? { ...s, armed: false, finished: false, engine: null, target: null, armError: null, step: 'target', seen: NOTHING_SEEN, history: [] } : s;
     case 'finish':
       return s.armed ? { ...s, finished: true } : s;
     case 'seen':

@@ -407,7 +407,7 @@ describe('hooks from Run and Identify', () => {
       for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) expect(tabDisabled(name)).toBe(false);
       expect(run.getByText('DONE').textContent).toBe('DONE');
       expect(run.queryByText('COMMITTED')).toBeNull();
-      expect(run.queryByRole('button', { name: 'Abort' })).toBeNull();
+      expect(run.queryByRole('button', { name: 'Pick a different target' })).toBeNull();
       expect(run.queryByRole('button', { name: /Start over/ })).toBeNull();
       expect(run.queryByRole('button', { name: 'Back to the Plan' })).toBeNull();
       expect((run.getByRole('button', { name: 'New attempt' }) as HTMLButtonElement).disabled).toBe(false);
@@ -430,6 +430,22 @@ describe('hooks from Run and Identify', () => {
       fireEvent.click(run.getByRole('button', { name: 'Yes, new attempt' }));
       expect(screen.queryByTestId('done')).toBeNull();
       expect(document.querySelector('[data-step=plan]')!.className).toContain('active'); // back at the Plan step
+    });
+    it('offers "Haven\'t saved yet? Pick a later target" until the attempt is logged, then hides it', async () => {
+      const run = await armAndFinish(memoryStore());
+      expect(screen.getByTestId('not-saved').textContent).toBe("Haven't saved yet? Pick a later target");
+      fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
+      expect(screen.queryByTestId('not-saved')).toBeNull();
+    });
+    it('the link goes back to the Target step with the stopwatch and TID kept, and locks the tabs', async () => {
+      const run = await armAndFinish(memoryStore());
+      fireEvent.click(screen.getByTestId('not-saved'));
+      expect(screen.queryByTestId('done')).toBeNull();
+      expect(document.querySelector('[data-testid=armed]')).toBeNull();
+      expect(document.querySelector('[data-step=target]')!.className).toContain('active');
+      expect(document.querySelector('[data-step=tid]')!.textContent).toContain('TID 17070');
+      expect(tabDisabled('Timers')).toBe(true);
+      expect(run.queryByRole('button', { name: 'Add to log' })).toBeNull();
     });
     it('New attempt starts over at once when the attempt is logged', async () => {
       const store = memoryStore();

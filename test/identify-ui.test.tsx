@@ -659,8 +659,8 @@ describe('Identify in the app', () => {
     const run = await armR(store);
     const want = nudgeSeed(false, false, false);
     expect(want).toEqual(expect.any(Number)); // the seed of a nudge exists for this outcome
-    // Aborting returns to the Run, so the tabs work again and the aim is still known.
-    fireEvent.click(run.getByRole('button', { name: 'Abort' }));
+    // Picking a different target returns to the Run, so the tabs work again and the aim is still known.
+    fireEvent.click(run.getByRole('button', { name: 'Pick a different target' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
     expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last committed target`);
     expect(stored(store)).toMatchObject({ seed: want, frames: P });
@@ -674,7 +674,7 @@ describe('Identify in the app', () => {
     const run = await armR(store);
     fireEvent.click(run.getByLabelText('Zigzagoon'));
     await waitFor(() => expect(stored(store)).toMatchObject({ seen: { zigzagoon: true, wurmple: false, wingull: false } }));
-    fireEvent.click(run.getByRole('button', { name: 'Abort' }));
+    fireEvent.click(run.getByRole('button', { name: 'Pick a different target' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }));
     fireEvent.click(panel('calculator').getByText('Load from Run'));
     const aim = stored(store)!;

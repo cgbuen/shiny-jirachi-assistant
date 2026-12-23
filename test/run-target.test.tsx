@@ -505,7 +505,7 @@ describe('Arm and the armed view', () => {
   it('Abort returns to the Target step with the stopwatch and TID kept, tabs still locked until Start over', async () => {
     await toArm();
     fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
-    fireEvent.click(screen.getByText('Abort'));
+    fireEvent.click(screen.getByText('Pick a different target'));
     expect(document.querySelector('[data-testid=armed]')).toBeNull();
     expect(mode('target')).toBe('active');
     expect(stepEl('tid').textContent).toContain('TID 17070 · SID 2128 · frame 4500');
