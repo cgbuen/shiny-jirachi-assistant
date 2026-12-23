@@ -21,10 +21,11 @@ export default defineConfig(({ mode }) => {
         ? [
             viteSingleFile(),
             {
-              // No public/ in this build, so drop the icon links instead of leaving dead ones.
+              // No public/ in this build, so drop the icon links instead of leaving dead ones. The Adobe
+              // Fonts stylesheet goes too: this build makes no network requests, so it uses the system fonts.
               name: 'strip-icon-links',
               transformIndexHtml: (html: string) =>
-                html.replace(/^\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>\n/gm, ''),
+                html.replace(/^\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>\n/gm, '').replace(/^\s*<link rel="stylesheet" href="https:\/\/use\.typekit\.net\/[^"]*"[^>]*>\n/gm, ''),
             },
           ]
         : [swPlugin()]),

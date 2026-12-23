@@ -608,3 +608,7 @@ Target: WCAG 2.2 AA. Found by reading the code and computing contrast, **not** b
 - **WS5 (done, one check open): Flashing and zoom (W7, W8).** Browser checks first. The px to rem change touches `styles.css` throughout, so keep it a slice of its own and check every tab afterwards.
 - **WS6 (done): Announcements and table rows (W9, W10).** The live region and the SPEC decision. Needs the owner's yes on what is announced.
 - **WS7 (done except the VoiceOver pass): Verify and state (W11, W12).** Checker and screen reader pass, fixes, then the statement. Mark W1 to W12 done only with the result of each.
+
+### Font (owner request, 22 Dec 2026)
+- [x] **F1: FF Meta Pro via Adobe Fonts.** `index.html` links `https://use.typekit.net/oha1npf.css` (family `ff-meta-web-pro`, weights 400 and 700 only, so 500 shows as 400 and 600 as 700). `--sans` starts with it and falls back to system fonts. The offline build strips the link (`strip-icon-links` in `vite.config.ts`) and stays at zero network requests. SPEC runtime dependencies and the no-network rule now name the exception. Monospace stays the system font. Trade-offs: Adobe sees each visitor's IP and referrer, and the service worker ignores cross-origin requests, so the font is not cached for offline use (system fonts show instead). Test: `test/font.test.ts`. Looked at in a browser: both weights load.
+- [ ] **F2 (owner):** If the Adobe web project has a domain list, add `sja.cgbuen.io` (and `localhost` for dev), or the font will not load on the live site.

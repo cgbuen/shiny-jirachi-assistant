@@ -70,7 +70,7 @@ Every number the web app produces for the reference scenarios in section 9 equal
 | Heavy work | Shiny target search in a Web Worker if a spike shows it works from `file://`; otherwise chunked on the main thread (section 5.3) |
 | Audio | Web Audio API, scheduled on the audio clock |
 | Storage | `localStorage` for settings and attempt log; JSON import/export |
-| Runtime dependencies | Preact only. No analytics, fonts, CDNs or network calls at runtime. |
+| Runtime dependencies | Preact only. No analytics or network calls at runtime. The one exception is the deployed site's Adobe Fonts stylesheet (FF Meta Pro, `use.typekit.net`, 22 Dec 2026), which the offline build leaves out and falls back to system fonts when it is blocked or unreachable. Only weights 400 and 700 exist. Monospace stays the system font. |
 
 SvelteKit is possible but is not recommended: it is a full-stack framework with routing and server rendering, its static output is several module files that do not open from `file://`, and none of its features are needed here. Plain Svelte with Vite would be a fair alternative to Preact; the choice between those two is taste, not capability.
 
@@ -329,7 +329,7 @@ Conventions: `camelCase` functions, `PascalCase` types, file names kebab-case, 2
 - Keep `src/core` free of DOM, timers and randomness.
 - Cite the oracle (Swift file, spreads file or Python script) in a comment for every formula and constant.
 - Report failing tests, skipped checks and unverified behavior plainly (the berry rule and the checksum model are unverified).
-- Keep user data local; no network requests at runtime.
+- Keep user data local; no network requests at runtime, apart from the Adobe Fonts stylesheet on the deployed site (the offline build makes none).
 
 **Ask first**
 - Adding any dependency beyond Preact, Vite, Vitest, TypeScript.
