@@ -62,6 +62,23 @@ describe('About tab', () => {
     expect(sources.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('groups the game notes under three headings, in order', () => {
+    const about = open();
+    const card = about.getByText('Game notes').closest('section')!;
+    const heads = Array.from(card.querySelectorAll('.group-title')).map((h) => h.textContent);
+    expect(heads).toEqual(['Before you start', 'During the run', 'Known limits']);
+  });
+
+  it('keeps the advanced setup in a closed details section, with the OBS sentence and the hardware list inside', () => {
+    const about = open();
+    const details = about.getByText('Consider an advanced setup').closest('details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('Using OBS');
+    expect(within(details).getAllByRole('listitem', { hidden: true }).map((li) => li.textContent)).toContain('OBS software');
+    // The basic hardware list stays outside it.
+    expect(details.contains(about.getByText('Game Boy Advance'))).toBe(false);
+  });
+
   it('is gone from the Calculator tab', () => {
     render(<App store={store()} reducedMotion={false} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }));

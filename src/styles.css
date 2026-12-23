@@ -35,7 +35,16 @@ h3 { font-size: 15px; }
 :where(.body, .two > div, .card, .step-body, .cue-panel, .keypad, .stack, .armed-view, .results) > * + * { margin-top: var(--flow); }
 :where(.card, .step-body, .stack, .armed-view) > :is(h2, h3) + *, .group-title + * { margin-top: var(--s2); }
 :where(.card, .step-body, .body, .two > div, .stack, .armed-view, .results) > * + :is(.small, .check) { margin-top: var(--s2); }
-:where(.card, .step-body, .stack) > * + :is(.sub, .group-title) { margin-top: var(--s4); }
+:where(.card, .step-body, .stack) > * + :is(.sub, .group-title, details) { margin-top: var(--s4); }
+/* About notes: air between items, nested lists and a muted aside line. */
+.notes > li + li { margin-top: 6px; }
+.notes ul { margin-top: 4px; }
+.notes ul > li + li { margin-top: 2px; }
+.aside-line { display: block; margin-top: 2px; }
+/* A raised number must not push its line away from the next. */
+sup { line-height: 0; }
+.card > h3 + .group-title { margin-top: var(--s3); }
+details > p + ul { margin-top: var(--s2); }
 :where(.card, .step-body, .body, .two > div, .stack, .armed-view) > .table-wrap + *, table + * { margin-top: var(--s4); }
 
 /* Line length: prose stays near 72 characters wide at any window width. Cards, tables and field rows keep the full width. */
