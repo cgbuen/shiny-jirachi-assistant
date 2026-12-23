@@ -317,14 +317,15 @@ describe('Identify tab', () => {
         mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P - 400, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
         await waitFor(() => expect(f500Cell()).toContain('(+462)'));
-        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 candidate/); // only F500 has times
+        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^0 of 1 candidate\b/); // only F500 has times, and it is out of the default 5s
         fireEvent.click(screen.getByLabelText('5s'));
         const f500 = rows().find((x) => x.children[0]!.textContent === 'F500')!;
         expect(f500).toBeDefined(); // stays, greyed, so the table does not change height
         expect(f500.classList.contains('far')).toBe(true);
         expect(screen.queryByTestId('none-in-range')).toBeNull(); // the status line already says nothing is near
-        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 candidate/);
+        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^0 of 1 candidate\b/);
         fireEvent.click(screen.getByLabelText('1m'));
+        expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 candidate\b/); // all in range: just the total
         expect(f500Cell()).toBe(`${formatPlayTime(P + 62)} (+462) · 1 outside 1m`);
       });
       it('says which play time the near check uses, only when it is measuring by time', async () => {
@@ -463,6 +464,18 @@ describe('Identify tab', () => {
         fillFive();
         expect(addButton().disabled).toBe(false);
       });
+    });
+    it('counts the candidates in range of the total, and just the total when all are in range', async () => {
+      const have = new Set([0x2354, 0x02f9]);
+      const runner = (job: { seeds: number[] }) => ({
+        done: Promise.resolve(job.seeds.filter((x) => have.has(x)).map((seed) => ({ seed, frames: 1000 + seed, changes: [] }))),
+        cancel: () => {},
+      });
+      mount({ timesRunner: runner as never, lastAim: { seed: 0x2354, frames: 1000 + 0x2354, options: START_OPTIONS, seen: NOTHING_SEEN } });
+      fillFive();
+      await waitFor(() => expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 of 2 candidates/)); // 02F9 is minutes away
+      fireEvent.click(screen.getByLabelText('All'));
+      expect(screen.getByTestId('candidate-count').textContent).toMatch(/^2 candidates/);
     });
     it('hides candidates with no play time once the scan is in, and a note says how many', async () => {
       // 54 candidates for level 5 Mild 26/15/13/17/15/15, and only 2354 and 02F9 have a play time.

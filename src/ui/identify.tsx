@@ -191,7 +191,7 @@ export function Identify(props: {
                 ) : null}
               </div>
               <span class="mute small" data-testid="candidate-count">
-                {withTimes.length} {withTimes.length === 1 ? 'candidate' : 'candidates'}
+                {nearRows.length < withTimes.length ? `${nearRows.length} of ` : ''}{withTimes.length} {withTimes.length === 1 ? 'candidate' : 'candidates'}
                 {timesReady && hidden > 0 ? <>{' '}<span data-testid="hidden-tip"><InfoTip text={`${hidden} more ${hidden === 1 ? 'candidate matches' : 'candidates match'} these stats, but no save time gives ${hidden === 1 ? 'it' : 'them'} for this character.`} /></span></> : null}
               </span>
             </div>
