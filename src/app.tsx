@@ -42,6 +42,12 @@ function tabFromHash(): TabId {
   return TABS.find(t => t.id === id)?.id ?? 'run';
 }
 
+/** The skip link focuses the content itself: its href would change the hash, which holds the open tab. */
+function skipToMain(e: Event) {
+  e.preventDefault();
+  document.getElementById('main')?.focus();
+}
+
 export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique?: Technique; store?: KeyValueStore | undefined; reducedMotion?: boolean } = {}) {
   const store = props.store ?? browserStore();
   const [chosen, setChosen] = useState<TabId>(tabFromHash);
@@ -100,9 +106,10 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
   };
   return (
     <div class="app">
+      <a class="skip-link" href="#main" onClick={skipToMain}>Skip to content</a>
       <header class="titlebar">
         <img class="logo" src={logo} alt="" width="63" height="44" />
-        <strong>Shiny Jirachi RNG Manipulation Assistant</strong>
+        <h1>Shiny Jirachi RNG Manipulation Assistant</h1>
         <span class="sp" />
         {log.saveProblem ? <span class="tag warn" title={log.saveProblem}>log not saved</span> : null}
       </header>
@@ -114,11 +121,14 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
           </button>
         ))}
       </div>
-      {TABS.map((t) => (
-        <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== tab} class="body">
-          {panels[t.id]()}
-        </div>
-      ))}
+      <main id="main" tabIndex={-1}>
+        {TABS.map((t) => (
+          <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== tab} class="body">
+            <h2 class="sr-only">{t.label}</h2>
+            {panels[t.id]()}
+          </div>
+        ))}
+      </main>
     </div>
   );
 }

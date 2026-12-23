@@ -106,7 +106,7 @@ export function TargetFinder(props: {
           <div>
             {target ? (
               <section class="card" aria-label="Selected target">
-                <h2>Selected: {formatPlayTime(target.frames)}</h2>
+                <h3 class="card-title">Selected: {formatPlayTime(target.frames)}</h3>
                 <p class="mute small">Seed {hex4(target.seed)} ({spreadOf(target.seed).nature}). {target.changes.length === 0 ? 'No option changes.' : `Change: ${target.changes.join(', ')}.`}</p>
                 <button type="button" class="btn primary" onClick={() => props.onUse(target)}>Use this target (set character)</button>
               </section>

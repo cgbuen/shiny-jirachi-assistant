@@ -182,7 +182,7 @@ export function Check(props: { label: string; checked: boolean; disabled?: boole
 export function Card(props: { title: string; aside?: ComponentChildren; children: ComponentChildren }) {
   return (
     <section class="card">
-      <h2>{props.title}{props.aside ? <span class="aside">{props.aside}</span> : null}</h2>
+      <h3 class="card-title">{props.title}{props.aside ? <span class="aside">{props.aside}</span> : null}</h3>
       {props.children}
     </section>
   );
