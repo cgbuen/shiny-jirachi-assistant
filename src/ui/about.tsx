@@ -24,7 +24,7 @@ export function About() {
             </ul>
             <details>
               <summary class="group-title">Consider an advanced setup</summary>
-              <p>Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side.</p>
+              <p class="mute small">Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side.</p>
               <ul class="notes">
                 <li>A second GameCube with a Game Boy Player and original start-up disc (or Game Boy Interface, if modded)</li>
                 <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
