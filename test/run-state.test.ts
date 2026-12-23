@@ -297,9 +297,20 @@ describe('armed nudge actions', () => {
     expect(re.target).toBe(P);
   });
 
-  it('abort clears the nudge state', () => {
+  it('abort clears the history and target but keeps the species already met', () => {
     const s = run(armed(), { type: 'seen', patch: { wingull: true } }, { type: 'reaim', frames: P + 600, now: NOW, k: K }, { type: 'abort' });
     expect(s).toMatchObject({ history: [], target: null });
-    expect(s.seen).toEqual({ zigzagoon: false, wurmple: false, wingull: false });
+    expect(s.seen).toEqual({ zigzagoon: false, wurmple: false, wingull: true });
+  });
+  it('reopen keeps the species already met', () => {
+    const s = run(armed(), { type: 'seen', patch: { wurmple: true } }, { type: 'finish' }, { type: 'reopen' });
+    expect(s.seen).toEqual({ zigzagoon: false, wurmple: true, wingull: false });
+  });
+  it('picking a target settles the starter and clock, and changing the TID row unsettles them', () => {
+    const s = armed();
+    expect(s.settled).toBe(true);
+    expect(run(s, { type: 'abort' }).settled).toBe(true);
+    expect(run(s, { type: 'abort' }, { type: 'changeId' }).settled).toBe(false);
+    expect(initialRun().settled).toBe(false);
   });
 });

@@ -93,7 +93,7 @@ export function TargetStep(props: {
   useEffect(() => { if (prefRows && (snap === null || snap.key !== snapKey)) setSnap({ key: snapKey, nb }); }, [snapKey]);
   const pref = prefRows ? summarize(s.plan.starter, s.plan.clock, prefRows, t, listNb) : null;
   const needAll = pref !== null && !pref.meetsMinimum;
-  useEffect(() => { if (autoView === null && pref !== null) setAutoView(needAll ? 'options' : 'targets'); }, [pref !== null, identity]);
+  useEffect(() => { if (autoView === null && pref !== null) setAutoView(needAll && !s.settled ? 'options' : 'targets'); }, [pref !== null, identity]);
 
   const missing = STARTERS.flatMap((st) => CLOCKS.map((c) => ({ starter: st, clock: c })))
     .filter((x) => (needAll || comboKey(x.starter, x.clock) === prefKey) && rows[comboKey(x.starter, x.clock)] === undefined);
@@ -174,7 +174,7 @@ export function TargetStep(props: {
 
   // Every play time in the window is already behind the stopwatch (a long wait, for instance): there is nothing to list, and the way on is to start over.
   const windowPassed = nbNow > win.hi;
-  const view: 'options' | 'targets' | 'none' = windowPassed ? 'none' : chosenView ?? autoView ?? (needAll ? 'options' : 'targets');
+  const view: 'options' | 'targets' | 'none' = windowPassed ? 'none' : chosenView ?? autoView ?? (needAll && !s.settled ? 'options' : 'targets');
   // The options are made from the same snapshot as the list, so they do not reorder or change their best time as the timer runs.
   const alternatives = allScored
     ? rankOptions(STARTERS.flatMap((st) => CLOCKS.map((c) => summarize(st, c, rows[comboKey(st, c)]!, t, listNb))))

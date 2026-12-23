@@ -42,6 +42,8 @@ export interface RunState {
   seen: Seen;
   /** Earlier targets and adjustments, newest last, for Undo in the armed view. */
   history: Array<{ target: number }>;
+  /** A target has been picked in this Run, so the starter and clock are settled: coming back to the Target step opens on the targets, not the options. */
+  settled: boolean;
   /** The armed timer has run out: the save is made, and the Run is only waiting to be logged and left. */
   finished: boolean;
 }
@@ -57,7 +59,7 @@ export const variableConfig = (offsetMs: number, fps: number, cues: RunCues = RU
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, want: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], finished: false });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, want: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], settled: false, finished: false });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -110,9 +112,9 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     case 'pickId':
       return s.startedAt !== null && s.step === 'tid' ? { ...s, id: a.row, step: 'target' } : s;
     case 'changeId':
-      return (s.step === 'target' || s.step === 'arm') && !s.armed ? { ...s, step: 'tid', target: null, armError: null } : s;
+      return (s.step === 'target' || s.step === 'arm') && !s.armed ? { ...s, step: 'tid', target: null, armError: null, settled: false } : s;
     case 'pickTarget':
-      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, want: a.seed ?? null, armError: null, step: 'arm' } : s;
+      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, want: a.seed ?? null, armError: null, step: 'arm', settled: true } : s;
     case 'changeTarget':
       return s.step === 'arm' && !s.armed ? { ...s, step: 'target', armError: null } : s;
     case 'arm': {
@@ -126,11 +128,11 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       return { ...s, armed: true, engine, armError: null };
     }
     case 'abort':
-      // The console is still running, so the stopwatch and TID stay. Pick a new target.
-      return s.armed && !s.finished ? { ...s, armed: false, engine: null, target: null, armError: null, step: 'target', seen: NOTHING_SEEN, history: [] } : s;
+      // The console is still running, so the stopwatch, the TID and the species already met stay (they happened in the game). Pick a new target.
+      return s.armed && !s.finished ? { ...s, armed: false, engine: null, target: null, armError: null, step: 'target', history: [] } : s;
     case 'reopen':
-      // Nothing is torn down: the stopwatch is only the time of Start, and the TID stays, so a later target can be picked while the console runs.
-      return s.armed && s.finished ? { ...s, armed: false, finished: false, engine: null, target: null, armError: null, step: 'target', seen: NOTHING_SEEN, history: [] } : s;
+      // Nothing is torn down: the stopwatch is only the time of Start, and the TID stays, so a later target can be picked while the console runs. The species met stay too.
+      return s.armed && s.finished ? { ...s, armed: false, finished: false, engine: null, target: null, armError: null, step: 'target', history: [] } : s;
     case 'finish':
       return s.armed ? { ...s, finished: true } : s;
     case 'seen':

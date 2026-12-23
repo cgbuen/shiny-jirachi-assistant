@@ -378,8 +378,8 @@ describe('hooks from Run and Identify', () => {
   const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 1 };
   const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
 
-  async function armAndFinish(store: KeyValueStore) {
-    render(<App store={store} planRunner={fixedPlanRunner([P]).runner} technique={TECH} reducedMotion={false} />);
+  async function armAndFinish(store: KeyValueStore, targets: number[] = [P], technique: Technique = TECH) {
+    render(<App store={store} planRunner={fixedPlanRunner(targets).runner} technique={technique} reducedMotion={false} />);
     const run = panel('run');
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
     fireEvent.click(run.getByLabelText('Mudkip'));
@@ -447,6 +447,23 @@ describe('hooks from Run and Identify', () => {
       expect(tabDisabled('Timers')).toBe(true);
       expect(run.queryByRole('button', { name: 'Add to log' })).toBeNull();
     });
+    it('a later target picked after "Haven\'t saved yet" becomes the aim Identify and the log entry use', async () => {
+      const LATER = playTimeFrames(9, 2, 27);
+      const store = memoryStore();
+      const run = await armAndFinish(store, [P, LATER], { ...TECH, windowMinutes: [8, 10] });
+      fireEvent.click(screen.getByTestId('not-saved'));
+      await waitFor(() => expect(document.querySelectorAll('[data-testid=targets] tbody tr').length).toBeGreaterThan(1), { timeout: 20_000 });
+      fireEvent.click([...document.querySelectorAll('[data-testid=targets] tbody tr')].find((tr) => tr.children[0]!.textContent === '09m 02s 27F')!);
+      fireEvent.click(screen.getByTestId('use-target'));
+      fireEvent.click(run.getByRole('button', { name: 'Commit to target' }));
+      clock = 1000 + targetForPlay(LATER, 4500, DEFAULT_PLAN) + 2000;
+      act(() => { const f = frameCb; frameCb = null; f?.(clock); });
+      await waitFor(() => expect(screen.getByTestId('done').textContent).toContain('Done. Log this attempt'));
+      fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
+      expect((store.dump().log as Attempt[])[0]!.aim).toMatchObject({ frames: LATER });
+      goto('Identify');
+      expect((panel('identify').getByLabelText('Seed (hex)') as HTMLInputElement).placeholder).toBe('F500');
+    }, 30_000);
     it('New attempt starts over at once when the attempt is logged', async () => {
       const store = memoryStore();
       const run = await armAndFinish(store);

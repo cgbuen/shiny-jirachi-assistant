@@ -405,6 +405,20 @@ describe('no good path', () => {
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
   });
 
+  it('coming back to the Target step after a target was picked opens on the targets, not the options again', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(screen.getByTestId('use-option')); // Keep
+    await waitFor(() => expect(screen.getByTestId('use-target')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(screen.getByTestId('use-target'));
+    expect(mode('arm')).toBe('active');
+    fireEvent.click(run().getByRole('button', { name: 'Pick a different target' }));
+    expect(mode('target')).toBe('active');
+    await waitFor(() => expect(document.querySelector('[data-testid=targets]')).toBeTruthy(), { timeout: 30_000 });
+    expect(document.querySelector('[data-testid=alternatives]')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('back-to-options')).toBeTruthy()); // the other starters and clocks stay one click away
+  });
+
   it('keeps the options as they were while the timer runs, dims a row whose best target has passed, and Update list refreshes them', async () => {
     const start = playTimeFrames(8, 0, 0);
     const fixed = fixedPlanRunner(Array.from({ length: 20 }, (_, i) => start + i * 600)).runner; // coverage 8, so minimum 9 is never met
