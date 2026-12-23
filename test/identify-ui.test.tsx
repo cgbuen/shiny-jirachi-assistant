@@ -35,8 +35,8 @@ const rows = () => [...document.querySelectorAll('[data-testid=candidates] tbody
 const mount = (extra: Partial<Parameters<typeof Identify>[0]> = {}, store = memoryStore()) =>
   render(<Identify store={store} character={R} hasIds={true} lastAim={null} {...extra} />);
 
-/** The luck explanation lives in the tooltip label next to the status sentence. */
-const luckTip = () => screen.getByTestId('luck').querySelector('.info')!.getAttribute('aria-label')!;
+/** Clicks the candidate row with this seed, as the player does to pick it. */
+const pick = (hex: string) => fireEvent.click(rows().find((x) => x.children[0]!.textContent === hex)!);
 
 describe('Identify tab', () => {
   it('keeps every field when several are edited before the page redraws', () => {
@@ -138,38 +138,21 @@ describe('Identify tab', () => {
       expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last committed target'); // 2 digits is not a seed
       type(screen.getByLabelText('Seed (hex)'), '2354');
       expect(screen.getByTestId('aim-source').textContent).toBe('Using 2354 (typed).');
-      expect(screen.getByTestId('near-status').textContent).toContain('supported');
       expect(screen.getByTestId('near-status').textContent).toContain('2354 (0)');
     });
 
-    it('keeps the luck percentage in a tooltip, not in the sentence: 3.4% for 54 candidates and 1.9% for the 31 Salac', () => {
-      mount({ hasIds: false, lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
-      fillFive();
-      expect(screen.getByTestId('near-status').textContent).toContain('No candidate within 20 seed steps of F500');
-      expect(screen.getByTestId('near-status').textContent).not.toContain('supported');
-      expect(screen.getByTestId('near-status').textContent).not.toContain('3.4%'); // only the tooltip carries it
-      expect(screen.getByTestId('near-status').textContent).not.toContain('by luck');
-      expect(luckTip()).toContain('3.4%');
-      expect(luckTip()).toContain('54 × 41 / 65,536');
-      fireEvent.click(screen.getByLabelText('Salac'));
-      expect(luckTip()).toContain('1.9%');
-      type(screen.getByLabelText('Hit window'), '0');
-      expect(luckTip()).toContain('31 × 1 / 65,536');
-    });
-
-    it('does not call it support when the window holds so many candidates that a hit is likely by luck', () => {
+    it('shows no luck figure or support tag, however many candidates share the window', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       type(screen.getByLabelText('Seed (hex)'), '2354');
-      type(screen.getByLabelText('Hit window'), '100');
-      const text = screen.getByTestId('near-status').textContent!;
-      expect(text).toContain('2354 (0)'); // the near candidates are still listed
-      expect(text).not.toMatch(/^supported/); // no badge unless supported
-      expect(luckTip()).toContain('Too many candidates');
-      expect(luckTip()).toContain('a window of 29 seed steps or fewer would count'); // 54 * 59 / 65536 = 4.9%, but 54 * 61 / 65536 = 5.0%
-      type(screen.getByLabelText('Hit window'), '20');
-      expect(screen.getByTestId('near-status').textContent).toMatch(/^supported/); // 54 * 41 / 65536 = 3.4%
-      expect(luckTip()).not.toContain('Too many candidates');
+      for (const w of ['20', '100']) {
+        type(screen.getByLabelText('Hit window'), w);
+        const text = screen.getByTestId('near-status').textContent!;
+        expect(text).toContain('2354 (0)');
+        expect(text).not.toContain('supported');
+        expect(screen.queryByTestId('luck')).toBeNull();
+        expect(screen.getByTestId('near-status').querySelector('.info')).toBeNull();
+      }
     });
 
     describe('by time, once the play times are known', () => {
@@ -190,7 +173,6 @@ describe('Identify tab', () => {
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate within 20 frames of 08m 03s 00F. Nearest: F500, 62 frames away.'));
         type(screen.getByLabelText('Hit window'), '100');
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of 08m 03s 00F: F500 (+62).'));
-        expect(luckTip()).toContain('× 201 / 65,536');
       });
       it('says it is checking while the play times are on their way, and uses seed steps if the search fails', async () => {
         mount({ lastAim, timesRunner: (() => ({ done: new Promise(() => {}), cancel: () => {} })) as never });
@@ -220,35 +202,44 @@ describe('Identify tab', () => {
       };
       const aim = (extra: object = {}) => ({ seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN, bias: 4, mode: 'audio' as const, ...extra });
       const early = (by: number) => ({ done: Promise.resolve([{ seed: 0xf500, frames: P - by, changes: [] }]), cancel: () => {} });
-      // A narrower window brings the candidate count under the luck limit, so the nearest one counts as support.
-      const narrow = () => type(screen.getByLabelText('Hit window'), '12');
       const bias = (byMode = { visual: 0, audio: 4, both: 0 }) => ({ byMode, apply: vi.fn() });
+      /** Waits for the near check, then picks F500 the way the player does. */
+      const ready = async (text: string) => { await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain(text)); pick('F500'); };
 
-      it('says how early the save was and offers the Bias that would have fixed it, for the cue type of that attempt', async () => {
+      it('asks for a row first, then says how early the picked candidate was and offers the Bias that would have fixed it', async () => {
         const b = bias();
         mount({ lastAim: aim(), bias: b, timesRunner: (() => early(10)) as never });
         own();
         await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
-        expect(screen.queryByTestId('bias-hint')).toBeNull(); // too many candidates here: a near match alone is not support
-        narrow();
-        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('The nearest candidate was 10 frames early.'));
+        expect(screen.queryByTestId('bias-hint')).toBeNull();
+        expect(screen.getByTestId('bias-hint-ask').textContent).toBe('Click a row for a Bias suggestion.');
+        pick('F500');
+        expect(screen.queryByTestId('bias-hint-ask')).toBeNull();
+        expect(screen.getByTestId('bias-hint').textContent).toContain('The candidate you picked was 10 frames early.');
         expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias +14 (it was +4 for this attempt)');
         fireEvent.click(screen.getByRole('button', { name: 'Set Audio Bias to +14' }));
         expect(b.apply).toHaveBeenCalledWith('audio', 14);
+        pick('F500'); // a second click clears the pick, and the line asks again
+        expect(screen.getByTestId('bias-hint-ask')).toBeTruthy();
+      });
+      it('does not need the match to count as support: a wide window with many candidates still gives the hint', async () => {
+        mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(10)) as never });
+        own();
+        type(screen.getByLabelText('Hit window'), '70');
+        await ready('F500');
+        expect(screen.getByTestId('bias-hint').textContent).toContain('10 frames early');
       });
       it('lowers the Bias for a late save, and says so instead of offering a button when it is already set', async () => {
         mount({ lastAim: aim({ bias: 0 }), bias: bias(), timesRunner: (() => early(-9)) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
-        narrow();
-        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('9 frames late'));
+        await ready('F500');
+        expect(screen.getByTestId('bias-hint').textContent).toContain('9 frames late');
         expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias -9');
         cleanup();
         mount({ lastAim: aim({ bias: 0 }), bias: bias({ visual: 0, audio: -9, both: 0 }), timesRunner: (() => early(-9)) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
-        narrow();
-        await waitFor(() => expect(screen.getByTestId('bias-hint').textContent).toContain('Your Audio Bias is already -9.'));
+        await ready('F500');
+        expect(screen.getByTestId('bias-hint').textContent).toContain('Your Audio Bias is already -9.');
         expect(screen.queryByRole('button', { name: /Set Audio Bias/ })).toBeNull();
       });
       it('says nothing for a Run that did not remember its Bias, a miss beyond the window, or an on-time save', async () => {
@@ -256,20 +247,18 @@ describe('Identify tab', () => {
         const old = { seed, frames, options, seen };
         mount({ lastAim: old, bias: bias(), timesRunner: (() => early(10)) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 20 frames'));
-        narrow();
+        await ready('within 20 frames');
         expect(screen.queryByTestId('bias-hint')).toBeNull();
+        expect(screen.queryByTestId('bias-hint-ask')).toBeNull();
         cleanup();
         mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(62)) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('62 frames away'));
-        narrow();
+        await ready('62 frames away');
         expect(screen.queryByTestId('bias-hint')).toBeNull();
         cleanup();
         mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(0)) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500 (0)'));
-        narrow();
+        await ready('F500 (0)');
         expect(screen.queryByTestId('bias-hint')).toBeNull();
       });
     });

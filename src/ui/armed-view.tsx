@@ -19,6 +19,8 @@ export function ArmedView(props: {
   state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; cue: CueSettings; reducedMotion?: boolean;
   /** Adds an entry to the attempt log. */
   onLog?: (a: Attempt) => void;
+  /** Goes to the Identify tab. Offered once the attempt is logged. */
+  onIdentify?: () => void;
 }) {
   const { state: s, plan: k, dispatch } = props;
   const done = s.finished;
@@ -71,6 +73,7 @@ export function ArmedView(props: {
               }}>{logged ? 'Added to the log' : 'Add to log'}</button>
             ) : null}
             {asking ? null : <button type="button" class="btn" onClick={() => (logged ? dispatch({ type: 'reset' }) : setAsking(true))}>New attempt</button>}
+            {logged && props.onIdentify ? <button type="button" class="btn primary" data-testid="to-identify" onClick={props.onIdentify}>Identify the Jirachi →</button> : null}
           </div>
           {asking ? (
             <div class="row start-over">

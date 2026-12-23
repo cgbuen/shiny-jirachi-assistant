@@ -44,6 +44,40 @@ describe('Log tab', () => {
     expect((panel('log').getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('suggests the Bias on the newest entry only, from its picked candidate, and drops the line once Settings has it', () => {
+    const picked = (shift: number) => ({ seed: 0x788c, frames: P + shift, shift, changes: [] as string[] });
+    const id = (shift: number) => ({ candidates: 26, window: 70, supported: false, nearestSeed: 0x788c, nearestDistance: Math.abs(shift), nearestUnit: 'frames' as const, level: 5, picked: picked(shift) });
+    const cues = { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'visual' as const };
+    mount(withLog([
+      entry({ id: 'new', at: '2026-02-01T00:00:00.000Z', cues, identification: id(-15) }),
+      entry({ id: 'old', cues, identification: id(-15) }),
+    ]));
+    goto('Log');
+    const line = panel('log').getAllByTestId('log-bias');
+    expect(line).toHaveLength(1); // not on the older entry
+    expect(rows()[0]!.contains(line[0]!)).toBe(true);
+    fireEvent.click(panel('log').getByRole('button', { name: 'Set Visual Bias to +15' }));
+    expect(panel('log').queryByTestId('log-bias')).toBeNull();
+    goto('Settings');
+    expect(panel('settings').getAllByLabelText(/^Bias/).map((x) => (x as HTMLInputElement).value)).toContain('15'); // the Visual Bias
+  });
+
+  it('suggests no Bias for an entry with no picked candidate, no cue type, or a shift beyond its window', () => {
+    const cues = { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'visual' as const };
+    const picked = { seed: 0x788c, frames: P - 15, shift: -15, changes: [] as string[] };
+    const base = { candidates: 26, window: 70, supported: false, nearestSeed: 0x788c, nearestDistance: 15, nearestUnit: 'frames' as const, level: 5 };
+    for (const e of [
+      entry({ cues, identification: { ...base, nearest: picked } }), // nearest, not picked
+      entry({ identification: { ...base, picked } }), // an entry from before cue types
+      entry({ cues, identification: { ...base, window: 10, picked } }), // 15 frames is beyond a window of 10
+    ]) {
+      cleanup();
+      mount(withLog([e]));
+      goto('Log');
+      expect(panel('log').queryByTestId('log-bias')).toBeNull();
+    }
+  });
+
   it('lists saved entries newest first with the target, timing and result', () => {
     mount(withLog([entry(), entry({ id: 'e2', at: '2026-02-01T00:00:00.000Z', outcome: { shiny: false, notes: 'missed by 3' }, aim: null, identification: { candidates: 54, window: 20, supported: false, nearestSeed: 0x2354, nearestDistance: 9, level: 5 } })]));
     goto('Log');
@@ -406,6 +440,24 @@ describe('hooks from Run and Identify', () => {
     expect(saved).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 }, cues: { interval: 500, beeps: 5 } });
   });
 
+  it('offers the Identify tab on the Done card only once the attempt is logged, and the Log tab once the identification is', async () => {
+    const store = memoryStore();
+    const run = await armAndFinish(store);
+    expect(run.queryByTestId('to-identify')).toBeNull();
+    fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
+    fireEvent.click(run.getByRole('button', { name: 'Identify the Jirachi →' }));
+    expect(screen.getByRole('tab', { name: 'Identify' }).getAttribute('aria-selected')).toBe('true');
+    const id = panel('identify');
+    expect(id.queryByTestId('open-log')).toBeNull();
+    fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    type(id.getByLabelText('Level'), '5');
+    ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((x, i) => type(id.getByLabelText(x), String([26, 15, 13, 17, 15, 15][i])));
+    await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
+    fireEvent.click(id.getByRole('button', { name: 'Log without a candidate' }));
+    fireEvent.click(id.getByRole('button', { name: 'Open the Log →' }));
+    expect(screen.getByRole('tab', { name: 'Log' }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('an identification with the same aim attaches to that attempt, and a near result is noted on it', async () => {
     const store = memoryStore();
     const run = await armAndFinish(store);
@@ -424,7 +476,7 @@ describe('hooks from Run and Identify', () => {
     // Add to log waits for the play times, which say how near each candidate is in time.
     await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
     fireEvent.click(id.getByRole('button', { name: 'Log without a candidate' }));
-    expect(id.getByText(/Added to the attempt with this aim/).textContent).toBe('Added to the attempt with this aim. See the Log tab.');
+    expect(id.getByText(/Added to the attempt with this aim/).textContent).toBe('Added to the attempt with this aim.');
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1); // attached, not a second entry
     expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, nearestUnit: 'frames', level: 50 });
@@ -470,7 +522,7 @@ describe('hooks from Run and Identify', () => {
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
     fireEvent.click(id.getByRole('button', { name: 'Log without a candidate' }));
-    expect(id.getByText(/Added to the log as a new entry/).textContent).toBe('Added to the log as a new entry. See the Log tab.');
+    expect(id.getByText(/Added to the log as a new entry/).textContent).toBe('Added to the log as a new entry.');
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });

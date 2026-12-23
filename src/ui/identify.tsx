@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
-import { SUPPORT_LUCK, widestSupportedWindow, type PlayTime } from '../core/identify';
+import { type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
@@ -17,7 +17,6 @@ import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField } f
 
 const SECTION = 'identify';
 const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'] as const;
-const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const SHOWN_TIMES = 3;
 const NATURES_A_Z = [...NATURES].sort((a, b) => a.localeCompare(b));
 /** A second observation starts at a level different from the first, so it separates the seeds. */
@@ -26,15 +25,7 @@ const SECOND_LEVEL = 10;
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
 function windowTip(byTime: boolean): string {
-  return `A hit is a candidate whose play time is within this many ${byTime ? 'frames' : 'seed steps'} of your aim. It decides the verdict and the luck check. "Show play times within" only decides how far from the aim the table shows times, and does not change the verdict.`;
-}
-
-/** The tooltip after the near status: the luck figure, and what would make a hit in the window count as support. */
-function luckText(near: { luck: number; window: number; supported: boolean; within: readonly unknown[]; unit: 'seed steps' | 'frames' }, candidates: number): string {
-  const base = `Chance that a miss lands on one of the ${candidates} candidates by luck: ${pct(near.luck)} (${candidates} × ${2 * near.window + 1} / 65,536). Support needs this under ${pct(SUPPORT_LUCK)}.`;
-  if (near.supported || near.within.length === 0) return base;
-  const w = widestSupportedWindow(candidates);
-  return `${base} Too many candidates for this window to count as support: ${w < 0 ? 'no window is narrow enough with this many candidates' : `a window of ${w} ${near.unit} or fewer would count`}.`;
+  return `A hit is a candidate whose play time is within this many ${byTime ? 'frames' : 'seed steps'} of your aim. It decides the verdict. "Show play times within" only decides how far from the aim the table shows times, and does not change the verdict.`;
 }
 
 /** "frames of the aimed time (08m 02s 03F)" or "seed steps of ECDD". */
@@ -92,6 +83,8 @@ export function Identify(props: {
   /** The Bias of each cue type, and a way to set one: for the suggested Bias under the near result. */
   bias?: { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
   /** Adds the result to the attempt log. `aim` is the Run's last aim when that is what was used. */
+  /** Goes to the Log tab, offered once something has been logged. */
+  onOpenLog?: () => void;
   onAddLog?: (found: Identification, aim: LastAim | null, derived: DerivedOutcome) => { attached: boolean };
 }) {
   const store = props.store ?? browserStore();
@@ -135,14 +128,16 @@ export function Identify(props: {
   const rangeLabel = s.range === 60 ? '1m' : `${s.range}s`;
 
   // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
-  const hint = near && !checking && props.bias ? biasHint({ listed, timesBySeed, aimFrames, near, pickedSeed: null, window: s.window }, props.lastAim) : null;
+  // It follows the clicked row. With no row clicked the line only asks for one.
+  const canHint = near !== null && !checking && props.bias !== undefined && aimFrames !== null && props.lastAim?.bias !== undefined;
+  const hint = canHint && markedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked, window: s.window }, props.lastAim) : null;
 
   /** Logs the attempt with the clicked candidate, or with no candidate (only the counts). */
   const addToLog = (pickedSeed: number | null) => {
     if (!props.onAddLog) return;
     const { found, derived } = buildLogEntry({ listed, first: entered[0], window: s.window, near, pickedSeed, timesBySeed, aimFrames, berryFilter: s.berry });
     const r = props.onAddLog(found, aimFrames !== null ? props.lastAim : null, derived);
-    setNote(r.attached ? 'Added to the attempt with this aim. See the Log tab.' : 'Added to the log as a new entry. See the Log tab.');
+    setNote(r.attached ? 'Added to the attempt with this aim.' : 'Added to the log as a new entry.');
   };
 
   return (
@@ -186,24 +181,22 @@ export function Identify(props: {
               <div class="stack">
               {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
                 <p class="status-line" data-testid="near-status">
-                  {near.supported ? <span class="tag ok">supported</span> : null}
                   <span>
                     {near.within.length > 0
                       ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
                       : <>No candidate within {near.window} {nearWhere(near, aim!, aimFrames)}. Nearest: {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
-                    {' '}<span data-testid="luck"><InfoTip text={luckText(near, listed.length)} /></span>
                   </span>
                 </p>
               ) : null}
               {hint && props.bias ? (
                 <p data-testid="bias-hint">
-                  {hint.picked ? 'The candidate you picked' : 'The nearest candidate'} was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
+                  The candidate you picked was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
                   {props.bias.byMode[hint.mode] === hint.suggested
                     ? <>{' '}Your {MODE_LABEL[hint.mode]} Bias is already {signed(hint.suggested)}.</>
                     : <>{' '}Try {MODE_LABEL[hint.mode]} Bias {signed(hint.suggested)} (it was {signed(hint.used)} for this attempt).{' '}
                       <button type="button" class="btn" onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {MODE_LABEL[hint.mode]} Bias to {signed(hint.suggested)}</button></>}
                 </p>
-              ) : null}
+              ) : canHint && !markedShown ? <p class="mute" data-testid="bias-hint-ask">Click a row for a Bias suggestion.</p> : null}
               </div>
             ) : null}
             <div class="row range-row">
@@ -216,7 +209,7 @@ export function Identify(props: {
               </div>
               <span class="mute small" data-testid="candidate-count">
                 {withTimes.length} {withTimes.length === 1 ? 'candidate' : 'candidates'}
-                {timesReady && hidden > 0 ? <>{' '}<span data-testid="hidden-tip"><InfoTip text={`${hidden} more ${hidden === 1 ? 'candidate matches' : 'candidates match'} these stats, but no save time gives ${hidden === 1 ? 'it' : 'them'} for this character. ${hidden === 1 ? 'It still counts' : 'They still count'} in the luck check (${listed.length} in all).`} /></span></> : null}
+                {timesReady && hidden > 0 ? <>{' '}<span data-testid="hidden-tip"><InfoTip text={`${hidden} more ${hidden === 1 ? 'candidate matches' : 'candidates match'} these stats, but no save time gives ${hidden === 1 ? 'it' : 'them'} for this character.`} /></span></> : null}
               </span>
             </div>
             {!props.hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
@@ -263,6 +256,7 @@ export function Identify(props: {
                 </button>
                 <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked ?? 'Only the counts are logged'} onClick={() => addToLog(null)}>Log without a candidate</button>
                 {note ? <span class="mute small" role="status">{note}</span> : null}
+                {note && props.onOpenLog ? <button type="button" class="btn" data-testid="open-log" onClick={props.onOpenLog}>Open the Log →</button> : null}
               </div>
             ) : null}
             {props.hasIds ? (
@@ -273,7 +267,7 @@ export function Identify(props: {
                   <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, TID {props.character.tid} SID {props.character.sid}).</p>
                   <ul class="mute small">
                     {s.observations.length < MAX_OBSERVATIONS ? <li>Several seeds can share the same stats. A second observation at another level separates them.</li> : null}
-                    <li>Candidates with no save time for this character are not listed (the count's tooltip says how many). They still count in the luck check. Rows with no time near the aim are greyed and moved down.</li>
+                    <li>Candidates with no save time for this character are not listed (the count's tooltip says how many). Rows with no time near the aim are greyed and moved down.</li>
                     <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
                     <li>They use the options and encounters of the last committed target. With no committed Run they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
                     {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}

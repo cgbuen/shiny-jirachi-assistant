@@ -560,7 +560,7 @@ Whole project since the C review, plus the service worker, `vercel.json` and sha
 - [x] **B3: Identify** hides candidates with no play time and says how many in a note, instead of a checkbox.
 - [x] **B4: Removed Practice.** It measured the page's own cue, not the console-side lag Bias has to absorb. Bias now comes from the Log shift.
 - [x] **B5: Suggested Bias on Identify.** From the last attempt only (picked candidate, or nearest when supported). The Run's aim now keeps the Bias and cue type it was armed with.
-- [ ] **B6: Suggested Bias in the Log Identified cell** (follow-up, same calculation, using the Bias stored on the entry).
+- [x] **B6: Suggested Bias in the Log Identified cell.** Done 22 Dec 2026 (see Next-step buttons and Bias below).
 - [ ] **B7: Look at B1 and B5 in a browser** (tooltip placement, the Identify line and its Set button after a real Run).
 - [x] **B8: Undo moved into the Game Options panel,** shown only after a re-submit with "The aim was moved from ...". The "Locked" message is gone (the panel collapses to one line before the lock could be reached).
 - [x] **B9: Identify tidied.** One summary line above the table (counts and hidden count), the pick hint and the no-TID note above the table, only Copy and Add to log below it, then the expandable (which now also explains hidden candidates).
@@ -612,3 +612,11 @@ Target: WCAG 2.2 AA. Found by reading the code and computing contrast, **not** b
 ### Font (owner request, 22 Dec 2026)
 - [x] **F1: FF Meta Pro via Adobe Fonts.** `index.html` links `https://use.typekit.net/oha1npf.css` (family `ff-meta-web-pro`, weights 400 and 700 only, so 500 shows as 400 and 600 as 700). `--sans` starts with it and falls back to system fonts. The offline build strips the link (`strip-icon-links` in `vite.config.ts`) and stays at zero network requests. SPEC runtime dependencies and the no-network rule now name the exception. Monospace stays the system font. Trade-offs: Adobe sees each visitor's IP and referrer, and the service worker ignores cross-origin requests, so the font is not cached for offline use (system fonts show instead). Test: `test/font.test.ts`. Looked at in a browser: both weights load.
 - [ ] **F2 (owner):** If the Adobe web project has a domain list, add `sja.cgbuen.io` (and `localhost` for dev), or the font will not load on the live site.
+
+### Next-step buttons and Bias (owner request, 22 Dec 2026)
+- [x] **N1: Identify button on the Done card.** "Identify the Jirachi →" appears after "Add to log", at the right end of the row. Not before logging, since Identify attaches to the logged attempt (before it would make a second entry without the run's cue snapshot).
+- [x] **N2: Open the Log button on Identify.** After "Log candidate" or "Log without a candidate" the note drops "See the Log tab." and an "Open the Log →" button follows it.
+- [x] **N3: Bias suggestion follows the clicked row.** No luck test. With no row clicked the line asks for one. Reproduced the owner's miss: a Hit window of 70 with 26 candidates put the chance by luck at 5.6%, over the 5% gate, so no line showed.
+- [x] **N4: Luck check removed from the UI.** The "supported" tag, the luck tooltip and the "widest window" text are gone, and the Log cell no longer says "near the aim". The stored `supported` field stays so old and new exports import. `widestSupportedWindow` and `SUPPORT_LUCK` in `core/identify.ts` are now unused by the UI: **owner decision** whether to delete them (and the field).
+- [x] **N5: Bias line in the Log.** Newest entry only, picked candidate only, using the entry's stored Bias and cue type. A link-style button as a fourth line in the Identified cell (that row grows by one line). Looked at in dark mode. Tests: `identify-log.test.ts` (4), `log-ui.test.tsx` (3), `identify-ui.test.tsx` rewritten for the pick.
+

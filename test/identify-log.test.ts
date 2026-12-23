@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { Attempt } from '../src/core/attemptlog';
+import { DEFAULT_PLAN } from '../src/core/flowplan';
 import { NO_EVS, findCandidates, nearTargetByTime, type Observation, type PlayTime } from '../src/core/identify';
-import { buildLogEntry, candidateFor, type LogInput } from '../src/state/identify-log';
+import { biasHint, biasHintFor, biasHintOfEntry, buildLogEntry, candidateFor, type LogInput } from '../src/state/identify-log';
 
 const LV5: Observation = { level: 5, stats: [26, 15, 13, 17, 15, 15], evs: NO_EVS, nature: 'Mild' };
 const listed = findCandidates([LV5]);
@@ -57,3 +59,36 @@ describe('buildLogEntry', () => {
     expect(derived.notes).toBe('');
   });
 });
+
+describe('suggested Bias', () => {
+  it('turns an early shift into a higher Bias and a late one into a lower Bias, for the cue type used', () => {
+    expect(biasHintFor(-15, 70, 0, 'visual')).toEqual({ shift: -15, mode: 'visual', used: 0, suggested: 15 });
+    expect(biasHintFor(9, 20, 4, 'audio')).toEqual({ shift: 9, mode: 'audio', used: 4, suggested: -5 });
+  });
+  it('gives nothing for no shift, a shift of 0, a miss beyond the window, or an attempt that kept no Bias or cue type', () => {
+    expect(biasHintFor(null, 20, 0, 'visual')).toBeNull();
+    expect(biasHintFor(0, 20, 0, 'visual')).toBeNull();
+    expect(biasHintFor(21, 20, 0, 'visual')).toBeNull();
+    expect(biasHintFor(-5, 20, undefined, 'visual')).toBeNull();
+    expect(biasHintFor(-5, 20, 0, undefined)).toBeNull();
+  });
+  it('on the Identify tab uses only the picked candidate, and never guesses from the nearest', () => {
+    const base = { listed, aimFrames: AIM, window: 20, timesBySeed: times([one.seed, AIM - 10]) };
+    expect(biasHint({ ...base, pickedSeed: one.seed }, { bias: 4, mode: 'audio' })).toMatchObject({ shift: -10, suggested: 14 });
+    expect(biasHint({ ...base, pickedSeed: null }, { bias: 4, mode: 'audio' })).toBeNull();
+    expect(biasHint({ ...base, pickedSeed: one.seed, aimFrames: null }, { bias: 4, mode: 'audio' })).toBeNull(); // a typed aim has no time
+    expect(biasHint({ ...base, pickedSeed: one.seed }, null)).toBeNull();
+  });
+  it('for a logged entry uses the picked candidate with the Bias and cue type the entry kept', () => {
+    const entry = (over: Partial<Attempt>): Attempt => ({
+      id: 'a', at: '2026-01-01T00:00:00.000Z', character: {} as never, constants: { ...DEFAULT_PLAN, biasFrames: 3 }, cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'both' },
+      idFrame: 1, aim: { frames: AIM, seed: one.seed }, outcome: { shiny: null, notes: '' }, identification: null, ...over,
+    });
+    const id = { candidates: 5, window: 20, supported: false, nearestSeed: one.seed, nearestDistance: 6, nearestUnit: 'frames' as const, level: 5 };
+    const cand = { seed: one.seed, frames: AIM + 6, shift: 6, changes: [] as string[] };
+    expect(biasHintOfEntry(entry({ identification: { ...id, picked: cand } }))).toEqual({ shift: 6, mode: 'both', used: 3, suggested: -3 });
+    expect(biasHintOfEntry(entry({ identification: { ...id, nearest: cand } }))).toBeNull();
+    expect(biasHintOfEntry(entry({ identification: null }))).toBeNull();
+  });
+});
+

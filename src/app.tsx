@@ -100,19 +100,19 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     ...(lastAim ? { ...lastAim.options, seenZigzagoon: lastAim.seen.zigzagoon, seenWurmple: lastAim.seen.wurmple, seenWingull: lastAim.seen.wingull } : {}),
   };
   const panels: Record<TabId, () => ComponentChildren> = {
-    run: () => <Run state={run} dispatch={dispatch} onLog={log.add} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
+    run: () => <Run state={run} dispatch={dispatch} onLog={log.add} onIdentify={() => setTab('identify')} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
       {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />,
     calculator: () => <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
       character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter}
+    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter} onOpenLog={() => setTab('log')}
       onAddLog={(found, aim, derived) => {
         const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim, ids), derived);
         log.replaceAll(r.attempts);
         return { attached: r.attached };
       }} />,
-    log: () => <Log log={log} />,
+    log: () => <Log log={log} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} />,
     timers: () => <Timers store={store} cue={cue} {...optional} />,
     settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
     about: () => <About />,

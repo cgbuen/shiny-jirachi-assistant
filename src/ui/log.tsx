@@ -8,6 +8,8 @@ import { copyText } from './clipboard';
 import { Card, InfoTip, Segmented } from './controls';
 import { SHIFT_TIP } from './help-text';
 import { downloadText } from './download';
+import { MODE_LABEL, type CueMode } from '../cues/gating';
+import { biasHintOfEntry } from '../state/identify-log';
 import type { AttemptLog } from './use-log';
 
 type Result = 'pending' | 'shiny' | 'not';
@@ -24,6 +26,8 @@ const whenTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { 
 const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)}.json`;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+/** The Bias of each cue type and a way to set one, for the suggestion on the newest entry. */
+type BiasControl = { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
 /** "(+9 frames, late)": a positive shift is a play time after the aimed time. */
 const shiftText = (n: number) => `(${signed(n)} frames${n === 0 ? '' : n > 0 ? ', late' : ', early'})`;
 
@@ -31,11 +35,11 @@ const shiftText = (n: number) => `(${signed(n)} frames${n === 0 ? '' : n > 0 ? '
  * The Identified cell: the candidate the player picked, or the one nearest the aim, with its play time and how many
  * frames off the aimed time it was. Entries with no candidate details (older ones, or no TID) show the counts instead.
  */
-function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
+function Identified(props: { found: Identification; aim: Attempt['aim']; bias?: BiasControl | undefined; attempt?: Attempt }) {
   const f = props.found;
   const shown = f.picked ?? f.nearest;
   const unit = f.nearestUnit === 'frames' ? 'frames' : 'seed steps'; // older entries measured seed steps
-  if (!shown) return <>{`${f.candidates} candidates, ${f.supported ? 'near the aim' : f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit} away`}`}</>;
+  if (!shown) return <>{`${f.candidates} candidates, ${f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit} away`}`}</>;
   // With a play time the offset in frames is already shown, so a seed distance is only for a candidate without one.
   const away = shown.shift !== null || !props.aim ? null : seedDistance(shown.seed, props.aim.seed);
   const more = [shown.berry, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
@@ -45,7 +49,19 @@ function Identified(props: { found: Identification; aim: Attempt['aim'] }) {
       {shown.frames === null || shown.shift === null ? null : <div><span class="nw">{shiftText(shown.shift)}</span></div>}
       {away === null ? null : <div><span class="nw">{`${away} seed steps away`}</span></div>}
       <div class="mute">{more.map((x, i) => <Fragment key={i}>{i > 0 ? ' · ' : null}<span class="nw">{x}</span></Fragment>)}</div>
+      {props.bias && props.attempt ? <BiasLine attempt={props.attempt} bias={props.bias} /> : null}
     </>
+  );
+}
+
+/** The Bias the picked candidate's shift suggests, with a button that sets it. Only the newest entry gets it, and it goes once Settings already has that Bias. */
+function BiasLine(props: { attempt: Attempt; bias: BiasControl }) {
+  const h = biasHintOfEntry(props.attempt);
+  if (!h || props.bias.byMode[h.mode] === h.suggested) return null;
+  return (
+    <div data-testid="log-bias">
+      <button type="button" class="btn link nw" onClick={() => props.bias.apply(h.mode, h.suggested)}>{`Set ${MODE_LABEL[h.mode]} Bias to ${signed(h.suggested)}`}</button>
+    </div>
   );
 }
 
@@ -69,7 +85,7 @@ function Editor(props: { attempt: Attempt; onSave: (outcome: Attempt['outcome'])
 }
 
 /** The Log tab: the banner, the list with edit and delete, export and import. */
-export function Log(props: { log: AttemptLog }) {
+export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
   const { log } = props;
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -124,7 +140,7 @@ export function Log(props: { log: AttemptLog }) {
             <table data-testid="log-table">
               <thead><tr><th>When</th><th>Character</th><th>Target</th><th>Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>
-                {sorted.map((a) => {
+                {sorted.map((a, row) => {
                   const r = toResult(a.outcome.shiny);
                   return (
                     <Fragment key={a.id}>
@@ -134,7 +150,7 @@ export function Log(props: { log: AttemptLog }) {
                         <td class="m">{a.aim ? <><div class="nw">{formatPlayTime(a.aim.frames)}</div><div class="nw">{`Seed ${hex4(a.aim.seed)}`}</div></> : '-'}</td>
                         <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div></> : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes log-notes">{a.outcome.notes}</div> : null}</td>
-                        <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} /> : '-'}</td>
+                        <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} bias={row === 0 ? props.bias : undefined} attempt={a} /> : '-'}</td>
                         <td>
                           <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
                           {' '}
