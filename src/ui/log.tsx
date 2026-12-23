@@ -151,13 +151,23 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
                         <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div></> : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes log-notes">{a.outcome.notes}</div> : null}</td>
                         <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} bias={row === 0 ? props.bias : undefined} attempt={a} /> : '-'}</td>
-                        <td>
-                          <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
-                          {' '}
-                          {deleting === a.id
-                            ? <><button type="button" class="btn link" onClick={() => { log.remove(a.id); setDeleting(null); setEditing(null); }}>confirm delete</button> <button type="button" class="btn link" onClick={() => setDeleting(null)}>keep</button></>
-                            : <button type="button" class="btn link" onClick={() => setDeleting(a.id)}>delete</button>}
+                        <td class="row-actions">
+                          {deleting === a.id ? (
+                            // The same two slots, the same widths, with the safe choice under the pointer: a double click on delete lands on keep.
+                            <>
+                              <button type="button" class="btn link danger" aria-label="confirm delete" title="Delete this entry" onClick={() => { log.remove(a.id); setDeleting(null); setEditing(null); }}>confirm</button>
+                              {' '}
+                              <button type="button" class="btn link" onClick={() => setDeleting(null)}>keep</button>
+                            </>
+                          ) : (
+                            <>
+                              <button type="button" class="btn link" onClick={() => setEditing(editing === a.id ? null : a.id)}>edit</button>
+                              {' '}
+                              <button type="button" class="btn link" onClick={() => setDeleting(a.id)}>delete</button>
+                            </>
+                          )}
                         </td>
+
                       </tr>
                       {editing === a.id ? (
                         <tr key={`${a.id}-edit`}><td colSpan={7}>

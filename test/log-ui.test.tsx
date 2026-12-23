@@ -231,6 +231,17 @@ describe('Log tab', () => {
     expect((store.dump().log as Attempt[])).toHaveLength(1);
   });
 
+  it('the confirm state keeps the same two slots: confirm first, keep where delete was, and no edit button', () => {
+    mount(withLog([entry()]));
+    goto('Log');
+    const names = () => within(rows()[0]!).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    expect(names()).toEqual(['edit', 'delete']);
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'delete' }));
+    expect(names()).toEqual(['confirm delete', 'keep']); // a quick double click on delete lands on keep
+    fireEvent.click(within(rows()[0]!).getByRole('button', { name: 'keep' }));
+    expect(names()).toEqual(['edit', 'delete']);
+  });
+
   describe('export and import', () => {
     const importFile = async (text: string) => {
       const input = screen.getByLabelText('Import file') as HTMLInputElement;
