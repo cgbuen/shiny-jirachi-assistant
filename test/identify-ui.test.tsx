@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
 import { formatPlayTime, hex4, type Character, type Clock } from '../src/core/checksum';
-import { DEFAULT_WINDOW, NO_EVS, findCandidates, loggedResult, playTimesFor, statsAt } from '../src/core/identify';
+import { NO_EVS, findCandidates, loggedResult, playTimesFor, statsAt } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
 import { natureIndex } from '../src/core/natures';
 import { NOTHING_SEEN } from '../src/core/nudge';
@@ -36,6 +36,8 @@ const mount = (extra: Partial<Parameters<typeof Identify>[0]> = {}, store = memo
   render(<Identify store={store} character={R} hasIds={true} lastAim={null} {...extra} />);
 
 /** Clicks the candidate row with this seed, as the player does to pick it. */
+/** The row tinted as the nearest to the aim. */
+const tinted = () => rows().filter((x) => x.classList.contains('center'));
 const pick = (hex: string) => fireEvent.click(rows().find((x) => x.children[0]!.textContent === hex)!);
 
 describe('Identify tab', () => {
@@ -138,21 +140,19 @@ describe('Identify tab', () => {
       expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last committed target'); // 2 digits is not a seed
       type(screen.getByLabelText('Seed (hex)'), '2354');
       expect(screen.getByTestId('aim-source').textContent).toBe('Using 2354 (typed).');
-      expect(screen.getByTestId('near-status').textContent).toContain('2354 (0)');
+      expect(tinted().map((x) => x.children[0]!.textContent)).toEqual(['2354']);
     });
 
-    it('shows no luck figure or support tag, however many candidates share the window', () => {
+    it('has no Hit window, luck figure, support tag or status sentence: the nearest row is just tinted', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       type(screen.getByLabelText('Seed (hex)'), '2354');
-      for (const w of ['20', '100']) {
-        type(screen.getByLabelText('Hit window'), w);
-        const text = screen.getByTestId('near-status').textContent!;
-        expect(text).toContain('2354 (0)');
-        expect(text).not.toContain('supported');
-        expect(screen.queryByTestId('luck')).toBeNull();
-        expect(screen.getByTestId('near-status').querySelector('.info')).toBeNull();
-      }
+      expect(screen.queryByTestId('near-status')).toBeNull();
+      expect(screen.queryByLabelText('Hit window')).toBeNull();
+      expect(screen.queryByTestId('luck')).toBeNull();
+      expect(document.body.textContent).not.toContain('supported');
+      expect(document.body.textContent).not.toContain('Nearest to');
+      expect(tinted()).toHaveLength(1);
     });
 
     describe('by time, once the play times are known', () => {
@@ -166,13 +166,12 @@ describe('Identify tab', () => {
       const lastAim = { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN };
       // F500's best time is 62 frames after the aimed time; no other candidate has a play time.
       const runner = { done: Promise.resolve([{ seed: 0xf500, frames: P + 62, changes: [] }]), cancel: () => {} };
-      it('measures the window in frames of play time, with the window labelled that way', async () => {
+      it('tints the nearest row once the play times are in, with the shift in its play time column', async () => {
         mount({ lastAim, timesRunner: (() => runner) as never });
         own();
-        expect((screen.getByLabelText('Hit window') as HTMLInputElement).value).toBe(String(DEFAULT_WINDOW));
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('No candidate within 20 frames of 08m 03s 00F. Nearest: F500, 62 frames away.'));
-        type(screen.getByLabelText('Hit window'), '100');
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('within 100 frames of 08m 03s 00F: F500 (+62).'));
+        await waitFor(() => expect(tinted().map((x) => x.children[0]!.textContent)).toEqual(['F500']));
+        expect(tinted()[0]!.children[5]!.textContent).toContain('(+62)');
+        expect(screen.queryByTestId('near-status')).toBeNull();
       });
       it('says it is checking while the play times are on their way, and uses seed steps if the search fails', async () => {
         mount({ lastAim, timesRunner: (() => ({ done: new Promise(() => {}), cancel: () => {} })) as never });
@@ -181,14 +180,17 @@ describe('Identify tab', () => {
         cleanup();
         mount({ lastAim, timesRunner: (() => ({ done: Promise.reject(new Error('boom')), cancel: () => {} })) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('seed steps'));
+        await waitFor(() => expect(screen.queryByTestId('near-status')).toBeNull());
+        expect(tinted()).toHaveLength(1); // measured in seed steps instead
       });
-      it('highlights the rows that are near in time', async () => {
-        mount({ lastAim, timesRunner: (() => runner) as never });
-        own();
-        type(screen.getByLabelText('Hit window'), '100');
-        await waitFor(() => expect(rows().find((x) => x.children[0]!.textContent === 'F500')!.className).toContain('center'));
-        expect(rows().filter((x) => x.classList.contains('center'))).toHaveLength(1);
+      it('tints only the one row nearest the aimed time', async () => {
+        const cs = findCandidates([{ level: 5, stats: [26, 15, 13, 17, 15, 15], evs: NO_EVS, nature: 'Mild' }]);
+        const times = [{ seed: cs[0]!.seed, frames: P + 30, changes: [] }, { seed: cs[1]!.seed, frames: P - 5, changes: [] }, { seed: cs[2]!.seed, frames: P + 6, changes: [] }];
+        mount({ lastAim, timesRunner: (() => ({ done: Promise.resolve(times), cancel: () => {} })) as never });
+        fillFive();
+        const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, '0');
+        await waitFor(() => expect(rows().filter((x) => x.classList.contains('center'))).toHaveLength(1));
+        expect(rows().find((x) => x.classList.contains('center'))!.children[0]!.textContent).toBe(hex(cs[1]!.seed));
       });
     });
 
@@ -204,62 +206,62 @@ describe('Identify tab', () => {
       const early = (by: number) => ({ done: Promise.resolve([{ seed: 0xf500, frames: P - by, changes: [] }]), cancel: () => {} });
       const bias = (byMode = { visual: 0, audio: 4, both: 0 }) => ({ byMode, apply: vi.fn() });
       /** Waits for the near check, then picks F500 the way the player does. */
-      const ready = async (text: string) => { await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain(text)); pick('F500'); };
+      const ready = async () => { await waitFor(() => expect(tinted().length).toBe(1)); pick('F500'); };
 
       it('asks for a row first, then says how early the picked candidate was and offers the Bias that would have fixed it', async () => {
         const b = bias();
         mount({ lastAim: aim(), bias: b, timesRunner: (() => early(10)) as never });
         own();
-        await waitFor(() => expect(screen.getByTestId('near-status').textContent).toContain('F500'));
+        await waitFor(() => expect(tinted().length).toBe(1));
         expect(screen.queryByTestId('bias-hint')).toBeNull();
         expect(screen.getByTestId('bias-hint-ask').textContent).toBe('Click a row for a Bias suggestion.');
         pick('F500');
         expect(screen.queryByTestId('bias-hint-ask')).toBeNull();
         expect(screen.getByTestId('bias-hint').textContent).toContain('The candidate you picked was 10 frames early.');
-        expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias +14 (it was +4 for this attempt)');
-        fireEvent.click(screen.getByRole('button', { name: 'Set Audio Bias to +14' }));
+        const link = screen.getByRole('button', { name: 'Set Audio Bias to +14' });
+        expect(link.className).toBe('textlink');
+        expect(link.getAttribute('title')).toBe('It was +4 for this attempt');
+        expect(screen.getByTestId('bias-hint').textContent).not.toContain('Try');
+        fireEvent.click(link);
         expect(b.apply).toHaveBeenCalledWith('audio', 14);
         pick('F500'); // a second click clears the pick, and the line asks again
         expect(screen.getByTestId('bias-hint-ask')).toBeTruthy();
       });
-      it('does not need the match to count as support: a wide window with many candidates still gives the hint', async () => {
-        mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(10)) as never });
-        own();
-        type(screen.getByLabelText('Hit window'), '70');
-        await ready('F500');
-        expect(screen.getByTestId('bias-hint').textContent).toContain('10 frames early');
-      });
       it('lowers the Bias for a late save, and says so instead of offering a button when it is already set', async () => {
         mount({ lastAim: aim({ bias: 0 }), bias: bias(), timesRunner: (() => early(-9)) as never });
         own();
-        await ready('F500');
+        await ready();
         expect(screen.getByTestId('bias-hint').textContent).toContain('9 frames late');
-        expect(screen.getByTestId('bias-hint').textContent).toContain('Try Audio Bias -9');
+        expect(screen.getByRole('button', { name: 'Set Audio Bias to -9' })).toBeTruthy();
         cleanup();
         mount({ lastAim: aim({ bias: 0 }), bias: bias({ visual: 0, audio: -9, both: 0 }), timesRunner: (() => early(-9)) as never });
         own();
-        await ready('F500');
+        await ready();
         expect(screen.getByTestId('bias-hint').textContent).toContain('Your Audio Bias is already -9.');
         expect(screen.queryByRole('button', { name: /Set Audio Bias/ })).toBeNull();
       });
-      it('says nothing for a Run that did not remember its Bias, a miss beyond the window, or an on-time save', async () => {
+      it('says nothing for a Run that did not remember its Bias', async () => {
         const { seed, frames, options, seen } = aim();
         const old = { seed, frames, options, seen };
         mount({ lastAim: old, bias: bias(), timesRunner: (() => early(10)) as never });
         own();
-        await ready('within 20 frames');
+        await ready();
         expect(screen.queryByTestId('bias-hint')).toBeNull();
         expect(screen.queryByTestId('bias-hint-ask')).toBeNull();
-        cleanup();
+      });
+      it('suggests for a picked candidate however far from the aim', async () => {
         mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(62)) as never });
         own();
-        await ready('62 frames away');
-        expect(screen.queryByTestId('bias-hint')).toBeNull();
-        cleanup();
+        await ready();
+        expect(screen.getByTestId('bias-hint').textContent).toContain('62 frames early');
+        expect(screen.getByRole('button', { name: 'Set Audio Bias to +66' })).toBeTruthy();
+      });
+      it('keeps the line, saying so, when the picked candidate was on the aimed time (the table does not move)', async () => {
         mount({ lastAim: aim(), bias: bias(), timesRunner: (() => early(0)) as never });
         own();
-        await ready('F500 (0)');
+        await ready();
         expect(screen.queryByTestId('bias-hint')).toBeNull();
+        expect(screen.getByTestId('bias-hint-ask').textContent).toContain('on the aimed time');
       });
     });
 

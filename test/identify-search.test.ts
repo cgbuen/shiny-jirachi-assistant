@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_FRAMES, checksumAt, playTimeFrames, type Character } from '../src/core/checksum';
 import {
-  DEFAULT_WINDOW, NO_EVS, allSpreads, findCandidates, insertBest, matches, nearTarget, nearTargetByTime, playTimesFor, seedDistance, statsAt,
+  NO_EVS, allSpreads, findCandidates, insertBest, matches, nearTarget, nearTargetByTime, playTimesFor, seedDistance, statsAt,
   loggedResult, observationNote, validateObservation, type Observation, type Six,
 } from '../src/core/identify';
 import { spreadOf } from '../src/core/jirachi';
@@ -119,43 +119,18 @@ describe('candidate search', () => {
 });
 
 describe('near-target check', () => {
-  it('luck is candidates * (2 * window + 1) / 65536, about 3.4% for 54 and window 20, 1.9% for the 31 Salac', () => {
-    const c = findCandidates([LV5]);
-    expect(nearTarget(c, 0xf500).luck).toBeCloseTo((54 * 41) / 65536, 12);
-    expect(nearTarget(c, 0xf500).luck * 100).toBeCloseTo(3.38, 2);
-    expect(nearTarget(findCandidates([LV5]).filter((c) => c.berry === 'Salac'), 0xf500).luck * 100).toBeCloseTo(1.94, 2);
-    expect(nearTarget(c, 0xf500, 0).luck).toBeCloseTo(54 / 65536, 12);
-    expect(DEFAULT_WINDOW).toBe(20);
-  });
-  it('is supported only when a candidate is within the window, with the distance and the nearest listed', () => {
+  it('finds the nearest candidate by seed distance, whatever its distance, and none when there are none', () => {
     const seeds = [0x1000, 0x1010, 0x2000].map(spreadOf);
-    const r = nearTarget(seeds, 0x1008, 8);
-    expect(r.supported).toBe(true);
-    expect(r.within.map((w) => [w.spread.seed, w.distance])).toEqual([[0x1000, 8], [0x1010, 8]]);
-    expect(nearTarget(seeds, 0x1008, 7).supported).toBe(false);
-    expect(nearTarget(seeds, 0x1008, 7).nearest).toMatchObject({ distance: 8, spread: { seed: 0x1000 } });
+    const r = nearTarget(seeds, 0x1008);
+    expect(r.unit).toBe('seed steps');
+    expect(r.nearest).toMatchObject({ distance: 8, spread: { seed: 0x1000 } }); // a tie goes to the lower seed
+    expect(nearTarget(seeds, 0x2100).nearest).toMatchObject({ distance: 0x100, spread: { seed: 0x2000 } });
     expect(nearTarget([], 5).nearest).toBeNull();
-    expect(nearTarget([], 5).luck).toBe(0);
   });
-  it('is not supported when so many candidates fill the window that a hit is likely by luck (5% or more)', () => {
-    const all = allSpreads();
-    const r = nearTarget(all, 0, 20);
-    expect(r.within.length).toBeGreaterThan(0);
-    expect(r.supported).toBe(false);
-    expect(r.luck).toBe(1);
-    // Just under the line is still supported: 3 candidates, window 400 is 3 * 801 / 65536 = 3.7%.
-    const few = nearTarget([0x1000, 0x2000, 0x3000].map(spreadOf), 0x1000, 400);
-    expect(few.luck).toBeLessThan(0.05);
-    expect(few.supported).toBe(true);
-    // 5% exactly is not under 5%: 41 candidates in a 1-wide window is 41/65536, so use a wide window instead.
-    expect(nearTarget([0x1000, 0x2000, 0x3000, 0x4000].map(spreadOf), 0x1000, 410).supported).toBe(false); // 4 * 821 / 65536 = 5.01%
-  });
-  it('distance wraps around the end of the 16 bit range, and the luck chance is capped at 1', () => {
+  it('distance wraps around the end of the 16 bit range', () => {
     expect(seedDistance(0xfffe, 0x0003)).toBe(5);
     expect(seedDistance(0x0003, 0xfffe)).toBe(5);
-    expect(nearTarget([spreadOf(0xfffe)], 0x0003, 5).supported).toBe(true);
-    expect(nearTarget([spreadOf(0xfffe)], 0x0003, 4).supported).toBe(false);
-    expect(nearTarget(allSpreads(), 0, 20).luck).toBe(1);
+    expect(nearTarget([spreadOf(0xfffe)], 0x0003).nearest).toMatchObject({ distance: 5 });
   });
 });
 
@@ -277,31 +252,13 @@ describe('near the aim by time', () => {
     expect(seedDistance(checksumAt(R, f), checksumAt(R, f - 20))).toBe(216);
     expect(seedDistance(checksumAt(R, f), checksumAt(R, f - 2))).toBe(2); // inside one second they agree
   });
-  it('counts a candidate by how many frames its play time is from the aimed time', () => {
-    const r = nearTargetByTime([a!, b!, c!], shifts, 20);
+  it('counts a candidate by how many frames its play time is from the aimed time, and picks the nearest', () => {
+    const r = nearTargetByTime([a!, b!, c!], shifts);
     expect(r.unit).toBe('frames');
-    expect(r.within.map((w) => [w.spread.seed, w.distance, w.shift])).toEqual([[0x7288, 20, -20]]);
     expect(r.nearest).toMatchObject({ distance: 20, shift: -20, spread: { seed: 0x7288 } });
-    expect(r.supported).toBe(true);
-    expect(r.window).toBe(20);
   });
-  it('the window is in frames: 19 misses the candidate 20 frames away, and a candidate with no play time never counts', () => {
-    const r = nearTargetByTime([a!, b!, c!], shifts, 19);
-    expect(r.within).toEqual([]);
-    expect(r.supported).toBe(false);
-    expect(r.nearest).toMatchObject({ distance: 20 });
-    const none = nearTargetByTime([c!], shifts, 1000);
-    expect(none.nearest).toBeNull();
-    expect(none.supported).toBe(false);
-  });
-  it('keeps the luck chance and the 5% rule of the seed version, and the seed version says its unit', () => {
-    const r = nearTargetByTime([a!, b!, c!], shifts, 20);
-    expect(r.luck).toBeCloseTo((3 * 41) / 65536, 12);
-    expect(nearTarget([a!], 0x7360, 300).unit).toBe('seed steps');
-    const many = allSpreads().slice(0, 100);
-    const wide = nearTargetByTime(many, new Map(many.map((s) => [s.seed, 3])), 20);
-    expect(wide.within).toHaveLength(100);
-    expect(wide.luck).toBeCloseTo((100 * 41) / 65536, 12);
-    expect(wide.supported).toBe(false); // 6.3% by luck is not under 5%
+  it('a candidate with no play time is never the nearest', () => {
+    expect(nearTargetByTime([c!], shifts).nearest).toBeNull();
+    expect(nearTargetByTime([b!, c!], shifts).nearest).toMatchObject({ distance: 500, spread: { seed: 0x1000 } });
   });
 });

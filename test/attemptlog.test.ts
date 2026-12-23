@@ -16,18 +16,24 @@ const attempt = (over: Partial<Attempt> = {}): Attempt => ({
   cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null }, idFrame: 4500,
   aim: { frames: 8 * 3600 + 2 * 60 + 27, seed: 0xf500 }, outcome: { shiny: null, notes: '' }, identification: null, ...over,
 });
-const ident = (supported: boolean) => ({ candidates: 54, window: 20, supported, nearestSeed: 0x2354, nearestDistance: 3, level: 5 });
+const ident = () => ({ candidates: 54, nearestSeed: 0x2354, nearestDistance: 3, level: 5 });
 
 describe('export and import', () => {
   const full = [
     attempt(),
-    attempt({ id: 'a2', at: '2026-02-01T00:00:00.000Z', idFrame: null, aim: null, outcome: { shiny: true, notes: 'Salac, 8min — ok' }, identification: ident(true) }),
+    attempt({ id: 'a2', at: '2026-02-01T00:00:00.000Z', idFrame: null, aim: null, outcome: { shiny: true, notes: 'Salac, 8min — ok' }, identification: ident() }),
     attempt({ id: 'a3', at: '2026-03-01T00:00:00.000Z', cues: { interval: 300, beeps: 3, flashMs: 50, latencyMs: -20, noFlash: true }, constants: { ...DEFAULT_PLAN, biasFrames: -5.97 } }),
   ];
   it('round trips the cue type and audio delay, and still reads an entry without them', () => {
     const withMode = [attempt({ cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'both', audioLatencyMs: 90 } })];
     expect(parseLog(serializeLog(withMode))).toEqual({ ok: true, attempts: withMode });
     expect(parseLog(serializeLog([attempt()]))).toMatchObject({ ok: true }); // the base entry has neither
+  });
+  it('reads an older entry that stored `supported`, and drops the field', () => {
+    const old = JSON.stringify({ format: LOG_FORMAT, version: 1, attempts: [{ ...attempt(), identification: { ...ident(), supported: true } }] });
+    const r = parseLog(old);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.attempts[0]!.identification).toEqual(ident());
   });
   it('round trips losslessly', () => {
     const text = serializeLog(full);
@@ -97,41 +103,41 @@ describe('validation', () => {
     expect(bad({ aim: { frames: 1, seed: 65536 } })).toBe('aim is not valid');
     expect(bad({ outcome: { shiny: 'yes', notes: '' } })).toBe('outcome is not valid');
     expect(bad({ outcome: { shiny: null, notes: 'x'.repeat(MAX_NOTES + 1) } })).toBe('outcome is not valid');
-    expect(bad({ identification: { ...ident(true), candidates: -1 } })).toBe('identification is not valid');
-    expect(bad({ identification: { ...ident(true), level: 0 } })).toBe('identification level is not valid');
+    expect(bad({ identification: { ...ident(), candidates: -1 } })).toBe('identification is not valid');
+    expect(bad({ identification: { ...ident(), level: 0 } })).toBe('identification level is not valid');
     expect(bad({ identification: 5 })).toBe('identification is not valid');
   });
   it('keeps the picked candidate of an identification, and old entries without one stay valid', () => {
     const picked = { seed: 0x7338, frames: 8 * 3600 + 4 * 60 + 2, shift: 62, changes: ['Sound → Stereo'] };
-    const a = validateAttempt({ ...attempt(), identification: { ...ident(true), picked } }) as Attempt;
+    const a = validateAttempt({ ...attempt(), identification: { ...ident(), picked } }) as Attempt;
     expect(a.identification!.picked).toEqual(picked);
-    const old = validateAttempt({ ...attempt(), identification: ident(true) }) as Attempt;
+    const old = validateAttempt({ ...attempt(), identification: ident() }) as Attempt;
     expect(old.identification!.picked).toBeUndefined();
     const unknown = { seed: 0x7338, frames: null, shift: null, changes: [] };
-    expect((validateAttempt({ ...attempt(), identification: { ...ident(true), picked: unknown } }) as Attempt).identification!.picked).toEqual(unknown);
-    expect((validateAttempt({ ...attempt(), identification: { ...ident(true), picked: null } }) as Attempt).identification!.picked).toBeUndefined();
+    expect((validateAttempt({ ...attempt(), identification: { ...ident(), picked: unknown } }) as Attempt).identification!.picked).toEqual(unknown);
+    expect((validateAttempt({ ...attempt(), identification: { ...ident(), picked: null } }) as Attempt).identification!.picked).toBeUndefined();
   });
   it('keeps the nearest candidate with its play time and berry, and rejects a bad one', () => {
     const nearest = { seed: 0xece1, frames: 8 * 3600 + 2 * 60 + 7, shift: 4, changes: [], berry: 'Ganlon' };
-    const a = validateAttempt({ ...attempt(), identification: { ...ident(true), nearest } }) as Attempt;
+    const a = validateAttempt({ ...attempt(), identification: { ...ident(), nearest } }) as Attempt;
     expect(a.identification!.nearest).toEqual(nearest);
     expect(a.identification!.picked).toBeUndefined();
-    const bad = (n: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), nearest: n } });
+    const bad = (n: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(), nearest: n } });
     expect(bad({ ...nearest, berry: 'Oran' })).toBe('nearest candidate is not valid');
     expect(bad({ ...nearest, seed: -1 })).toBe('nearest candidate is not valid');
-    const picked = (berry: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), picked: { ...nearest, berry } } });
+    const picked = (berry: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(), picked: { ...nearest, berry } } });
     expect((picked('Salac') as Attempt).identification!.picked!.berry).toBe('Salac');
     expect(picked(7)).toBe('picked candidate is not valid');
   });
   it('keeps the unit of the nearest distance, and rejects an unknown one', () => {
-    const withUnit = (nearestUnit: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), nearestUnit } });
+    const withUnit = (nearestUnit: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(), nearestUnit } });
     expect((withUnit('frames') as Attempt).identification!.nearestUnit).toBe('frames');
     expect((withUnit(undefined) as Attempt).identification!.nearestUnit).toBeUndefined(); // older entries: seed steps
     expect(withUnit('furlongs')).toBe('identification is not valid');
   });
   it('rejects a picked candidate that is not valid', () => {
     const p = { seed: 0x7338, frames: 100, shift: 5, changes: [] };
-    const withPicked = (picked: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(true), picked } });
+    const withPicked = (picked: unknown) => validateAttempt({ ...attempt(), identification: { ...ident(), picked } });
     for (const x of [5, { ...p, seed: 65536 }, { ...p, frames: 216000 }, { ...p, shift: 1.5 }, { ...p, changes: 'Sound' }, { ...p, changes: [3] },
       { ...p, changes: ['x'.repeat(61)] }, { ...p, changes: Array(7).fill('Sound') }]) {
       expect(withPicked(x)).toBe('picked candidate is not valid');

@@ -46,7 +46,7 @@ describe('Log tab', () => {
 
   it('suggests the Bias on the newest entry only, from its picked candidate, and drops the line once Settings has it', () => {
     const picked = (shift: number) => ({ seed: 0x788c, frames: P + shift, shift, changes: [] as string[] });
-    const id = (shift: number) => ({ candidates: 26, window: 70, supported: false, nearestSeed: 0x788c, nearestDistance: Math.abs(shift), nearestUnit: 'frames' as const, level: 5, picked: picked(shift) });
+    const id = (shift: number) => ({ candidates: 26, nearestSeed: 0x788c, nearestDistance: Math.abs(shift), nearestUnit: 'frames' as const, level: 5, picked: picked(shift) });
     const cues = { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'visual' as const };
     mount(withLog([
       entry({ id: 'new', at: '2026-02-01T00:00:00.000Z', cues, identification: id(-15) }),
@@ -62,14 +62,22 @@ describe('Log tab', () => {
     expect(panel('settings').getAllByLabelText(/^Bias/).map((x) => (x as HTMLInputElement).value)).toContain('15'); // the Visual Bias
   });
 
-  it('suggests no Bias for an entry with no picked candidate, no cue type, or a shift beyond its window', () => {
+  it('names the Both cue type as Audio & Visual on the Bias button, drawn as a text link', () => {
+    const cues = { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'both' as const };
+    const picked = { seed: 0x7369, frames: P + 9, shift: 9, changes: [] as string[] };
+    mount(withLog([entry({ cues, identification: { candidates: 167, nearestSeed: 0x7369, nearestDistance: 9, nearestUnit: 'frames', level: 5, picked } })]));
+    goto('Log');
+    const b = panel('log').getByRole('button', { name: 'Set Audio & Visual Bias to -9' });
+    expect(b.className).toBe('textlink');
+  });
+
+  it('suggests no Bias for an entry with no picked candidate or no cue type', () => {
     const cues = { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'visual' as const };
     const picked = { seed: 0x788c, frames: P - 15, shift: -15, changes: [] as string[] };
-    const base = { candidates: 26, window: 70, supported: false, nearestSeed: 0x788c, nearestDistance: 15, nearestUnit: 'frames' as const, level: 5 };
+    const base = { candidates: 26, nearestSeed: 0x788c, nearestDistance: 15, nearestUnit: 'frames' as const, level: 5 };
     for (const e of [
       entry({ cues, identification: { ...base, nearest: picked } }), // nearest, not picked
       entry({ identification: { ...base, picked } }), // an entry from before cue types
-      entry({ cues, identification: { ...base, window: 10, picked } }), // 15 frames is beyond a window of 10
     ]) {
       cleanup();
       mount(withLog([e]));
@@ -79,7 +87,7 @@ describe('Log tab', () => {
   });
 
   it('lists saved entries newest first with the target, timing and result', () => {
-    mount(withLog([entry(), entry({ id: 'e2', at: '2026-02-01T00:00:00.000Z', outcome: { shiny: false, notes: 'missed by 3' }, aim: null, identification: { candidates: 54, window: 20, supported: false, nearestSeed: 0x2354, nearestDistance: 9, level: 5 } })]));
+    mount(withLog([entry(), entry({ id: 'e2', at: '2026-02-01T00:00:00.000Z', outcome: { shiny: false, notes: 'missed by 3' }, aim: null, identification: { candidates: 54, nearestSeed: 0x2354, nearestDistance: 9, level: 5 } })]));
     goto('Log');
     const r = rows();
     expect(r).toHaveLength(2);
@@ -102,7 +110,7 @@ describe('Log tab', () => {
 
   it('keeps each play time, pair and tag in one piece so a narrow window wraps between them, not inside them', () => {
     const picked = { seed: 0x3546, berry: 'Salac' as const, frames: P + 9, shift: 9, changes: [] };
-    mount(withLog([entry({ identification: { candidates: 31, window: 20, supported: false, nearestSeed: 0x3546, nearestDistance: 9, nearestUnit: 'frames', level: 5, picked } })]));
+    mount(withLog([entry({ identification: { candidates: 31, nearestSeed: 0x3546, nearestDistance: 9, nearestUnit: 'frames', level: 5, picked } })]));
     goto('Log');
     const whole = [...rows()[0]!.querySelectorAll('.nw')].map((e) => e.textContent);
     expect(whole).toContain('08m 02s 27F'); // the target time
@@ -117,7 +125,7 @@ describe('Log tab', () => {
 
   it('shows the picked candidate with how many frames off it was, and the option changes it needed', () => {
     const picked = { seed: 0x7338, frames: P + 62, shift: 62, changes: ['Sound → Stereo'] };
-    mount(withLog([entry({ identification: { candidates: 34, window: 1000, supported: false, nearestSeed: 0x73b6, nearestDistance: 384, level: 5, picked } })]));
+    mount(withLog([entry({ identification: { candidates: 34, nearestSeed: 0x73b6, nearestDistance: 384, level: 5, picked } })]));
     goto('Log');
     const text = rows()[0]!.textContent!;
     expect(text).toContain(`picked 7338 · ${formatPlayTime(P + 62)}(+62 frames, late)`);
@@ -127,8 +135,8 @@ describe('Log tab', () => {
   });
   it('shows a pick without an aimed time as just the seed, and a negative offset with a minus', () => {
     mount(withLog([
-      entry({ id: 'p1', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: null, shift: null, changes: [] } } }),
-      entry({ id: 'p2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: P - 5, shift: -5, changes: [] } } }),
+      entry({ id: 'p1', identification: { candidates: 3, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: null, shift: null, changes: [] } } }),
+      entry({ id: 'p2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0x2354, frames: P - 5, shift: -5, changes: [] } } }),
     ]));
     goto('Log');
     expect(rows()[0]!.textContent).toContain(`picked 2354 · ${formatPlayTime(P - 5)}(-5 frames, early)`);
@@ -137,8 +145,8 @@ describe('Log tab', () => {
   });
   it('an entry measured in frames says frames, and a candidate with no play time shows its distance in seed steps', () => {
     mount(withLog([
-      entry({ id: 'u1', identification: { candidates: 5, window: 20, supported: false, nearestSeed: 0x2354, nearestDistance: 20, nearestUnit: 'frames', level: 5 } }),
-      entry({ id: 'u2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0xf4ff, frames: null, shift: null, changes: [] } } }),
+      entry({ id: 'u1', identification: { candidates: 5, nearestSeed: 0x2354, nearestDistance: 20, nearestUnit: 'frames', level: 5 } }),
+      entry({ id: 'u2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 3, nearestSeed: null, nearestDistance: null, level: 5, picked: { seed: 0xf4ff, frames: null, shift: null, changes: [] } } }),
     ]));
     goto('Log');
     expect(rows()[1]!.textContent).toContain('5 candidates, 20 frames away');
@@ -148,8 +156,8 @@ describe('Log tab', () => {
   it('with no pick it shows the nearest candidate, its berry and how far it is, and says when it is the aimed seed', () => {
     const nearest = { seed: 0xf500, berry: 'Ganlon' as const, frames: P + 4, shift: 4, changes: [] };
     mount(withLog([
-      entry({ id: 'n1', identification: { candidates: 32, window: 1000, supported: false, nearestSeed: 0xf500, nearestDistance: 0, level: 5, nearest } }),
-      entry({ id: 'n2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 32, window: 1000, supported: false, nearestSeed: 0x7338, nearestDistance: 9, level: 5, nearest: { ...nearest, seed: 0x7338, changes: ['Frame type → 5'] } } }),
+      entry({ id: 'n1', identification: { candidates: 32, nearestSeed: 0xf500, nearestDistance: 0, level: 5, nearest } }),
+      entry({ id: 'n2', at: '2026-02-01T00:00:00.000Z', identification: { candidates: 32, nearestSeed: 0x7338, nearestDistance: 9, level: 5, nearest: { ...nearest, seed: 0x7338, changes: ['Frame type → 5'] } } }),
     ]));
     goto('Log');
     const hit = rows()[1]!.textContent!; // newest first
@@ -166,7 +174,7 @@ describe('Log tab', () => {
 
   it('puts the date, time, starter, clock, target and seed, and frame and offset each on their own line, and says nothing early or late for an exact hit', () => {
     const picked = { seed: 0xf500, frames: P, shift: 0, changes: [] };
-    mount(withLog([entry({ outcome: { shiny: null, notes: 'Lv 5, Mild\n26/15/13/17/15/15' }, identification: { candidates: 1, window: 20, supported: true, nearestSeed: 0xf500, nearestDistance: 0, nearestUnit: 'frames', level: 5, picked } })]));
+    mount(withLog([entry({ outcome: { shiny: null, notes: 'Lv 5, Mild\n26/15/13/17/15/15' }, identification: { candidates: 1, nearestSeed: 0xf500, nearestDistance: 0, nearestUnit: 'frames', level: 5, picked } })]));
     goto('Log');
     const cells = [...rows()[0]!.children] as HTMLElement[];
     const lines = (c: HTMLElement) => [...c.querySelectorAll(':scope > div')].map((d) => d.textContent);
@@ -479,7 +487,7 @@ describe('hooks from Run and Identify', () => {
     expect(id.getByText(/Added to the attempt with this aim/).textContent).toBe('Added to the attempt with this aim.');
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1); // attached, not a second entry
-    expect(log[0]!.identification).toMatchObject({ supported: true, nearestSeed: aim.seed, nearestDistance: 0, nearestUnit: 'frames', level: 50 });
+    expect(log[0]!.identification).toMatchObject({ nearestSeed: aim.seed, nearestDistance: 0, nearestUnit: 'frames', level: 50 });
     goto('Log');
     expect(rows()[0]!.textContent).toContain('nearest F500');
     expect(rows()[0]!.textContent).toContain('(0 frames)');
@@ -525,7 +533,7 @@ describe('hooks from Run and Identify', () => {
     expect(id.getByText(/Added to the log as a new entry/).textContent).toBe('Added to the log as a new entry.');
     const log = store.dump().log as Attempt[];
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, supported: false, level: 5 } });
+    expect(log[0]).toMatchObject({ aim: null, identification: { candidates: 54, level: 5 } });
     // None of the 54 candidates is shiny, so the result is known without being typed in.
     expect(log[0]!.outcome).toEqual({ shiny: false, notes: 'Lv 5, Mild\n26/15/13/17/15/15' });
     goto('Log');

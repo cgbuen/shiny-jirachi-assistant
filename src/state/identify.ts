@@ -1,6 +1,6 @@
 import type { Berry } from '../core/jirachi';
 import { NATURES, natureIndex } from '../core/natures';
-import { DEFAULT_WINDOW, NO_EVS, type Observation, type Six } from '../core/identify';
+import { NO_EVS, type Observation, type Six } from '../core/identify';
 import type { IdRow } from '../core/gen3';
 import { clampInt } from '../core/u32';
 import { NOTHING_SEEN, type Seen } from '../core/nudge';
@@ -25,7 +25,6 @@ export interface IdentifyState {
   berry: 'any' | Berry;
   /** Aimed seed typed by the user as hex, or '' to use the last armed target. */
   aim: string;
-  window: number;
   /** Also search every option combination for play times (slow). */
   tune: boolean;
   /** Play times shown within this many seconds of the aimed time, or 0 for all of them. */
@@ -39,7 +38,7 @@ export const DEFAULT_RANGE_S = 5;
 export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
-  observations: [emptyObservation()], berry: 'any', aim: '', window: DEFAULT_WINDOW, tune: false, range: DEFAULT_RANGE_S,
+  observations: [emptyObservation()], berry: 'any', aim: '', tune: false, range: DEFAULT_RANGE_S,
 };
 
 export const MAX_OBSERVATIONS = 2;
@@ -65,19 +64,14 @@ function parseObs(raw: unknown): ObsForm {
   };
 }
 
-/** Largest near window the field accepts. 100 frames is about 1.7s, already far wider than a good miss. */
-export const MAX_WINDOW = 100;
-
 export function parseIdentify(raw: unknown): IdentifyState {
   const r = isRecord(raw) ? raw : {};
   const d = DEFAULT_IDENTIFY;
   const obs = Array.isArray(r.observations) ? r.observations.slice(0, MAX_OBSERVATIONS).map(parseObs) : [];
-  const num = (v: unknown, lo: number, hi: number, def: number) => (typeof v === 'number' && Number.isFinite(v) ? clampInt(v, lo, hi) : def);
   return {
     observations: obs.length > 0 ? obs : [emptyObservation()],
     berry: r.berry === 'Salac' || r.berry === 'Ganlon' ? r.berry : 'any',
     aim: typeof r.aim === 'string' && /^[0-9a-fA-F]{0,4}$/.test(r.aim.trim()) ? r.aim.trim().toUpperCase() : d.aim,
-    window: num(r.window, 0, MAX_WINDOW, d.window),
     tune: r.tune === true,
     range: RANGE_CHOICES.find((v) => v === r.range) ?? DEFAULT_RANGE_S,
   };

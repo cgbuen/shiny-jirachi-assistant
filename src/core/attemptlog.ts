@@ -34,9 +34,6 @@ export interface PickedCandidate {
 export interface Identification {
   /** Candidate seeds for the observed stats (after any berry filter). */
   candidates: number;
-  window: number;
-  /** A candidate lay within `window` of the aimed seed. */
-  supported: boolean;
   nearestSeed: number | null;
   /** In frames when `nearestUnit` is "frames", otherwise in seed steps (older entries). */
   nearestDistance: number | null;
@@ -143,14 +140,14 @@ function identification(v: unknown): Identification | null | string {
   if (v === null) return null;
   if (!isRec(v)) return 'identification is not valid';
   const seedOrNull = (x: unknown) => x === null || isInt(x, 0, 0xffff);
-  if (!isInt(v.candidates, 0, 65536) || !isInt(v.window, 0, 65536) || typeof v.supported !== 'boolean') return 'identification is not valid';
+  if (!isInt(v.candidates, 0, 65536) ) return 'identification is not valid';
   if (!seedOrNull(v.nearestSeed) || !(v.nearestDistance === null || isInt(v.nearestDistance, 0, v.nearestUnit === 'frames' ? MAX_FRAMES : 32768))) return 'identification is not valid';
   if (!(v.level === null || isInt(v.level, 1, 100))) return 'identification level is not valid';
   if (!(v.nearestUnit === undefined || v.nearestUnit === 'frames')) return 'identification is not valid';
   const pk = candidate(v.picked, 'picked'); if (typeof pk === 'string') return pk;
   const nr = candidate(v.nearest, 'nearest'); if (typeof nr === 'string') return nr;
   return {
-    candidates: v.candidates, window: v.window, supported: v.supported, nearestSeed: v.nearestSeed as number | null,
+    candidates: v.candidates, nearestSeed: v.nearestSeed as number | null,
     nearestDistance: v.nearestDistance as number | null, ...(v.nearestUnit === 'frames' ? { nearestUnit: 'frames' as const } : {}), level: v.level as number | null, ...(pk ? { picked: pk } : {}), ...(nr ? { nearest: nr } : {}),
   };
 }

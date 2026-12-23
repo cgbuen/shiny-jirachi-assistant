@@ -8,7 +8,7 @@ import { copyText } from './clipboard';
 import { Card, InfoTip, Segmented } from './controls';
 import { SHIFT_TIP } from './help-text';
 import { downloadText } from './download';
-import { MODE_LABEL, type CueMode } from '../cues/gating';
+import { BIAS_NAME, type CueMode } from '../cues/gating';
 import { biasHintOfEntry } from '../state/identify-log';
 import type { AttemptLog } from './use-log';
 
@@ -60,7 +60,7 @@ function BiasLine(props: { attempt: Attempt; bias: BiasControl }) {
   if (!h || props.bias.byMode[h.mode] === h.suggested) return null;
   return (
     <div data-testid="log-bias">
-      <button type="button" class="btn link nw" onClick={() => props.bias.apply(h.mode, h.suggested)}>{`Set ${MODE_LABEL[h.mode]} Bias to ${signed(h.suggested)}`}</button>
+      <button type="button" class="textlink" onClick={() => props.bias.apply(h.mode, h.suggested)}>{`Set ${BIAS_NAME[h.mode]} Bias to ${signed(h.suggested)}`}</button>
     </div>
   );
 }

@@ -82,22 +82,22 @@ export function usePlayTimes(p: {
 
 /**
  * Near the aim: by frames of play time when the aimed time and the play times are known (a miss that crosses a
- * second is far in seed steps but near in time), otherwise by seed steps. `byTime` says which, and `checking` that
+ * second is far in seed steps but near in time), otherwise by seed steps. `checking` says that
  * the by-time check is still waiting for the play times.
  */
 export function useNear(p: {
-  aim: number | null; aimFrames: number | null; listed: readonly Spread[]; window: number; hasIds: boolean;
+  aim: number | null; aimFrames: number | null; listed: readonly Spread[]; hasIds: boolean;
   timesError: string | null; playTimesIn: boolean; timesBySeed: ReadonlyMap<number, PlayTime[]>;
-}): { near: NearTarget | null; byTime: boolean; checking: boolean } {
-  const { aim, aimFrames, listed, window, playTimesIn, timesBySeed } = p;
+}): { near: NearTarget | null; checking: boolean } {
+  const { aim, aimFrames, listed, playTimesIn, timesBySeed } = p;
   const byTime = p.hasIds && aimFrames !== null && p.timesError === null;
   const near = useMemo(() => {
     if (aim === null || listed.length === 0) return null;
-    if (!byTime) return nearTarget(listed, aim, window);
+    if (!byTime) return nearTarget(listed, aim);
     if (!playTimesIn) return null;
     const shifts = new Map<number, number>();
     for (const c of listed) { const best = timesBySeed.get(c.seed)?.[0]; if (best) shifts.set(c.seed, best.frames - aimFrames!); }
-    return nearTargetByTime(listed, shifts, window);
-  }, [aim, listed, window, byTime, playTimesIn, timesBySeed, aimFrames]);
-  return { near, byTime, checking: byTime && !playTimesIn && listed.length > 0 };
+    return nearTargetByTime(listed, shifts);
+  }, [aim, listed, byTime, playTimesIn, timesBySeed, aimFrames]);
+  return { near, checking: byTime && !playTimesIn && listed.length > 0 };
 }

@@ -10,7 +10,6 @@ export interface LogInput {
   listed: readonly Spread[];
   /** The first observation entered (the level and the note come from it), if any. */
   first: Observation | undefined;
-  window: number;
   near: NearTarget | null;
   pickedSeed: number | null;
   timesBySeed: ReadonlyMap<number, PlayTime[]>;
@@ -40,7 +39,7 @@ export function buildLogEntry(i: LogInput): { found: Identification; derived: De
   const nearestSeed = i.near?.nearest?.spread.seed;
   const nearestShown = nearestSeed !== undefined && (i.timesBySeed.get(nearestSeed)?.length ?? 0) > 0;
   const found: Identification = {
-    candidates: i.listed.length, window: i.window, supported: i.near?.supported ?? false,
+    candidates: i.listed.length,
     nearestSeed: nearestSeed ?? null, nearestDistance: i.near?.nearest?.distance ?? null,
     ...(i.near?.unit === 'frames' ? { nearestUnit: 'frames' as const } : {}), level: i.first?.level ?? null,
     ...(i.pickedSeed === null ? {} : { picked: candidateFor(i.pickedSeed, i) }),
@@ -58,22 +57,22 @@ export interface BiasHint { shift: number; mode: CueMode; used: number; suggeste
 
 /**
  * The Bias a picked candidate's shift suggests, for the cue type and Bias the attempt used. Only a candidate the player
- * picked counts (nothing is guessed from the nearest one), and only within the window: a far miss is a different problem
- * from timing. Null with no shift, a shift of 0, or when the attempt did not keep its Bias or cue type.
+ * picked counts (nothing is guessed from the nearest one), at any distance: the player chose it. Null with no shift, a
+ * shift of 0, or when the attempt did not keep its Bias or cue type.
  */
-export function biasHintFor(shift: number | null | undefined, window: number, used: number | undefined, mode: CueMode | undefined): BiasHint | null {
-  if (shift === null || shift === undefined || shift === 0 || Math.abs(shift) > window || used === undefined || mode === undefined) return null;
+export function biasHintFor(shift: number | null | undefined, used: number | undefined, mode: CueMode | undefined): BiasHint | null {
+  if (shift === null || shift === undefined || shift === 0 || used === undefined || mode === undefined) return null;
   return { shift, mode, used, suggested: suggestedBias(shift, used) };
 }
 
 /** The hint on the Identify tab: the clicked row's shift against the last aim's Bias. */
-export function biasHint(i: Pick<LogInput, 'listed' | 'timesBySeed' | 'aimFrames' | 'window'> & { pickedSeed: number | null }, aim: Pick<LastAim, 'bias' | 'mode'> | null): BiasHint | null {
+export function biasHint(i: Pick<LogInput, 'listed' | 'timesBySeed' | 'aimFrames'> & { pickedSeed: number | null }, aim: Pick<LastAim, 'bias' | 'mode'> | null): BiasHint | null {
   if (aim === null || i.aimFrames === null || i.pickedSeed === null) return null;
-  return biasHintFor(candidateFor(i.pickedSeed, i).shift, i.window, aim.bias, aim.mode);
+  return biasHintFor(candidateFor(i.pickedSeed, i).shift, aim.bias, aim.mode);
 }
 
 /** The hint for a logged entry: the candidate picked then, with the Bias and cue type the entry kept. */
 export function biasHintOfEntry(a: Attempt): BiasHint | null {
   const f = a.identification;
-  return f?.picked ? biasHintFor(f.picked.shift, f.window, a.constants.biasFrames, a.cues.mode) : null;
+  return f?.picked ? biasHintFor(f.picked.shift, a.constants.biasFrames, a.cues.mode) : null;
 }

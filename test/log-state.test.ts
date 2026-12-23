@@ -18,7 +18,7 @@ function armed(extra: RunAction[] = []): RunState {
     { type: 'arm', now: 1000, frame: frameFor(4500, DEFAULT_PLAN), cfg: variableConfig(offsetMs(P, DEFAULT_PLAN), DEFAULT_PLAN.fps) });
   return run(s, ...extra);
 }
-const found = (over: Partial<Identification> = {}): Identification => ({ candidates: 54, window: 20, supported: true, nearestSeed: 0x2354, nearestDistance: 3, level: 5, ...over });
+const found = (over: Partial<Identification> = {}): Identification => ({ candidates: 54, nearestSeed: 0x2354, nearestDistance: 3, level: 5, ...over });
 
 describe('attemptFromRun', () => {
   it('is null before there is a TID, a target or an armed engine', () => {

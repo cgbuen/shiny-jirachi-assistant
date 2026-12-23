@@ -15,7 +15,7 @@ const times = (...t: [number, number, string[]?][]): Map<number, PlayTime[]> => 
   return m;
 };
 const input = (over: Partial<LogInput> = {}): LogInput => ({
-  listed, first: LV5, window: 20, near: null, pickedSeed: null, timesBySeed: new Map(), aimFrames: null, berryFilter: 'any', ...over,
+  listed, first: LV5, near: null, pickedSeed: null, timesBySeed: new Map(), aimFrames: null, berryFilter: 'any', ...over,
 });
 
 describe('candidateFor', () => {
@@ -30,9 +30,9 @@ describe('candidateFor', () => {
 });
 
 describe('buildLogEntry', () => {
-  it('counts the candidates and keeps the window and level, with no pick or nearest when there is nothing to show', () => {
+  it('counts the candidates and keeps the level, with no pick or nearest when there is nothing to show', () => {
     const { found, derived } = buildLogEntry(input());
-    expect(found).toEqual({ candidates: 54, window: 20, supported: false, nearestSeed: null, nearestDistance: null, level: 5 });
+    expect(found).toEqual({ candidates: 54, nearestSeed: null, nearestDistance: null, level: 5 });
     expect(derived).toEqual({ shiny: false, notes: 'Lv 5, Mild\n26/15/13/17/15/15' });
   });
   it('keeps the picked candidate, and leaves its berry out of the notes', () => {
@@ -42,13 +42,13 @@ describe('buildLogEntry', () => {
     expect(derived.notes).toBe('Lv 5, Mild\n26/15/13/17/15/15');
   });
   it('keeps the nearest candidate in frames when it has a play time, and says so with the unit', () => {
-    const near = nearTargetByTime(listed, new Map([[one.seed, 4], [other.seed, -30]]), 20);
+    const near = nearTargetByTime(listed, new Map([[one.seed, 4], [other.seed, -30]]));
     const { found } = buildLogEntry(input({ near, aimFrames: AIM, timesBySeed: times([one.seed, AIM + 4], [other.seed, AIM - 30]) }));
-    expect(found).toMatchObject({ supported: near.supported, nearestSeed: one.seed, nearestDistance: 4, nearestUnit: 'frames' });
+    expect(found).toMatchObject({ nearestSeed: one.seed, nearestDistance: 4, nearestUnit: 'frames' });
     expect(found.nearest).toMatchObject({ seed: one.seed, frames: AIM + 4, shift: 4 });
   });
   it('does not keep a nearest candidate that has no play time, and then the note may name the berry', () => {
-    const near = nearTargetByTime(listed, new Map([[one.seed, 4]]), 20);
+    const near = nearTargetByTime(listed, new Map([[one.seed, 4]]));
     const { found, derived } = buildLogEntry(input({ near, aimFrames: AIM, timesBySeed: new Map(), berryFilter: 'Ganlon', listed: listed.filter((c) => c.berry === 'Ganlon') }));
     expect(found.nearest).toBeUndefined();
     expect(derived.notes).toBe('Lv 5, Ganlon, Mild\n26/15/13/17/15/15');
@@ -62,18 +62,18 @@ describe('buildLogEntry', () => {
 
 describe('suggested Bias', () => {
   it('turns an early shift into a higher Bias and a late one into a lower Bias, for the cue type used', () => {
-    expect(biasHintFor(-15, 70, 0, 'visual')).toEqual({ shift: -15, mode: 'visual', used: 0, suggested: 15 });
-    expect(biasHintFor(9, 20, 4, 'audio')).toEqual({ shift: 9, mode: 'audio', used: 4, suggested: -5 });
+    expect(biasHintFor(-15, 0, 'visual')).toEqual({ shift: -15, mode: 'visual', used: 0, suggested: 15 });
+    expect(biasHintFor(9, 4, 'audio')).toEqual({ shift: 9, mode: 'audio', used: 4, suggested: -5 });
   });
-  it('gives nothing for no shift, a shift of 0, a miss beyond the window, or an attempt that kept no Bias or cue type', () => {
-    expect(biasHintFor(null, 20, 0, 'visual')).toBeNull();
-    expect(biasHintFor(0, 20, 0, 'visual')).toBeNull();
-    expect(biasHintFor(21, 20, 0, 'visual')).toBeNull();
-    expect(biasHintFor(-5, 20, undefined, 'visual')).toBeNull();
-    expect(biasHintFor(-5, 20, 0, undefined)).toBeNull();
+  it('gives nothing for no shift, a shift of 0, or an attempt that kept no Bias or cue type, and a far miss still gets one', () => {
+    expect(biasHintFor(null, 0, 'visual')).toBeNull();
+    expect(biasHintFor(0, 0, 'visual')).toBeNull();
+    expect(biasHintFor(-5, undefined, 'visual')).toBeNull();
+    expect(biasHintFor(-5, 0, undefined)).toBeNull();
+    expect(biasHintFor(138, 0, 'audio')).toMatchObject({ shift: 138, suggested: -138 });
   });
   it('on the Identify tab uses only the picked candidate, and never guesses from the nearest', () => {
-    const base = { listed, aimFrames: AIM, window: 20, timesBySeed: times([one.seed, AIM - 10]) };
+    const base = { listed, aimFrames: AIM, timesBySeed: times([one.seed, AIM - 10]) };
     expect(biasHint({ ...base, pickedSeed: one.seed }, { bias: 4, mode: 'audio' })).toMatchObject({ shift: -10, suggested: 14 });
     expect(biasHint({ ...base, pickedSeed: null }, { bias: 4, mode: 'audio' })).toBeNull();
     expect(biasHint({ ...base, pickedSeed: one.seed, aimFrames: null }, { bias: 4, mode: 'audio' })).toBeNull(); // a typed aim has no time
@@ -84,7 +84,7 @@ describe('suggested Bias', () => {
       id: 'a', at: '2026-01-01T00:00:00.000Z', character: {} as never, constants: { ...DEFAULT_PLAN, biasFrames: 3 }, cues: { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'both' },
       idFrame: 1, aim: { frames: AIM, seed: one.seed }, outcome: { shiny: null, notes: '' }, identification: null, ...over,
     });
-    const id = { candidates: 5, window: 20, supported: false, nearestSeed: one.seed, nearestDistance: 6, nearestUnit: 'frames' as const, level: 5 };
+    const id = { candidates: 5, nearestSeed: one.seed, nearestDistance: 6, nearestUnit: 'frames' as const, level: 5 };
     const cand = { seed: one.seed, frames: AIM + 6, shift: 6, changes: [] as string[] };
     expect(biasHintOfEntry(entry({ identification: { ...id, picked: cand } }))).toEqual({ shift: 6, mode: 'both', used: 3, suggested: -3 });
     expect(biasHintOfEntry(entry({ identification: { ...id, nearest: cand } }))).toBeNull();

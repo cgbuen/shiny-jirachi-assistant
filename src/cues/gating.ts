@@ -7,6 +7,8 @@ export const FAST_INTERVAL_MS = 334;
 export type CueMode = 'visual' | 'audio' | 'both';
 export const CUE_MODES: readonly CueMode[] = ['visual', 'audio', 'both'];
 export const MODE_LABEL: Record<CueMode, string> = { visual: 'Visual', audio: 'Audio', both: 'Both' };
+/** The cue type as it reads before "Bias" in a sentence or button: "Both" alone would not say what it covers. */
+export const BIAS_NAME: Record<CueMode, string> = { visual: 'Visual', audio: 'Audio', both: 'Audio & Visual' };
 
 /** The four beeps bundled with the original FlowTimer. */
 export const BEEP_IDS = ['ping1', 'ping2', 'click1', 'clack'] as const;

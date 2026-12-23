@@ -4,14 +4,14 @@ import { type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
-  MAX_OBSERVATIONS, MAX_WINDOW, RANGE_CHOICES, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
+  MAX_OBSERVATIONS, RANGE_CHOICES, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
 import type { DerivedOutcome, Identification } from '../core/attemptlog';
 import { Tip } from './tip';
 import { biasHint, buildLogEntry } from '../state/identify-log';
-import { MODE_LABEL, type CueMode } from '../cues/gating';
+import { BIAS_NAME, type CueMode } from '../cues/gating';
 import { useCandidates, useNear, usePlayTimes } from './use-identify';
 import { Card, Check, FieldGroup, InfoTip, NumberField, Segmented, TextField } from './controls';
 
@@ -23,14 +23,6 @@ const NATURES_A_Z = [...NATURES].sort((a, b) => a.localeCompare(b));
 const SECOND_LEVEL = 10;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
-
-function windowTip(byTime: boolean): string {
-  return `A hit is a candidate whose play time is within this many ${byTime ? 'frames' : 'seed steps'} of your aim. It decides the verdict. "Show play times within" only decides how far from the aim the table shows times, and does not change the verdict.`;
-}
-
-/** "frames of the aimed time (08m 02s 03F)" or "seed steps of ECDD". */
-const nearWhere = (near: { unit: 'seed steps' | 'frames' }, aim: number, aimFrames: number | null): string =>
-  near.unit === 'frames' ? `frames of ${formatPlayTime(aimFrames!)}` : `seed steps of ${hex4(aim)}`;
 
 /** A play time, with its distance from the aimed time (when known) and its option changes. */
 function timeLabel(t: PlayTime, aimFrames: number | null): string {
@@ -109,7 +101,7 @@ export function Identify(props: {
   const { times, timesError, timesProgress, timesBySeed, playTimesIn } = usePlayTimes({
     character: props.character, hasIds: props.hasIds, tune: s.tune, aimFrames, listed, runner: props.timesRunner,
   });
-  const { near, byTime, checking } = useNear({ aim, aimFrames, listed, window: s.window, hasIds: props.hasIds, timesError, playTimesIn, timesBySeed });
+  const { near, checking } = useNear({ aim, aimFrames, listed, hasIds: props.hasIds, timesError, playTimesIn, timesBySeed });
   // Add to log needs the play times (a typed aim records them too) and a list that matches what is typed.
   const scanning = props.hasIds && timesError === null && !playTimesIn && listed.length > 0;
   const addBlocked = catchingUp ? 'Wait a moment: the list is catching up with what you typed.'
@@ -130,12 +122,12 @@ export function Identify(props: {
   // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
   // It follows the clicked row. With no row clicked the line only asks for one.
   const canHint = near !== null && !checking && props.bias !== undefined && aimFrames !== null && props.lastAim?.bias !== undefined;
-  const hint = canHint && markedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked, window: s.window }, props.lastAim) : null;
+  const hint = canHint && markedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked }, props.lastAim) : null;
 
   /** Logs the attempt with the clicked candidate, or with no candidate (only the counts). */
   const addToLog = (pickedSeed: number | null) => {
     if (!props.onAddLog) return;
-    const { found, derived } = buildLogEntry({ listed, first: entered[0], window: s.window, near, pickedSeed, timesBySeed, aimFrames, berryFilter: s.berry });
+    const { found, derived } = buildLogEntry({ listed, first: entered[0], near, pickedSeed, timesBySeed, aimFrames, berryFilter: s.berry });
     const r = props.onAddLog(found, aimFrames !== null ? props.lastAim : null, derived);
     setNote(r.attached ? 'Added to the attempt with this aim.' : 'Added to the log as a new entry.');
   };
@@ -179,24 +171,16 @@ export function Identify(props: {
           <>
             {checking || near || hint ? (
               <div class="stack">
-              {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : near ? (
-                <p class="status-line" data-testid="near-status">
-                  <span>
-                    {near.within.length > 0
-                      ? <>{near.within.length === 1 ? 'A candidate is' : `${near.within.length} candidates are`} within {near.window} {nearWhere(near, aim!, aimFrames)}: {near.within.map((w) => `${hex4(w.spread.seed)} (${w.shift === undefined ? w.distance : signed(w.shift)})`).join(', ')}.</>
-                      : <>No candidate within {near.window} {nearWhere(near, aim!, aimFrames)}. Nearest: {near.nearest ? `${hex4(near.nearest.spread.seed)}, ${near.nearest.distance} ${near.unit === 'frames' ? 'frames' : 'seed steps'} away` : 'none'}.</>}
-                  </span>
-                </p>
-              ) : null}
+              {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : null}
               {hint && props.bias ? (
                 <p data-testid="bias-hint">
                   The candidate you picked was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
-                  {props.bias.byMode[hint.mode] === hint.suggested
-                    ? <>{' '}Your {MODE_LABEL[hint.mode]} Bias is already {signed(hint.suggested)}.</>
-                    : <>{' '}Try {MODE_LABEL[hint.mode]} Bias {signed(hint.suggested)} (it was {signed(hint.used)} for this attempt).{' '}
-                      <button type="button" class="btn" onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {MODE_LABEL[hint.mode]} Bias to {signed(hint.suggested)}</button></>}
+                  {' '}{props.bias.byMode[hint.mode] === hint.suggested
+                    ? <>Your {BIAS_NAME[hint.mode]} Bias is already {signed(hint.suggested)}.</>
+                    : <button type="button" class="textlink" title={`It was ${signed(hint.used)} for this attempt`}
+                        onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {BIAS_NAME[hint.mode]} Bias to {signed(hint.suggested)}</button>}
                 </p>
-              ) : canHint && !markedShown ? <p class="mute" data-testid="bias-hint-ask">Click a row for a Bias suggestion.</p> : null}
+              ) : canHint ? <p class="mute" data-testid="bias-hint-ask">{markedShown ? 'The candidate you picked was on the aimed time, so no Bias change is needed.' : 'Click a row for a Bias suggestion.'}</p> : null}
               </div>
             ) : null}
             <div class="row range-row">
@@ -205,7 +189,6 @@ export function Identify(props: {
                   <Segmented<string> label="Show play times within" name="identify-range" value={String(s.range)} onChange={(v) => set({ range: Number(v) })}
                     options={RANGE_CHOICES.map((v) => ({ value: String(v), label: v === 0 ? 'All' : v === 60 ? '1m' : `${v}s` }))} />
                 ) : null}
-                {aim !== null ? <NumberField label="Hit window" tip={windowTip(byTime)} id="id-window" narrow value={s.window} min={0} max={MAX_WINDOW} onChange={(window) => set({ window })} /> : null}
               </div>
               <span class="mute small" data-testid="candidate-count">
                 {withTimes.length} {withTimes.length === 1 ? 'candidate' : 'candidates'}
@@ -231,7 +214,7 @@ export function Identify(props: {
                     const outside = far ? 0 : all_.length - ts.length;
                     return (
                       <tr key={c.seed} data-testid={`row-${hex4(c.seed)}`} onClick={() => setMarked(marked === c.seed ? null : c.seed)}
-                        class={['pick', near?.within.some((w) => w.spread.seed === c.seed) ? 'center' : far ? 'far' : '', marked === c.seed ? 'sel' : ''].filter(Boolean).join(' ')}>
+                        class={['pick', far ? 'far' : near?.nearest?.spread.seed === c.seed ? 'center' : '', marked === c.seed ? 'sel' : ''].filter(Boolean).join(' ')}>
                         <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
                         <td class="m">{c.ivs.join('/')}</td>
                         {props.hasIds ? <td class="m">
@@ -255,7 +238,7 @@ export function Identify(props: {
                   {markedShown && marked !== null ? <>Log candidate <span class="mono">{hex4(marked)}</span></> : 'Log candidate'}
                 </button>
                 <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked ?? 'Only the counts are logged'} onClick={() => addToLog(null)}>Log without a candidate</button>
-                {note ? <span class="mute small" role="status">{note}</span> : null}
+                {note ? <span class="sr-only" role="status">{note}</span> : null}
                 {note && props.onOpenLog ? <button type="button" class="btn" data-testid="open-log" onClick={props.onOpenLog}>Open the Log →</button> : null}
               </div>
             ) : null}

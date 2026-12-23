@@ -67,57 +67,36 @@ export const seedDistance = (a: number, b: number): number => {
   return Math.min(d, 65536 - d);
 };
 
-export const DEFAULT_WINDOW = 20;
-/** A near miss only counts as support when a hit by luck is less likely than this. */
-export const SUPPORT_LUCK = 0.05;
-
 /** A candidate and how far it is from the aim: in `unit`, with the signed frames when measured by time. */
 export interface NearEntry { spread: Spread; distance: number; /** Play time minus aimed time, when measured by time. */ shift?: number }
 
 export interface NearTarget {
-  /** Candidates within `window` of the aim, nearest first. */
-  within: NearEntry[];
   /** The nearest candidate to the aim, whatever its distance, or null with none to measure. */
   nearest: NearEntry | null;
-  /** Chance that at least this many fall in the window by luck: candidates * (2w+1) / 65536, capped at 1. */
-  luck: number;
-  window: number;
-  /** What `distance` and `window` count: seed steps (checksum values), or frames of play time. */
+  /** What `distance` counts: seed steps (checksum values), or frames of play time. */
   unit: 'seed steps' | 'frames';
-  /** "supported": a candidate is within the window of the aim, and that would be unlikely by luck (under SUPPORT_LUCK). */
-  supported: boolean;
-}
-
-const luckOf = (candidates: number, w: number) => Math.min(1, (candidates * (2 * w + 1)) / 65536);
-
-function summarise(ranked: NearEntry[], candidates: number, window: number, unit: NearTarget['unit']): NearTarget {
-  const w = Math.max(0, Math.floor(window));
-  const within = ranked.filter((r) => r.distance <= w);
-  const luck = luckOf(candidates, w);
-  return { within, nearest: ranked[0] ?? null, window: w, unit, supported: within.length > 0 && luck < SUPPORT_LUCK, luck };
 }
 
 /**
  * Near the aimed seed, by seed distance. One frame is one step only inside a second, so a miss that crosses a
  * second boundary looks far (20 frames early can be 216 steps). Prefer `nearTargetByTime` when play times are known.
  */
-export function nearTarget(candidates: readonly Spread[], aimSeed: number, window: number = DEFAULT_WINDOW): NearTarget {
+export function nearTarget(candidates: readonly Spread[], aimSeed: number): NearTarget {
   const ranked = candidates.map((spread) => ({ spread, distance: seedDistance(spread.seed, aimSeed) }))
     .sort((a, b) => a.distance - b.distance || a.spread.seed - b.spread.seed);
-  return summarise(ranked, candidates.length, window, 'seed steps');
+  return { nearest: ranked[0] ?? null, unit: 'seed steps' };
 }
 
 /**
  * Near the aimed time, by frames of play time. `shifts` holds each candidate's play time minus the aimed time
- * (its best play time: fewest option changes, then nearest). A candidate with no play time cannot be near. The luck
- * chance is the same formula: a window of 2w+1 frames holds 2w+1 seeds.
+ * (its best play time: fewest option changes, then nearest). A candidate with no play time cannot be nearest.
  */
-export function nearTargetByTime(candidates: readonly Spread[], shifts: ReadonlyMap<number, number>, window: number = DEFAULT_WINDOW): NearTarget {
+export function nearTargetByTime(candidates: readonly Spread[], shifts: ReadonlyMap<number, number>): NearTarget {
   const ranked = candidates.flatMap((spread) => {
     const shift = shifts.get(spread.seed);
     return shift === undefined ? [] : [{ spread, distance: Math.abs(shift), shift }];
   }).sort((a, b) => a.distance - b.distance || a.spread.seed - b.spread.seed);
-  return summarise(ranked, candidates.length, window, 'frames');
+  return { nearest: ranked[0] ?? null, unit: 'frames' };
 }
 
 export interface PlayTime {
@@ -216,7 +195,3 @@ export function observationNote(o: Observation, candidates: readonly Spread[], p
  * so an early save raises it by the miss. Rounded to two places like the Settings field.
  */
 export const suggestedBias = (shift: number, used: number): number => Math.round((used - shift) * 100) / 100;
-
-/** The widest window (frames or seed steps) in which a hit among `candidates` still counts as support, or -1 for none. */
-export const widestSupportedWindow = (candidates: number): number =>
-  candidates <= 0 ? Infinity : Math.max(-1, Math.floor(((SUPPORT_LUCK * 65536) / candidates - 1) / 2 - 1e-9));
