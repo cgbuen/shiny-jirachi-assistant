@@ -417,6 +417,20 @@ describe('no good path', () => {
     await waitFor(() => expect(screen.getByTestId('back-to-options')).toBeTruthy()); // the other starters and clocks stay one click away
   });
 
+  it('changing the starter in the Plan step after a target was picked opens on the options again when the new choice has no good path', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], minCoverage: 9 }));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(screen.getByTestId('use-option')); // Keep
+    await waitFor(() => expect(screen.getByTestId('use-target')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(screen.getByTestId('use-target'));
+    fireEvent.click(run().getByRole('button', { name: 'Pick a different target' }));
+    await waitFor(() => expect(screen.getByTestId('back-to-options')).toBeTruthy(), { timeout: 30_000 });
+    fireEvent.click(within(stepEl('plan')).getByText('edit'));
+    fireEvent.click(within(stepEl('plan')).getByLabelText('Torchic'));
+    await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
+    expect(screen.queryByTestId('back-to-options')).toBeNull();
+  });
+
   it('keeps the options as they were while the timer runs, dims a row whose best target has passed, and Update list refreshes them', async () => {
     const start = playTimeFrames(8, 0, 0);
     const fixed = fixedPlanRunner(Array.from({ length: 20 }, (_, i) => start + i * 600)).runner; // coverage 8, so minimum 9 is never met

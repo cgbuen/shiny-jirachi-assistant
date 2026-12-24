@@ -77,9 +77,13 @@ export function TargetStep(props: {
   const spacingChoice = SPACINGS.find((x) => x.value === spacing) ?? SPACINGS[1];
   // Which view of this step: the starter and clock options, or the targets for the current choice. Not set (null) it follows
   // the result: options when there is no good path, targets otherwise. Use and Keep go to the targets, Back to the options.
-  const [chosenView, setView] = useState<'options' | 'targets' | null>(null);
-  const [autoView, setAutoView] = useState<'options' | 'targets' | null>(null); // the first result, kept so the view does not flip as the timer runs
-  useEffect(() => { setView(null); setAutoView(null); }, [identity]);
+  // Both are tied to the TID row and the starter and clock, so changing the starter or clock (the Plan step's change) starts a fresh look at the new combination.
+  const viewKey = `${identity}|${prefKey}`;
+  const [viewPick, setViewPick] = useState<{ key: string; view: 'options' | 'targets' } | null>(null);
+  const chosenView = viewPick !== null && viewPick.key === viewKey ? viewPick.view : null;
+  const setView = (view: 'options' | 'targets', key: string = viewKey) => setViewPick({ key, view });
+  const [auto, setAuto] = useState<{ key: string; view: 'options' | 'targets' } | null>(null); // the first result, kept so the view does not flip as the timer runs
+  const autoView = auto !== null && auto.key === viewKey ? auto.view : null;
   // Which rows are listed, and in what order, is fixed when the list is made (opening the step, or changing the starter, clock,
   // spacing or view) so rows do not move or swap while the timer runs. Each row still turns "too close" or "too late" where it
   // stands. "Update list" makes the list again from the current time.
@@ -93,7 +97,7 @@ export function TargetStep(props: {
   useEffect(() => { if (prefRows && (snap === null || snap.key !== snapKey)) setSnap({ key: snapKey, nb }); }, [snapKey]);
   const pref = prefRows ? summarize(s.plan.starter, s.plan.clock, prefRows, t, listNb) : null;
   const needAll = pref !== null && !pref.meetsMinimum;
-  useEffect(() => { if (autoView === null && pref !== null) setAutoView(needAll && !s.settled ? 'options' : 'targets'); }, [pref !== null, identity]);
+  useEffect(() => { if (autoView === null && pref !== null) setAuto({ key: viewKey, view: needAll && !s.settled ? 'options' : 'targets' }); }, [pref !== null, viewKey]);
 
   const missing = STARTERS.flatMap((st) => CLOCKS.map((c) => ({ starter: st, clock: c })))
     .filter((x) => (needAll || comboKey(x.starter, x.clock) === prefKey) && rows[comboKey(x.starter, x.clock)] === undefined);
@@ -250,7 +254,7 @@ export function TargetStep(props: {
         <div class="stack capped sticky-bar" data-testid="option-actions">
           <div class="row table-actions">
             <button type="button" class="btn primary" data-testid="use-option" disabled={chosen === null}
-              onClick={() => { if (chosen === null) return; if (!chosenIsCurrent) dispatch({ type: 'plan', patch: { starter: chosen.starter, clock: chosen.clock } }); setView('targets'); }}>
+              onClick={() => { if (chosen === null) return; if (!chosenIsCurrent) dispatch({ type: 'plan', patch: { starter: chosen.starter, clock: chosen.clock } }); setView('targets', `${identity}|${comboKey(chosen.starter, chosen.clock)}`); }}>
               {chosen === null ? 'Use' : `${chosenIsCurrent ? 'Keep' : 'Use'} ${chosen.starter} · ${chosen.clock}`}
             </button>
           </div>

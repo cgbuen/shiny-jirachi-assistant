@@ -313,4 +313,11 @@ describe('armed nudge actions', () => {
     expect(run(s, { type: 'abort' }, { type: 'changeId' }).settled).toBe(false);
     expect(initialRun().settled).toBe(false);
   });
+  it('changing the starter or clock unsettles them, but a change to nothing does not', () => {
+    const s = run(armed(), { type: 'abort' });
+    expect(s.settled).toBe(true);
+    const other = s.plan.starter === 'Torchic' ? 'Mudkip' : 'Torchic';
+    expect(run(s, { type: 'plan', patch: { starter: other } }).settled).toBe(false);
+    expect(run(s, { type: 'plan', patch: { starter: s.plan.starter } }).settled).toBe(true);
+  });
 });

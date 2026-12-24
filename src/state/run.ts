@@ -98,7 +98,7 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       const plan = { ...s.plan, ...patch };
       // A target was chosen for the old starter and clock, so it no longer applies.
       const moved = plan.starter !== s.plan.starter || plan.clock !== s.plan.clock;
-      if (moved && (s.step === 'arm' || s.step === 'target') && !s.armed) return { ...s, plan, target: null, armError: null, step: 'target' };
+      if (moved && (s.step === 'arm' || s.step === 'target') && !s.armed) return { ...s, plan, target: null, armError: null, step: 'target', settled: false };
       return { ...s, plan };
     }
     case 'confirmPlan':
