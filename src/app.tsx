@@ -106,7 +106,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter} onOpenLog={() => setTab('log')}
+    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter} runKey={run.startedAt} onOpenLog={() => setTab('log')}
       onAddLog={(found, aim, derived) => {
         const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim, ids), derived);
         log.replaceAll(r.attempts);

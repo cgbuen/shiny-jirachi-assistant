@@ -36,8 +36,8 @@ const mount = (extra: Partial<Parameters<typeof Identify>[0]> = {}, store = memo
   render(<Identify store={store} character={R} hasIds={true} lastAim={null} {...extra} />);
 
 /** Clicks the candidate row with this seed, as the player does to pick it. */
-/** The row tinted as the nearest to the aim. */
-const tinted = () => rows().filter((x) => x.classList.contains('center'));
+/** The row chosen for Log candidate: the one nearest the aim until another is clicked. */
+const tinted = () => rows().filter((x) => x.classList.contains('sel'));
 const pick = (hex: string) => fireEvent.click(rows().find((x) => x.children[0]!.textContent === hex)!);
 
 describe('Identify tab', () => {
@@ -143,7 +143,7 @@ describe('Identify tab', () => {
       expect(tinted().map((x) => x.children[0]!.textContent)).toEqual(['2354']);
     });
 
-    it('has no Hit window, luck figure, support tag or status sentence: the nearest row is just tinted', () => {
+    it('has no Hit window, luck figure, support tag or status sentence: the nearest row is chosen', () => {
       mount({ lastAim: { seed: 0xf500, frames: 1, options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
       type(screen.getByLabelText('Seed (hex)'), '2354');
@@ -183,14 +183,14 @@ describe('Identify tab', () => {
         await waitFor(() => expect(screen.queryByTestId('near-status')).toBeNull());
         expect(tinted()).toHaveLength(1); // measured in seed steps instead
       });
-      it('tints only the one row nearest the aimed time', async () => {
+      it('chooses only the one row nearest the aimed time', async () => {
         const cs = findCandidates([{ level: 5, stats: [26, 15, 13, 17, 15, 15], evs: NO_EVS, nature: 'Mild' }]);
         const times = [{ seed: cs[0]!.seed, frames: P + 30, changes: [] }, { seed: cs[1]!.seed, frames: P - 5, changes: [] }, { seed: cs[2]!.seed, frames: P + 6, changes: [] }];
         mount({ lastAim, timesRunner: (() => ({ done: Promise.resolve(times), cancel: () => {} })) as never });
         fillFive();
         const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, '0');
-        await waitFor(() => expect(rows().filter((x) => x.classList.contains('center'))).toHaveLength(1));
-        expect(rows().find((x) => x.classList.contains('center'))!.children[0]!.textContent).toBe(hex(cs[1]!.seed));
+        await waitFor(() => expect(tinted()).toHaveLength(1));
+        expect(tinted()[0]!.children[0]!.textContent).toBe(hex(cs[1]!.seed));
       });
     });
 
@@ -224,8 +224,8 @@ describe('Identify tab', () => {
         expect(screen.getByTestId('bias-hint').textContent).not.toContain('Try');
         fireEvent.click(link);
         expect(b.apply).toHaveBeenCalledWith('audio', 14);
-        pick('F500'); // a second click clears the pick, and the line asks again
-        expect(screen.getByTestId('bias-hint-ask')).toBeTruthy();
+        pick('F500'); // a second click keeps the pick, and the line stays
+        expect(screen.getByTestId('bias-hint')).toBeTruthy();
       });
       it('lowers the Bias for a late save, and says so instead of offering a button when it is already set', async () => {
         mount({ lastAim: aim({ bias: 0 }), bias: bias(), timesRunner: (() => early(-9)) as never });
@@ -360,16 +360,32 @@ describe('Identify tab', () => {
         return onAddLog;
       };
       const logRow = () => { fireEvent.click(f500Row()); fireEvent.click(screen.getByTestId('log-candidate')); }; // click the candidate, then Log candidate under the table
-      it('Log candidate logs the clicked candidate with its offset and changes (disabled until one is clicked), and Log without a candidate logs none', async () => {
+      it('Log candidate logs the chosen candidate (the nearest until another is clicked) with its offset and changes, and Log without a candidate logs none', async () => {
         const onAddLog = mountPicking();
         await waitFor(() => expect(f500Cell()).toContain('(+62)'));
-        expect((screen.getByTestId('log-candidate') as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByTestId('log-candidate') as HTMLButtonElement).disabled).toBe(false); // the nearest candidate is chosen already
+        expect(screen.getByTestId('log-candidate').textContent).toBe('Log candidate F500');
         expect(rows().every((r) => r.querySelector('button') === null)).toBe(true); // the rows hold no buttons
         logRow();
         expect(screen.getByTestId('log-candidate').textContent).toBe('Log candidate F500');
         expect(onAddLog.mock.calls[0]![0]).toMatchObject({ picked: { seed: 0xf500, frames: P + 62, shift: 62, changes: [] } });
         fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         expect(onAddLog.mock.calls[1]![0].picked).toBeUndefined();
+      });
+      it('shows Open the Log only after logging in this identification, and not again once a new Run starts', async () => {
+        const { runner } = stub();
+        const props = {
+          store: memoryStore(), character: R, hasIds: true, timesRunner: runner, onOpenLog: vi.fn(),
+          onAddLog: vi.fn(() => ({ attached: false })), lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN },
+        };
+        const r = render(<Identify {...props} runKey={1} />);
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        expect(screen.queryByTestId('open-log')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
+        expect(screen.getByTestId('open-log')).toBeTruthy();
+        r.rerender(<Identify {...props} runKey={2} />); // the next Run, with the same aim
+        expect(screen.queryByTestId('open-log')).toBeNull();
       });
       it('without a candidate, the log records the nearest candidate with its play time, and works out the result and notes', async () => {
         const onAddLog = mountPicking();
@@ -545,7 +561,7 @@ describe('Identify tab', () => {
       expect(screen.queryByLabelText(/Show candidates with no play time/)).toBeNull(); // no box any more
     });
 
-    it('highlights the clicked row so it can be matched with its Log button, one at a time, and a second click clears it', () => {
+    it('highlights the clicked row so it can be matched with its Log button, one at a time, and a second click keeps it', () => {
       mount({ hasIds: false });
       fillFive();
       const picked = () => rows().filter((r) => r.classList.contains('sel')); // the solid fill is the row you chose, the tint is a match
@@ -555,7 +571,7 @@ describe('Identify tab', () => {
       fireEvent.click(rows()[2]!);
       expect(picked()).toEqual([rows()[2]]);
       fireEvent.click(rows()[2]!);
-      expect(picked()).toHaveLength(0);
+      expect(picked()).toEqual([rows()[2]]);
     });
 
     it('hides nothing before the scan is in, without a TID, or when the search failed', async () => {

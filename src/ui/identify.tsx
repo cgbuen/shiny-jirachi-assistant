@@ -77,6 +77,8 @@ export function Identify(props: {
   /** Adds the result to the attempt log. `aim` is the Run's last aim when that is what was used. */
   /** Goes to the Log tab, offered once something has been logged. */
   onOpenLog?: () => void;
+  /** Changes with each Run (its start), so the "Added to the log" note and Open the Log button of an earlier Run do not carry over. */
+  runKey?: number | null;
   onAddLog?: (found: Identification, aim: LastAim | null, derived: DerivedOutcome) => { attached: boolean };
 }) {
   const store = props.store ?? browserStore();
@@ -86,8 +88,10 @@ export function Identify(props: {
   const setObs = (i: number, patch: ObsPatch) =>
     setS((x) => ({ ...x, observations: x.observations.map((o, j) => (j === i ? { ...o, ...(typeof patch === 'function' ? patch(o) : patch) } : o)) }));
   const [note, setNote] = useState('');
-  // The row last clicked, only highlighted to show which Log button goes with it. It is not saved and does not change any result.
-  const [marked, setMarked] = useState<number | null>(null);
+  useEffect(() => { setNote(''); }, [props.lastAim, props.runKey]); // a new Run or a new aim starts a new identification
+  // The row chosen for Log candidate. Until one is clicked it is the candidate nearest the aimed time (undefined). It is not saved and
+  // does not change any result.
+  const [marked, setMarked] = useState<number | undefined>(undefined);
 
   const { entered, all, listed, problemShown, catchingUp } = useCandidates(s);
 
@@ -121,14 +125,17 @@ export function Identify(props: {
   const withTimes = timesReady ? listed.filter((c) => (timesBySeed.get(c.seed) ?? []).length > 0) : listed;
   const nearRows = withTimes.filter((c) => !timesReady || inRange(c).length > 0);
   const rowsShown = [...nearRows, ...withTimes.filter((c) => !nearRows.includes(c))];
-  const markedShown = marked !== null && rowsShown.some((c) => c.seed === marked); // the row clicked for Log candidate, only while it is listed
+  const nearestSeed = near?.nearest?.spread.seed ?? null;
+  const chosenSeed = marked ?? nearestSeed;
+  const markedShown = chosenSeed !== null && rowsShown.some((c) => c.seed === chosenSeed); // the row chosen for Log candidate, only while it is listed
+  const clickedShown = typeof marked === 'number' && rowsShown.some((c) => c.seed === marked); // clicked by the player, not just the nearest
   const hidden = listed.length - withTimes.length;
   const rangeLabel = aimFrames === null ? `${s.approxRange}m` : s.range === 60 ? '1m' : `${s.range}s`;
 
   // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
-  // It follows the clicked row. With no row clicked the line only asks for one.
+  // It follows a row the player clicked, never the nearest one that is chosen by default. With no row clicked the line only asks for one.
   const canHint = near !== null && !checking && props.bias !== undefined && aimFrames !== null && props.lastAim?.bias !== undefined;
-  const hint = canHint && markedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked }, props.lastAim) : null;
+  const hint = canHint && clickedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked }, props.lastAim) : null;
 
   /** Logs the attempt with the clicked candidate, or with no candidate (only the counts). */
   const addToLog = (pickedSeed: number | null) => {
@@ -186,7 +193,7 @@ export function Identify(props: {
                     : <button type="button" class="textlink" title={`It was ${signed(hint.used)} for this attempt`}
                         onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {BIAS_NAME[hint.mode]} Bias to {signed(hint.suggested)}</button>}
                 </p>
-              ) : canHint ? <p class="mute" data-testid="bias-hint-ask">{markedShown ? 'The candidate you picked was on the aimed time, so no Bias change is needed.' : 'Click a row for a Bias suggestion.'}</p> : null}
+              ) : canHint ? <p class="mute" data-testid="bias-hint-ask">{clickedShown ? 'The candidate you picked was on the aimed time, so no Bias change is needed.' : 'Click a row for a Bias suggestion.'}</p> : null}
               </div>
             ) : null}
             <div class="row range-row">
@@ -228,8 +235,8 @@ export function Identify(props: {
                     const ts = far ? all_ : near_;
                     const outside = far ? 0 : all_.length - ts.length;
                     return (
-                      <tr key={c.seed} data-testid={`row-${hex4(c.seed)}`} onClick={() => setMarked(marked === c.seed ? null : c.seed)}
-                        class={['pick', far ? 'far' : near?.nearest?.spread.seed === c.seed ? 'center' : '', marked === c.seed ? 'sel' : ''].filter(Boolean).join(' ')}>
+                      <tr key={c.seed} data-testid={`row-${hex4(c.seed)}`} onClick={() => setMarked(c.seed)}
+                        class={['pick', far ? 'far' : '', chosenSeed === c.seed ? 'sel' : ''].filter(Boolean).join(' ')} aria-selected={chosenSeed === c.seed}>
                         <td class="m">{hex4(c.seed)}</td><td>{c.nature}</td><td>{c.berry}</td><td>{c.shiny ? 'yes' : '-'}</td>
                         <td class="m">{c.ivs.join('/')}</td>
                         {props.hasIds ? <td class="m">
@@ -249,8 +256,8 @@ export function Identify(props: {
               <div class="row table-actions sticky-bar" data-testid="log-actions">
                 <button type="button" class="btn primary" data-testid="log-candidate" disabled={addBlocked !== undefined || !markedShown}
                   title={addBlocked ?? (markedShown ? 'Add this attempt to the log with this candidate' : 'Click a candidate row first')}
-                  onClick={() => markedShown && marked !== null && addToLog(marked)}>
-                  {markedShown && marked !== null ? <>Log candidate <span class="mono">{hex4(marked)}</span></> : 'Log candidate'}
+                  onClick={() => markedShown && chosenSeed !== null && addToLog(chosenSeed)}>
+                  {markedShown && chosenSeed !== null ? <>Log candidate <span class="mono">{hex4(chosenSeed)}</span></> : 'Log candidate'}
                 </button>
                 <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked ?? 'Only the counts are logged'} onClick={() => addToLog(null)}>Log without a candidate</button>
                 {note ? <span class="sr-only" role="status">{note}</span> : null}
