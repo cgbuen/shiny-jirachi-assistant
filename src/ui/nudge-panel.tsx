@@ -7,6 +7,7 @@ import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable, targetForPlay } from '../core/scheduler';
 import { runCharacter, type RunAction, type RunCues, type RunState } from '../state/run';
 import { Check } from './controls';
+import { plural } from './plural';
 
 /** How far from the planned play time the re-aim looks, in frames (keeps the page responsive). */
 const REAIM_RADIUS = 20_000;
@@ -78,7 +79,7 @@ export function NudgePanel(props: {
                 <tbody>
                   <tr class="sel" data-testid="reaim-row">
                     <td class="m">{formatPlayTime(near.frames)}</td>
-                    <td class="m">{near.frames - P > 0 ? '+' : ''}{near.frames - P} frames</td>
+                    <td class="m">{near.frames - P > 0 ? '+' : ''}{near.frames - P} {plural(near.frames - P, 'frame')}</td>
                     <td class="m">{nudgeRows(near.variant).map((r) => r.value).join(' · ')}</td>
                     <td class="m">{secs(targetForPlay(near.frames, id.frame, k) - elapsed)}</td>
                   </tr>

@@ -151,7 +151,17 @@ describe('Log tab', () => {
     goto('Log');
     expect(rows()[1]!.textContent).toContain('5 candidates, 20 frames away');
     expect(rows()[0]!.textContent).toContain('picked F4FF');
-    expect(rows()[0]!.textContent).toContain('1 seed steps away'); // F500 is 1 step from F4FF
+    expect(rows()[0]!.textContent).toContain('1 seed step away'); // F500 is 1 step from F4FF
+  });
+  it('says frame, candidate and seed step in the singular for a count of 1', () => {
+    const one = (shift: number, candidates: number, distance: number) => entry({ id: `s${shift}`, at: `2026-02-0${Math.abs(shift) + 1}T00:00:00.000Z`, identification: { candidates, nearestSeed: 0x788c, nearestDistance: distance, nearestUnit: 'frames' as const, level: 5, picked: { seed: 0x788c, frames: P + shift, shift, changes: [] } } });
+    mount(withLog([one(1, 1, 1), one(-1, 1, 1), one(2, 2, 2), entry({ id: 'n1', at: '2026-03-01T00:00:00.000Z', identification: { candidates: 1, nearestSeed: 0x2354, nearestDistance: 1, nearestUnit: 'frames', level: 5 } })]));
+    goto('Log');
+    const text = rows().map((r) => r.textContent!);
+    expect(text.some((t) => t.includes('(+1 frame, late)') && t.includes('1 candidate') && !t.includes('1 candidates'))).toBe(true);
+    expect(text.some((t) => t.includes('(-1 frame, early)'))).toBe(true);
+    expect(text.some((t) => t.includes('(+2 frames, late)') && t.includes('2 candidates'))).toBe(true);
+    expect(text.some((t) => t.includes('1 candidate, 1 frame away'))).toBe(true);
   });
   it('with no pick it shows the nearest candidate, its berry and how far it is, and says when it is the aimed seed', () => {
     const nearest = { seed: 0xf500, berry: 'Ganlon' as const, frames: P + 4, shift: 4, changes: [] };

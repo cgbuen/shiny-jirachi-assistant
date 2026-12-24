@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { DEFAULT_PLAN, planNumbers, type PlanConstants } from '../core/flowplan';
 import { MAX_ID_FRAME } from '../core/gen3';
 import { copyText } from './clipboard';
+import { plural } from './plural';
 import { Card, FieldError } from './controls';
 
 /** The Frame and Offset to type into a timer for a play time (SPEC 5.9). */
@@ -46,7 +47,7 @@ export function FrameOffsetBox(props: {
       <details>
         <summary class="mute">Timing constants</summary>
         <p class="mono mute small">
-          FPS {plan.fps} · ID frame adjustment {plan.idFrameAdjustment} · final frame adjustment {plan.finalFrameAdjustment} · extra delay {plan.extraDelayMs}ms · bias {plan.biasFrames} frames
+          FPS {plan.fps} · ID frame adjustment {plan.idFrameAdjustment} · final frame adjustment {plan.finalFrameAdjustment} · extra delay {plan.extraDelayMs}ms · bias {plan.biasFrames} {plural(plan.biasFrames, 'frame')}
         </p>
         <p class="mute small">Only FPS is a fact about the console. The rest describe the routine they came from (same encounters, same start sync). Change them in Settings.</p>
       </details>

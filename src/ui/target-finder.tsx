@@ -6,6 +6,7 @@ import type { FinderInputs } from '../state/calculator';
 import { LIST_LIMIT, type Runner, type SearchResult } from '../worker/protocol';
 import { copyText } from './clipboard';
 import { Card, Check, FieldGroup, NumberField, pickable } from './controls';
+import { plural } from './plural';
 
 type Phase =
   | { kind: 'idle' }
@@ -54,7 +55,7 @@ export function TargetFinder(props: {
   const copyList = async () => {
     if (!result) return;
     const text = result.targets.map((t) => `${formatPlayTime(t.frames)}\t${changeText(t)}\t${hex4(t.seed)}`).join('\n');
-    setNote((await copyText(text)) ? `Copied ${result.targets.length} rows.` : 'Copy failed: select the rows and copy by hand.');
+    setNote((await copyText(text)) ? `Copied ${result.targets.length} ${plural(result.targets.length, 'row')}.` : 'Copy failed: select the rows and copy by hand.');
   };
 
   return (

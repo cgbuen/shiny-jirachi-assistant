@@ -8,6 +8,7 @@ import { browserStore, readAll, writeSection, type KeyValueStore } from '../stat
 import { Card, Check, FieldGroup, NumberField, Segmented, Stepper } from './controls';
 import { NameKeypad } from './name-keypad';
 import { ResultsTable } from './results-table';
+import { plural } from './plural';
 import { FrameOffsetBox } from './frame-offset-box';
 import { TargetFinder } from './target-finder';
 import { applyVariant, isShinySeed, type ShinyTarget } from '../core/shiny';
@@ -115,7 +116,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
             <NumberField label="Minutes" value={state.minutes} min={0} max={59} narrow onChange={(minutes) => setState((s) => ({ ...s, minutes }))} />
             <NumberField label="Seconds" value={state.seconds} min={0} max={59} narrow onChange={(seconds) => setState((s) => ({ ...s, seconds }))} />
             <NumberField label="Frames" value={state.frames} min={0} max={59} narrow onChange={(f) => setState((s) => ({ ...s, frames: f }))} />
-            <p class="mute small">= {frames.toLocaleString('en-US')} frames (max {MAX_FRAMES.toLocaleString('en-US')})</p>
+            <p class="mute small">= {frames.toLocaleString('en-US')} {plural(frames, 'frame')} (max {MAX_FRAMES.toLocaleString('en-US')})</p>
           </FieldGroup>
         </Card>
         <button type="button" class="btn" onClick={() => setState(DEFAULT_CALCULATOR)}>Reset to defaults</button>

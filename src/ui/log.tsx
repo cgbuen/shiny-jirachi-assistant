@@ -8,6 +8,7 @@ import { copyText } from './clipboard';
 import { Card, InfoTip, Segmented } from './controls';
 import { SHIFT_TIP } from './help-text';
 import { downloadText } from './download';
+import { plural } from './plural';
 import { BIAS_NAME, type CueMode } from '../cues/gating';
 import { biasHintOfEntry } from '../state/identify-log';
 import type { AttemptLog } from './use-log';
@@ -29,7 +30,7 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 /** The Bias of each cue type and a way to set one, for the suggestion on the newest entry. */
 type BiasControl = { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
 /** "(+9 frames, late)": a positive shift is a play time after the aimed time. */
-const shiftText = (n: number) => `(${signed(n)} frames${n === 0 ? '' : n > 0 ? ', late' : ', early'})`;
+const shiftText = (n: number) => `(${signed(n)} ${plural(n, 'frame')}${n === 0 ? '' : n > 0 ? ', late' : ', early'})`;
 
 /**
  * The Identified cell: the candidate the player picked, or the one nearest the aim, with its play time and how many
@@ -38,16 +39,16 @@ const shiftText = (n: number) => `(${signed(n)} frames${n === 0 ? '' : n > 0 ? '
 function Identified(props: { found: Identification; aim: Attempt['aim']; bias?: BiasControl | undefined; attempt?: Attempt }) {
   const f = props.found;
   const shown = f.picked ?? f.nearest;
-  const unit = f.nearestUnit === 'frames' ? 'frames' : 'seed steps'; // older entries measured seed steps
-  if (!shown) return <>{`${f.candidates} candidates, ${f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit} away`}`}</>;
+  const unit = (n: number) => (f.nearestUnit === 'frames' ? plural(n, 'frame') : plural(n, 'seed step')); // older entries measured seed steps
+  if (!shown) return <>{`${f.candidates} ${plural(f.candidates, 'candidate')}, ${f.nearestDistance === null ? 'no nearest' : `${f.nearestDistance} ${unit(f.nearestDistance)} away`}`}</>;
   // With a play time the offset in frames is already shown, so a seed distance is only for a candidate without one.
   const away = shown.shift !== null || !props.aim ? null : seedDistance(shown.seed, props.aim.seed);
-  const more = [shown.berry, `${f.candidates} candidates`, ...shown.changes].filter((x) => x !== null && x !== undefined);
+  const more = [shown.berry, `${f.candidates} ${plural(f.candidates, 'candidate')}`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
       <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span></>}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
       {shown.frames === null || shown.shift === null ? null : <div><span class="nw">{shiftText(shown.shift)}</span></div>}
-      {away === null ? null : <div><span class="nw">{`${away} seed steps away`}</span></div>}
+      {away === null ? null : <div><span class="nw">{`${away} ${plural(away, 'seed step')} away`}</span></div>}
       <div class="mute">{more.map((x, i) => <Fragment key={i}>{i > 0 ? ' · ' : null}<span class="nw">{x}</span></Fragment>)}</div>
       {props.bias && props.attempt ? <BiasLine attempt={props.attempt} bias={props.bias} /> : null}
     </>

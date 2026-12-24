@@ -3,6 +3,7 @@ import { results, type Character, type ResultRow } from '../core/checksum';
 import { cellText, findRow, type FindColumn } from '../core/find';
 import { copyText } from './clipboard';
 import { Segmented } from './controls';
+import { plural } from './plural';
 
 const FIND_OPTIONS = [
   { value: 'time', label: 'Time' }, { value: 'shift', label: 'Shift' }, { value: 'checksum', label: 'Checksum' },
@@ -69,7 +70,7 @@ export function ResultsTable(props: { character: Character; center: number; rang
         <button type="button" class="btn" onClick={() => find(true)}>Next ▶</button>
         <button type="button" class="btn" disabled={visibleSelected.length === 0} onClick={copy}>Copy selected</button>
       </div>
-      <p class="mute small" role="status">{note || `${rows.length} rows. Click to select, shift-click for a range, cmd/ctrl-click to add.`}</p>
+      <p class="mute small" role="status">{note || `${rows.length} ${plural(rows.length, 'row')}. Click to select, shift-click for a range, cmd/ctrl-click to add.`}</p>
       <div class="table-wrap" tabIndex={0} role="region" aria-label="Checksum results">
         <table>
           <thead><tr><th>Play time</th><th>Shift</th><th>Checksum</th></tr></thead>
