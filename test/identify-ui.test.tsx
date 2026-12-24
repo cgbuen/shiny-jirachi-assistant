@@ -237,7 +237,8 @@ describe('Identify tab', () => {
         mount({ lastAim: aim({ bias: 0 }), bias: bias({ visual: 0, audio: -9, both: 0 }), timesRunner: (() => early(-9)) as never });
         own();
         await ready();
-        expect(screen.getByTestId('bias-hint').textContent).toContain('Your Audio Bias is already -9.');
+        expect(screen.getByTestId('bias-hint').textContent).toContain('No Bias change needed: your Audio Bias is already -9.');
+        expect(screen.getByTestId('bias-hint').classList.contains('mute')).toBe(true);
         expect(screen.queryByRole('button', { name: /Set Audio Bias/ })).toBeNull();
       });
       it('says nothing for a Run that did not remember its Bias', async () => {

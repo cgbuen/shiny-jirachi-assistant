@@ -179,10 +179,10 @@ export function Identify(props: {
               <div class="stack">
               {checking ? <p class="mute" data-testid="near-status">Checking play times to see how near the aimed time they are...</p> : null}
               {hint && props.bias ? (
-                <p data-testid="bias-hint">
+                <p class={props.bias.byMode[hint.mode] === hint.suggested ? 'mute' : ''} data-testid="bias-hint">
                   The candidate you picked was {Math.abs(hint.shift)} {Math.abs(hint.shift) === 1 ? 'frame' : 'frames'} {hint.shift < 0 ? 'early' : 'late'}.
                   {' '}{props.bias.byMode[hint.mode] === hint.suggested
-                    ? <>Your {BIAS_NAME[hint.mode]} Bias is already {signed(hint.suggested)}.</>
+                    ? <>No Bias change needed: your {BIAS_NAME[hint.mode]} Bias is already {signed(hint.suggested)}.</>
                     : <button type="button" class="textlink" title={`It was ${signed(hint.used)} for this attempt`}
                         onClick={() => props.bias!.apply(hint.mode, hint.suggested)}>Set {BIAS_NAME[hint.mode]} Bias to {signed(hint.suggested)}</button>}
                 </p>
