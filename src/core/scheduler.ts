@@ -1,12 +1,12 @@
 // Cue scheduling (SPEC 5.6, 5.7). Pure functions: every time is a number of milliseconds and the clock
 // is passed in (`now`), so tests use a fake clock and the UI passes `performance.now()`.
-// Two engines share the cue maths:
-//  - Fixed: a countdown from the largest offset, with cues for each offset.
-//  - Variable Offset (Run screen): Start runs a stopwatch, Submit fixes a target from a frame number.
+// The Variable Offset engine (Run screen): Start runs a stopwatch, Submit fixes a target from a frame number.
 
 import { MAX_FRAMES } from './checksum';
-import { FLOW_FRAME_LIMIT, type FixedInfo } from './timerspec';
 import { frameFor, offsetMs, type PlanConstants } from './flowplan';
+
+/** Frames the Variable Offset engine accepts (exclusive). */
+const FLOW_FRAME_LIMIT = 16_776_960;
 
 /** Margin the Run screen keeps between now and the start of the cue span (SPEC section G). */
 export const RUN_MARGIN_MS = 3000;
@@ -33,26 +33,6 @@ export function cuesFor(finalMs: number, interval: number, beeps: number): Cue[]
   }
   return out;
 }
-
-/** Fixed timer: cues for every offset, earliest first. Ties (overlapping groups) keep the group order. */
-export function fixedCues(info: FixedInfo): Cue[] {
-  const all = info.offsets.flatMap((o) => cuesFor(o, info.interval, info.beeps));
-  return all.map((c, i) => ({ c, i })).sort((a, b) => a.c.atMs - b.c.atMs || a.i - b.i).map((x) => x.c);
-}
-
-/** The shortest gap between two different cue times, or Infinity with fewer than two. Cues at the same time are one flash. */
-export function minCueGap(cues: readonly Cue[]): number {
-  let gap = Infinity;
-  for (let i = 1; i < cues.length; i++) {
-    const d = cues[i]!.atMs - cues[i - 1]!.atMs;
-    if (d > 0 && d < gap) gap = d;
-  }
-  return gap;
-}
-
-/** Fixed timer countdown: milliseconds left until the largest offset, never below 0. */
-export const fixedRemaining = (info: FixedInfo, elapsedMs: number): number =>
-  Math.max(0, (info.offsets[info.offsets.length - 1] ?? 0) - elapsedMs);
 
 // ---- Variable Offset engine ----
 

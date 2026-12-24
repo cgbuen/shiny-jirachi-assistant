@@ -30,7 +30,13 @@ describe('tab in the URL hash', () => {
   it('follows back and forward', async () => {
     render(<App store={store()} reducedMotion={false} />);
     fireEvent.click(screen.getByRole('tab', { name: 'About' }));
-    await act(async () => { window.location.hash = '#timers'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
-    expect(shown()).toBe('Timers');
+    await act(async () => { window.location.hash = '#settings'; window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    expect(shown()).toBe('Settings');
+  });
+
+  it('falls back to Run for the old #timers link', () => {
+    window.location.hash = '#timers';
+    render(<App store={store()} reducedMotion={false} />);
+    expect(shown()).toBe('Run');
   });
 });

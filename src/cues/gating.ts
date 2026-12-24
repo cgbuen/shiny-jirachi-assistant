@@ -51,7 +51,7 @@ export const flashEnabled = (s: CueSettings, reducedMotion: boolean): boolean =>
 export const soundEnabled = (s: CueSettings): boolean => s.mode !== 'visual';
 
 /** Cues this close (the shortest gap between two flashes, in ms) flash more than three times a second and need a "yes". */
-export const fastFlash = (minGapMs: number, s: CueSettings, reducedMotion: boolean): boolean =>
+const fastFlash = (minGapMs: number, s: CueSettings, reducedMotion: boolean): boolean =>
   flashEnabled(s, reducedMotion) && minGapMs < FAST_INTERVAL_MS;
 
 /** A fast flash rate needs an explicit "yes" from the user. One beep has no rate. */

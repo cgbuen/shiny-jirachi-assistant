@@ -19,10 +19,6 @@ export interface PlanRow extends TargetRow { seeds: number[]; seedCoverage: numb
 
 export interface ComboRows { starter: Starter; clock: Clock; rows: PlanRow[] }
 
-export type PlanFromWorker =
-  | { kind: 'progress'; progress: Progress }
-  | { kind: 'done'; result: ComboRows[] };
-
 /** Starts scoring. `done` resolves to null when cancelled and rejects on failure. */
 export type RunningPlan = Running<ComboRows[]>;
 export type PlanRunner = (job: PlanJob, onProgress: (p: Progress) => void) => RunningPlan;

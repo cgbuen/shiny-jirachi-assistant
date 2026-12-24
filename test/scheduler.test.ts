@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IDLE, NUDGE_GUARD_MS, RUN_MARGIN_MS, canChange, canSubmit, cueSpan, cuesFor, earliestReachable, elapsed, fixedCues,
-  fixedRemaining, isRunning, reachability, remaining, start, submit, targetForPlay, targetMs, undo, variableCues,
+  IDLE, NUDGE_GUARD_MS, RUN_MARGIN_MS, canChange, canSubmit, cueSpan, cuesFor, earliestReachable, elapsed,
+  isRunning, reachability, remaining, start, submit, targetForPlay, targetMs, undo, variableCues,
   type VariableConfig, type VariableState,
 } from '../src/core/scheduler';
-import { validateFixed } from '../src/core/timerspec';
 import { DEFAULT_PLAN, offsetMs } from '../src/core/flowplan';
 import { MAX_FRAMES, playTimeFrames } from '../src/core/checksum';
 
@@ -27,25 +26,6 @@ describe('cue times', () => {
     expect(cueSpan(500, 0)).toBe(0);
     expect(cueSpan(500, 1)).toBe(0);
     expect(cueSpan(500, 5)).toBe(2000);
-  });
-
-  it('Fixed 567928/73886/249918 at 500ms and 5 beeps: each last cue is on its offset', () => {
-    const r = validateFixed({ offsets: '567928/73886/249918', interval: '500', beeps: '5' });
-    if (!r.ok) throw new Error('should validate');
-    const cues = fixedCues(r.info);
-    expect(cues).toHaveLength(15);
-    expect(cues.map((c) => c.atMs)).toEqual([...cues.map((c) => c.atMs)].sort((a, b) => a - b));
-    expect(cues.filter((c) => c.final).map((c) => c.atMs)).toEqual([73_886, 249_918, 567_928]);
-    expect(cues[0]!.atMs).toBe(73_886 - 2000);
-    expect(fixedRemaining(r.info, 0)).toBe(567_928);
-    expect(fixedRemaining(r.info, 567_928)).toBe(0);
-    expect(fixedRemaining(r.info, 600_000)).toBe(0);
-  });
-
-  it('overlapping groups interleave in time order', () => {
-    const cues = fixedCues({ offsets: [1000, 1500], interval: 500, beeps: 3 });
-    expect(cues.map((c) => c.atMs)).toEqual([0, 500, 500, 1000, 1000, 1500]);
-    expect(cues.filter((c) => c.final).map((c) => c.atMs)).toEqual([1000, 1500]);
   });
 });
 

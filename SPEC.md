@@ -48,7 +48,7 @@ Workflow in the app:
 - **RSChecksum**: calculator, results table around a play time (find, copy), shiny target finder (with optional option tuning).
 - **Gen III dead-battery lookup**: TID and/or SID to frame.
 - **Planner**: path finder over starter and clock, outcome coverage of targets, and the Nudge (the option values for the encounters actually seen).
-- **Timing**: the Variable Offset engine behind the guided Run screen, a single manual Fixed Offset timer, and the visual and audio cues. No native timer-file compatibility and no separate Variable Offset screen (owner decision).
+- **Timing**: the Variable Offset engine behind the guided Run screen, and the visual and audio cues. No native timer-file compatibility, no separate Variable Offset screen and no manual Fixed Offset timer (owner decisions).
 - **Jirachi identifier**: stats to candidate seeds, near-target check, play times that produce each candidate.
 - **Attempt log**.
 - **Practice mode (removed)**: it measured press error against the page's own cue, which cannot see display, controller or Game Boy Player lag. Bias is set from the shift the Log shows instead.
@@ -110,7 +110,6 @@ shiny-jirachi-assistant/
       planner.ts           outcomes, coverage, nudge, path finder (starter x clock), P' search
       identify.ts          Jirachi from seed; stats; nature table; berry; candidate search
       flowplan.ts          Frame / Offset numbers
-      timerspec.ts         parse/validate the manual Fixed timer fields
       scheduler.ts         cue time computation (pure, clock injected)
       attemptlog.ts        attempt record type, (de)serialization
     worker/targets.worker.ts
@@ -125,12 +124,12 @@ shiny-jirachi-assistant/
     gen-charset.*          builds src/core/charset.ts from the Swift table
 ```
 
-The native apps and data are read-only references: `RSChecksum/Sources/RSChecksumCore/` (`SeedSettings.swift`, `ShinyTargets.swift`, `GeneratedCharset.swift`), `PandoraMac/Sources/PandoraCore/Gen3.swift` and `Rng.swift`, `FlowTimerMac/Sources/FlowTimerCore/` (`TimerSpecs.swift` (validation rules only)), and for the identifier `Jirachi_Spreads.txt` (all 65,536 seeds) and `Source Files/Jirachi Search.py`.
+The native apps and data are read-only references: `RSChecksum/Sources/RSChecksumCore/` (`SeedSettings.swift`, `ShinyTargets.swift`, `GeneratedCharset.swift`), `PandoraMac/Sources/PandoraCore/Gen3.swift` and `Rng.swift`, and for the identifier `Jirachi_Spreads.txt` (all 65,536 seeds) and `Source Files/Jirachi Search.py`.
 
 ## 5. Behavior
 
 ### 5.1 Screens
-Tabs, in this order: **Run** (guided, the only tab used during a live run), **Identify**, **Log**, **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder), **Timers** (the manual Fixed Offset timer), **Settings** (constants, cue, latency, technique defaults, and a test of the cues) and **About** (background the owner writes: the dead battery, why to type the name, and the nine shiny seeds table). Run is the tab shown first. **The open tab is kept in the URL hash** (`#run`, `#identify`, `#log`, `#calculator`, `#timers`, `#settings`, `#about`), so a refresh, the back and forward buttons and a shared link keep it. An empty or unknown hash opens Run. A hash, not a path, because the offline single-file build runs from `file://` and a path needs a server rewrite. While the stopwatch locks the other tabs the Run is shown whatever the hash says, the hash is left alone, and its tab opens once the lock ends. The order follows use: Run, then Identify and Log after a run, then the lookup tools, then settings and background. **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
+Tabs, in this order: **Run** (guided, the only tab used during a live run), **Identify**, **Log**, **Calculator** (what-if and post-mortem tool: all character fields, checksum, results table, plain target finder), **Settings** (constants, cue, latency, technique defaults, and a test of the cues) and **About** (background the owner writes: the dead battery, why to type the name, and the nine shiny seeds table). Run is the tab shown first. **The open tab is kept in the URL hash** (`#run`, `#identify`, `#log`, `#calculator`, `#settings`, `#about`), so a refresh, the back and forward buttons and a shared link keep it. An empty or unknown hash (including the old `#timers`) opens Run. A hash, not a path, because the offline single-file build runs from `file://` and a path needs a server rewrite. While the stopwatch locks the other tabs the Run is shown whatever the hash says, the hash is left alone, and its tab opens once the lock ends. The order follows use: Run, then Identify and Log after a run, then the lookup tools, then settings and background. **Decided by the owner:** top-level navigation is tabs (no accordion layout); the Run tab uses a stepper inside it; the **sweep bar is shown at all times**; the armed view keeps the tab bar, dimmed and disabled; the former Character and Targets tabs are merged into the Calculator.
 
 **Screen reader announcements (22 Dec 2026).** One polite status region says "Step N of 5: Title." when the Run step changes, "Committed. The timer is running." on Commit, and "Back to the Target step." when a committed Run goes back to Target (Pick a different target, or the Done card link). New attempt on the Done card goes to Plan and says "Step 1 of 5: Plan." instead. When the timer ends the same region says "Done. Add this attempt to the log." (the Done card itself has no live region, so the Add to log button label change is not read out again). The stopwatch, the countdown and the cues are never announced: they are timed to the frame for someone watching the game, so a spoken timer would be late and would talk over the game. Errors and the Done card announce themselves (alert and status roles).
 
@@ -207,13 +206,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 - Output: every matching frame with TID and SID. A TID can match several frames in a wide range, so the UI shows all of them and never silently picks one.
 - Selecting a row sets the shared `idFrame`.
 
-### 5.6 Timers
-
-**Manual Fixed Offset timer (Timers tab, single row).** A simple countdown with cues, for testing the cue renderer and as a fallback. Fields: Offset(s) (slash-separated milliseconds), Interval (ms), Beeps (cue count). Defaults `5000 / 500 / 5`.
-- Validation: offsets sorted ascending; each at least `interval * (beeps - 1)` and below 33,553,920; interval and beeps below that limit. A specific error per field. (Same rules as the native FlowTimer, taken from its source; there is no golden comparison and no file compatibility.)
-- Start begins a countdown from the largest offset to 0, shown in seconds with 3 decimals. For each offset, the j-th cue (j = 0 to beeps-1) is at `offset - j*interval` ms after Start, so **the last cue is exactly at the offset**.
-- **No Save or Load of timers.** The settings (offsets, interval, beeps) persist with the other settings.
-
+### 5.6 Timing
 
 **Variable Offset: what the engine does (used only by the Run screen).** Use it when the first event happens at an uncertain moment. Start the timer at a known moment (power-on). When the first event has happened, the app knows *which frame it happened at* (the TID lookup); it then schedules the final cue at `frame / fps` after Start plus a fixed offset.
 - Rules: Start runs a stopwatch counting up; **Submit** (done by Arm) with a Frame (below 16,776,960) sets the target to `startTime + frame/fps*1000 + offset + adjusted` ms, `adjusted` being signed frames times `1000/fps`; Submit is allowed only while running, not already submitted, and the target is at least `interval * (beeps - 1)` ahead (the Run screen applies the larger margin below); in the armed view `+1 frame` and `-1 frame` shift the target by one frame each; Undo cancels; the timer ends at the target. FPS is a plain number setting (default 59.7275).
@@ -233,7 +226,7 @@ Built on the checksum (5.3) and the target search (5.4); pure functions in `src/
 Cue times come from a pure function (`scheduler.ts`), then are rendered.
 - **Visual (default).** For each cue time T, flash the **cue panel** (the section holding the countdown and the sweep bar, never the whole page) for 120ms (configurable), using `requestAnimationFrame`: cue on the display frame whose presentation time is nearest T, so the scheduling error is at most half a display frame. The final cue uses a different color. The **sweep bar** (a progress bar across the cue span with a tick at each beep and a line at the final cue) is **shown at all times** while a timer runs, in addition to the flash (owner decision). **Two modes only (owner decision, replacing the earlier full-page flash):** *Panel flash* (default) and *Sweep bar only* ("No flashing"). There is no full-page or small-square option.
 - **Cue latency offset** (ms, signed, default 0): applied to visual cues; a separate Audio latency applies to audio. This is where the display and capture-card setup is calibrated.
-- **Photosensitivity.** Flash colors are mid-tone by default. If the interval is below 334ms (more than three flashes per second), show a warning and require explicit confirmation. Respect `prefers-reduced-motion` (default to Sweep bar only). A "no flashing" switch is always available. **Checked against WCAG 2.3.1 (22 Dec 2026):** the rule is no more than three flashes in any second, so the gap between any two flashes must be 334ms or more. The Run has one group of cues, so its interval is the gap. The Fixed timer can have several offsets whose groups overlap, so its check uses the smallest gap between any two different cue times (`minCueGap`), and cues at the same time count as one flash. The flash is the cue panel only, in blue and orange (not saturated red).
+- **Photosensitivity.** Flash colors are mid-tone by default. If the interval is below 334ms (more than three flashes per second), show a warning and require explicit confirmation. Respect `prefers-reduced-motion` (default to Sweep bar only). A "no flashing" switch is always available. **Checked against WCAG 2.3.1 (22 Dec 2026):** the rule is no more than three flashes in any second, so the gap between any two flashes must be 334ms or more. The Run has one group of cues, so its interval is the gap. The flash is the cue panel only, in blue and orange (not saturated red).
 - **Audio (built 21 Dec 2026, owner decision).** The cue interface let audio be added without changing the scheduler. What it does:
   - **Cue mode:** Visual, Audio or Both, one setting. The "Never flash" switch stays, because Visual with no flash is the sweep bar only run (Audio hides the Visual group, since it never flashes, and ticking Never flash hides the flash length and display delay, which only affect the flash). The Cues card is laid out in short groups: interval, beeps and cue type on one row, an Audio group (sound, volume, audio delay, play buttons on one row), and a Visual group (Never flash, flash length, display delay). The delay explanations live in tooltips, and every tooltip sits beside its label. A tooltip warns that Both can disagree (the display delay and the audio latency are calibrated separately, so the flash and the sound may not line up and it is unclear which to trust, so pick one for the final press), that Bluetooth often adds 100ms or more, and that Audio alone has no flash, so the photosensitivity warning does not apply.
   - **Sound:** the four beeps bundled with FlowTimer (`ping1` the default, `ping2`, `click1`, `clack`), embedded byte for byte and decoded once with Web Audio. The final cue plays the same sound at a higher pitch (`playbackRate`). Volume is a 0 to 100 gain (default 100) with a "play sound" test button.
@@ -241,7 +234,7 @@ Cue times come from a pure function (`scheduler.ts`), then are rendered.
   - **Autoplay:** Start is a click, so audio is allowed. If the browser still blocks it, a short notice says so.
   - **Bias per mode:** `biasFrames` for Visual, one for Audio, one for Both, all in Settings. The Offset uses the bias of the current mode.
   - **Where:** Settings under Cues. The log's cue snapshot gains the mode and the audio latency, and entries or exports without them still import (the entry's constants already hold the bias of the cue type in use).
-- **Hidden tab warning.** While a run is going (Run, the cue test in Settings, Fixed timer), if the tab is hidden or was hidden when the run started, the page shows a notice under the cue panel: the flash and the sweep bar may have been late (with sound: the sound was scheduled ahead and should still be on time), keep the page in front and run it again. It stays after the run ends and clears when the next run starts. It does not stop the run.
+- **Hidden tab warning.** While a run is going (Run and the cue test in Settings), if the tab is hidden or was hidden when the run started, the page shows a notice under the cue panel: the flash and the sweep bar may have been late (with sound: the sound was scheduled ahead and should still be on time), keep the page in front and run it again. It stays after the run ends and clears when the next run starts. It does not stop the run.
 - **Known limits, shown in the UI:** the page must stay visible (browsers pause drawing for hidden or fully covered tabs, so put it on its own monitor or window area); display latency is not measurable by the page, hence the calibrated offset; keys work only while the tab has focus; Safari Low Power Mode may cap drawing at 30 fps.
 
 ### 5.8 Bias
@@ -376,10 +369,8 @@ Planner (section 5.4a)
 Gen III
 - [ ] TID 17070 finds frame **4500**, SID **2128**. Frame 4413 gives TID 15456, SID 42066.
 
-Timers and Run
-- [ ] Fixed `567928/73886/249918`, interval 500, beeps 5 is accepted; the last cue of each offset is at the offset.
+Run
 - [ ] With `idFrame` 4500 and R at 8m02s27f (28947 frames): Frame **4413**, Offset **494042**; `73886 + 494042 = 567928`. For 9m02s26f the offset is 60,256 or 60,257ms larger.
-- [ ] Fixed timer validation gives a specific error per field (offset below `interval*(beeps-1)`, over the limit, bad numbers).
 - [ ] In the Run screen, after Arm the remaining time counts down to the target; targets already too close are greyed with a reason; Undo (shown in the Game Options panel once the aim has been moved) works; nothing starts or arms without a click.
 - [ ] The Plan step holds only name, gender, starter and clock; name and gender lock after the TID is entered; starter and clock lock when armed; the armed view keeps the dimmed tab bar and the sweep bar is visible in every armed state.
 - [ ] In the armed view, ticking an encounter updates the Nudge list; a species ticked later changes it and the note says to check the list again.
@@ -423,7 +414,7 @@ Non-functional
 | Encounters | Not assumed: every target is scored over all 8 outcomes (coverage); the player enters what was seen after the rival battle |
 | Options | Fast / scene Off / Set / Stereo / L=A / frame type 10 at the start of a Run; the nudge sets all six at the end |
 | Desktop | Desktop only for version 1 |
-| Timers | Timers tab keeps the manual Fixed Offset timer. Dropped: the advanced Variable Offset view and Save/Load of native timer files |
+| Timers | No Timers tab: the manual Fixed Offset timer was removed (the Run is the only live path, and the cue test in Settings covers checking the cues). Also dropped: the advanced Variable Offset view and Save/Load of native timer files |
 | Calculator | Character and Targets tabs merged into one "Calculator" tab with its own working copy; not part of the live run |
 | Clock choices | Plan lists XX:00 / XX:01-59 / 00:00, in that order, with no notes in brackets; the path finder considers all three |
 
@@ -446,7 +437,7 @@ Non-functional
 3. Shiny targets.
 4. Gen III lookup and shared state.
 5. Planner (outcome coverage, nudge, path finder).
-6. Fixed timer with visual cue.
+6. Visual cue (the cue test, now in Settings).
 7. Run screen: Plan, Start, TID, Target, Arm, then armed view with Nudge (Variable Offset engine underneath).
 8. Bias.
 9. Jirachi identifier.

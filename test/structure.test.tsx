@@ -6,7 +6,7 @@ import type { KeyValueStore } from '../src/state/persist';
 
 afterEach(cleanup);
 const store = (): KeyValueStore => { let v: string | null = null; return { getItem: () => v, setItem: (_k, s) => { v = s; } }; };
-const TABS = ['Run', 'Identify', 'Log', 'Calculator', 'Timers', 'Settings', 'About'];
+const TABS = ['Run', 'Identify', 'Log', 'Calculator', 'Settings', 'About'];
 
 describe('page structure (WCAG 1.3.1, 2.4.1, 2.4.6)', () => {
   it('has one h1 and one main landmark, and the panels are inside the main', () => {

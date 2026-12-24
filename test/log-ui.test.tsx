@@ -414,7 +414,7 @@ describe('hooks from Run and Identify', () => {
     const tabDisabled = (name: string) => (screen.getByRole('tab', { name }) as HTMLButtonElement).disabled;
     it('opens the other tabs, shows DONE and offers no Pick a different target or Start over', async () => {
       const run = await armAndFinish(memoryStore());
-      for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) expect(tabDisabled(name)).toBe(false);
+      for (const name of ['Calculator', 'Identify', 'Log', 'Settings']) expect(tabDisabled(name)).toBe(false);
       expect(run.getByText('DONE').textContent).toBe('DONE');
       expect(run.queryByText('COMMITTED')).toBeNull();
       expect(run.queryByRole('button', { name: 'Pick a different target' })).toBeNull();
@@ -476,7 +476,7 @@ describe('hooks from Run and Identify', () => {
       expect(document.querySelector('[data-testid=armed]')).toBeNull();
       expect(document.querySelector('[data-step=target]')!.className).toContain('active');
       expect(document.querySelector('[data-step=tid]')!.textContent).toContain('TID 17070');
-      expect(tabDisabled('Timers')).toBe(true);
+      expect(tabDisabled('Settings')).toBe(true);
       expect(run.queryByRole('button', { name: 'Add to log' })).toBeNull();
     });
     it('a later target picked after "Haven\'t saved yet" becomes the aim Identify and the log entry use', async () => {

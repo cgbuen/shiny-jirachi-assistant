@@ -3,7 +3,6 @@ import { useEffect, useState } from 'preact/hooks';
 import logo from './assets/logo.png';
 import { About } from './ui/about';
 import { Calculator } from './ui/calculator';
-import { Timers } from './ui/timers';
 import { Run } from './ui/run';
 import { useRun } from './ui/use-run';
 import { useRunAnnouncement } from './ui/announce';
@@ -31,7 +30,6 @@ const TABS = [
   { id: 'identify', label: 'Identify' },
   { id: 'log', label: 'Log' },
   { id: 'calculator', label: 'Calculator' },
-  { id: 'timers', label: 'Timers' },
   { id: 'settings', label: 'Settings' },
   { id: 'about', label: 'About' },
 ] as const;
@@ -113,7 +111,6 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
         return { attached: r.attached };
       }} />,
     log: () => <Log log={log} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} />,
-    timers: () => <Timers store={store} cue={cue} {...optional} />,
     settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
     about: () => <About />,
   };

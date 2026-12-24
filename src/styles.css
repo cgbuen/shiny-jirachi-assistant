@@ -35,7 +35,7 @@ h2, h3 { font-size: 0.9375rem; }
 :where(.body, .two > div, .card, .step-body, .cue-panel, .keypad, .stack, .armed-view, .results) > * + * { margin-top: var(--flow); }
 :where(.card, .step-body, .stack, .armed-view) > :is(h2, h3) + *, .group-title + * { margin-top: var(--s2); }
 :where(.card, .step-body, .body, .two > div, .stack, .armed-view, .results) > * + :is(.small, .check) { margin-top: var(--s2); }
-:where(.card, .step-body, .stack) > * + :is(.sub, .group-title, details) { margin-top: var(--s4); }
+:where(.card, .step-body, .stack) > * + :is(.group-title, details) { margin-top: var(--s4); }
 /* The hidden tab heading is not a block in the flow: the first real block has no margin above it. */
 .body > .sr-only + * { margin-top: 0; }
 /* About notes: air between items, nested lists and a muted aside line. */
@@ -76,8 +76,6 @@ main:focus { outline: none; }
 /* The count stays at the right edge, also when it wraps onto a line of its own, and wraps itself rather than overflow. */
 /* The Update list link appears to the left of the text, so the text stays put. The line keeps the link's height so the page does not jump. */
 .target-caption { margin-inline-start: auto; text-align: right; max-inline-size: 100%; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 var(--s2); min-block-size: 1.75rem; }
-.status-line { display: flex; gap: var(--s2); align-items: baseline; max-inline-size: none; }
-.status-line > .tag { flex: none; }
 .far td, tr.dim:not(.sel) td { color: var(--mute); }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
@@ -272,7 +270,6 @@ details[open] > summary + * { margin-top: var(--s2); }
 /* Nudge, Identify, Settings */
 .nudge-line { display: inline-block; }
 .seen-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)); gap: 0 var(--s3); }
-.sub { font-size: 0.8125rem; color: var(--mute); font-weight: 600; }
 .group-title { font-size: 0.8125rem; font-weight: 600; }
 .evs > summary { cursor: pointer; }
 .evs > summary + * { margin-top: var(--s2); }

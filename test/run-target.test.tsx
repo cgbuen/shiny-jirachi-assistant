@@ -522,7 +522,7 @@ describe('Arm and the armed view', () => {
     fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
     expect(document.querySelector('[data-testid=armed]')).toBeTruthy();
     expect(screen.getByTestId('remaining').textContent).toBe(((T_MS - (clock - 1000)) / 1000).toFixed(3));
-    for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) {
+    for (const name of ['Calculator', 'Identify', 'Log', 'Settings']) {
       expect((screen.getByRole('tab', { name }) as HTMLButtonElement).disabled).toBe(true);
     }
     expect((screen.getByRole('tab', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
@@ -575,16 +575,16 @@ describe('Arm and the armed view', () => {
     expect(document.querySelector('[data-testid=armed]')).toBeNull();
     expect(mode('target')).toBe('active');
     expect(stepEl('tid').textContent).toContain('TID 17070 · SID 2128 · frame 4500');
-    expect((screen.getByRole('tab', { name: 'Timers' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('tab', { name: 'Settings' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     fireEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
-    expect((screen.getByRole('tab', { name: 'Timers' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('tab', { name: 'Settings' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('locks the other tabs as soon as the stopwatch starts, not only when armed', async () => {
     await toArm();
     expect(document.querySelector('[data-testid=armed]')).toBeNull();
-    for (const name of ['Calculator', 'Identify', 'Log', 'Timers', 'Settings']) {
+    for (const name of ['Calculator', 'Identify', 'Log', 'Settings']) {
       expect((screen.getByRole('tab', { name }) as HTMLButtonElement).disabled).toBe(true);
     }
     expect((screen.getByRole('tab', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
