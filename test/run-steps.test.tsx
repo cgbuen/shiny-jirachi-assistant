@@ -63,12 +63,15 @@ describe('Plan step', () => {
     expect(labels).toBe('XX:00XX:01-5900:00');
   });
 
-  it('names the rival starter derived from the starter choice once the Target step is reached', () => {
+  it('leaves the Target title blank while a target is being picked, with no timer and no rival', () => {
     toTid();
     setInput(TID_LABEL, '17070');
     setInput('SID (optional)', '2128');
     fireEvent.click(run().getByText(/^Use frame 4500/));
-    expect(stepEl('target').textContent).toContain('rival takes Mudkip'); // default Torchic
+    const title = stepEl('target').querySelector('.sum')!.textContent;
+    expect(title).toBe('');
+    expect(stepEl('target').textContent).not.toContain('rival takes');
+    expect(stepEl('target').textContent).not.toMatch(/elapsed/i); // the Start title carries the one timer
   });
 
   it('cannot continue without a name; later steps stay locked', () => {

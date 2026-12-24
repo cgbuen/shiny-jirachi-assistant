@@ -219,7 +219,8 @@ tr[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2p
 .big-numbers { gap: 36px; }
 .big-numbers .btn { padding: 3px 12px; font-size: 0.75rem; }
 .bignum { display: block; font: 700 1.875rem var(--mono); margin: 2px 0 var(--s1); }
-.arm-numbers { gap: 36px; align-items: flex-start; }
+.arm-numbers { gap: 36px; align-items: flex-start; margin-top: var(--s3); }
+.check:has(input:disabled), .check input:disabled { cursor: default; }
 .arm-numbers .bignum { font-size: 2.125rem; }
 .armed-view .remain { font-size: 4rem; }
 /* The toggle is at least 24px tall (WCAG 2.5.8). */
@@ -269,7 +270,7 @@ details[open] > summary + * { margin-top: var(--s2); }
 
 /* Nudge, Identify, Settings */
 .nudge-line { display: inline-block; }
-.seen-row { gap: var(--s1) var(--s3); }
+.seen-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)); gap: 0 var(--s3); }
 .sub { font-size: 0.8125rem; color: var(--mute); font-weight: 600; }
 .group-title { font-size: 0.8125rem; font-weight: 600; }
 .evs > summary { cursor: pointer; }
@@ -298,4 +299,5 @@ details[open] > summary + * { margin-top: var(--s2); }
   .seg { flex-wrap: wrap; max-inline-size: 100%; gap: 4px; border: 0; overflow: visible; }
   .seg span, .seg label:last-child span { border: 1px solid var(--line); border-radius: 6px; }
   .check-grid { display: flex; flex-wrap: wrap; }
+  .seen-grid { grid-template-columns: 1fr; }
 }

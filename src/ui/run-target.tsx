@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MAX_FRAMES, formatPlayTime, hex4, type Clock, type Starter } from '../core/checksum';
 import type { PlanConstants } from '../core/flowplan';
 import { CLOCKS, STARTERS, rankOptions, spacedList, summarize, windowFor } from '../core/pathfinder';
-import { rankTargets, type Technique } from '../core/planner';
+import { DEFAULT_TECHNIQUE, rankTargets, type Technique } from '../core/planner';
 import { spreadOf } from '../core/jirachi';
 import { SHINY_SEEDS } from '../core/shiny';
 import { cueSpan, earliestReachable, reachability, RUN_MARGIN_MS } from '../core/scheduler';
@@ -181,10 +181,11 @@ export function TargetStep(props: {
     : null;
   const passed = (o: { best: { frames: number } | null }) => o.best !== null && !usable(o.best.frames); // its best target has gone since the snapshot
   const staleOptions = alternatives?.some(passed) ?? false;
+  const sameWindow = t.windowMinutes[0] === DEFAULT_TECHNIQUE.windowMinutes[0] && t.windowMinutes[1] === DEFAULT_TECHNIQUE.windowMinutes[1];
 
   return (
     <div class="stack">
-      <p class="mute">Elapsed <span class="mono" data-testid="elapsed-target">{formatStopwatch(props.elapsedMs)}</span>. Targets closer than the cue span plus {RUN_MARGIN_MS / 1000}s ahead are greyed. Play times here are the save's clock (the {t.windowMinutes[0]}–{t.windowMinutes[1]}min window is for it), not time since power-on.</p>
+      <p class="mute">Play times here are for your game save's clock (using {sameWindow ? 'the default' : 'your'} {t.windowMinutes[0]}–{t.windowMinutes[1]}min window in Settings), not time since power-on.</p>
       {farCue ? (
         <p class="notice" role="status" data-testid="far-cue">
           The TID frame may be wrong: frame {id.frame} is <span class="mono">{formatStopwatch(frameMs)}</span> after power-on, far later than the timer reads. Use "change" on the TID step to check the TID and SID.

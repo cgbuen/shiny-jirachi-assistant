@@ -5,6 +5,7 @@ import { bestNudgeAt, nearestNudgeTime } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable, targetForPlay } from '../core/scheduler';
 import { runCharacter, type RunAction, type RunCues, type RunState } from '../state/run';
+import { RIVAL_STARTER } from '../core/pathfinder';
 import { Check } from './controls';
 import { plural } from './plural';
 
@@ -47,8 +48,9 @@ export function NudgePanel(props: {
   return (
     <div class={`card nudge ${nudge === null ? 'bad' : ''}`} data-testid="nudge-panel">
       <h3>Game Options</h3>
-      <p class="mute">Back at the lab, check off the Pokemon you met:</p>
-      <div class="row seen-row">
+      <p class="mute">Check off Pokemon you encounter during the run (the first 3 are already counted by required battles):</p>
+      <div class="seen-grid" data-testid="seen">
+        {[s.plan.starter, RIVAL_STARTER[s.plan.starter], 'Poochyena'].map((name) => <Check key={name} label={name} checked disabled onChange={() => {}} />)}
         <Check label="Zigzagoon" checked={s.seen.zigzagoon} onChange={(v) => dispatch({ type: 'seen', patch: { zigzagoon: v } })} />
         <Check label="Wurmple" checked={s.seen.wurmple} onChange={(v) => dispatch({ type: 'seen', patch: { wurmple: v } })} />
         <Check label="Wingull" checked={s.seen.wingull} onChange={(v) => dispatch({ type: 'seen', patch: { wingull: v } })} />
@@ -66,8 +68,7 @@ export function NudgePanel(props: {
               </tbody>
             </table>
           </div>
-          <p class="mute">Set these options in the game before you save. At the save prompt choose yes, then yes again at the overwrite prompt on the final cue.</p>
-          <p class="mute small">The list changes when you tick another species, so check it again if you meet one later. The Identify tab works from the species you tick here and these options, so tick everything you met and set the options as shown.</p>
+          <p class="mute">The options above change as you check off Pokemon, and the Identify tab uses them after this run. Back at the lab, set the final game options before you save. Save twice, and on the second save choose yes at the overwrite prompt on the final cue.</p>
         </>
       ) : (
         <>
@@ -84,20 +85,23 @@ export function NudgePanel(props: {
                   </tr>
                 </tbody>
               </table>
-              <div class="row center">
-                <button type="button" class="btn primary" disabled={!props.canChange} onClick={() => dispatch({ type: 'reaim', frames: near.frames, now: performance.now(), k, cues: props.cues })}>
-                  Re-submit for {formatPlayTime(near.frames)}
-                </button>
-                <span class="mute small">Only offered if it is at least the cue span plus 3s ahead.</span>
-              </div>
             </>
           ) : <p class="mute" data-testid="no-reaim">No later play time near this one reaches a shiny for these encounters in time.</p>}
         </>
       )}
-      {prev ? (
-        <div class="row center" data-testid="undo-row">
-          <button type="button" class="btn" disabled={!props.canChange} onClick={() => dispatch({ type: 'undo', now: performance.now(), k, cues: props.cues })}>Undo</button>
-          <span class="mute small">The aim was moved from <span class="mono">{formatPlayTime(prev.target)}</span>.</span>
+      {near || prev ? (
+        <div class="row center reaim-row" {...(prev ? { 'data-testid': 'undo-row' } : {})}>
+          {near ? (
+            <button type="button" class="btn primary" disabled={!props.canChange} onClick={() => dispatch({ type: 'reaim', frames: near.frames, now: performance.now(), k, cues: props.cues })}>
+              Re-submit for {formatPlayTime(near.frames)}
+            </button>
+          ) : null}
+          {prev ? (
+            <>
+              <button type="button" class="btn" disabled={!props.canChange} onClick={() => dispatch({ type: 'undo', now: performance.now(), k, cues: props.cues })}>Undo</button>
+              <span class="mute small reaim-note">The aim was moved from <span class="mono">{formatPlayTime(prev.target)}</span>.</span>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

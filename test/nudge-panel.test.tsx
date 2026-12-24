@@ -85,11 +85,21 @@ describe('Nudge panel with a nature asked for', () => {
 });
 
 describe('Nudge panel', () => {
-  it('the Game Options card says to check off the species, set the options, then yes and yes again on the final cue', async () => {
+  it('shows the starter, the rival starter and Poochyena as ticked and disabled, then the three encounters you tick, in one grid', async () => {
+    await armed();
+    const panel = screen.getByTestId('nudge-panel');
+    const all = [...within(screen.getByTestId('seen')).getAllByRole('checkbox')] as HTMLInputElement[];
+    expect(all.map((c) => c.closest('label')!.textContent)).toEqual(['Mudkip', 'Treecko', 'Poochyena', 'Zigzagoon', 'Wurmple', 'Wingull']);
+    expect(all.slice(0, 3).every((c) => c.checked && c.disabled)).toBe(true);
+    expect(all.slice(3).every((c) => !c.disabled && !c.checked)).toBe(true);
+    expect(panel.textContent).toContain('Check off Pokemon you encounter during the run (the first 3 are already counted by required battles):');
+    expect(panel.textContent).not.toContain('Already counted');
+  });
+
+  it('the Game Options card says the options change, to set them at the lab, and to save twice with yes on the final cue', async () => {
     await armed();
     const text = screen.getByTestId('nudge-panel').textContent!;
-    expect(text).toContain('Back at the lab, check off the Pokemon you met:');
-    expect(text).toContain('Set these options in the game before you save. At the save prompt choose yes, then yes again at the overwrite prompt on the final cue.');
+    expect(text).toContain('The options above change as you check off Pokemon, and the Identify tab uses them after this run. Back at the lab, set the final game options before you save. Save twice, and on the second save choose yes at the overwrite prompt on the final cue.');
     expect(screen.queryByTestId('save-prompts')).toBeNull(); // no separate line outside the card
     expect(screen.getByTestId('armed-character').textContent).not.toContain('read only');
   });
@@ -170,10 +180,12 @@ describe('Nudge panel', () => {
     }
     expect(noNudge()).toBe(true);
     expect(screen.getByTestId('reaim-row')).toBeTruthy();
+    expect(screen.getByTestId('nudge-panel').textContent).not.toContain('Only offered');
     const before = screen.getByTestId('armed-target').textContent;
     expect(run().queryByRole('button', { name: 'Undo' })).toBeNull(); // nothing to undo yet
     fireEvent.click(run().getByRole('button', { name: /Re-submit for/ }));
     expect(screen.getByTestId('undo-row').textContent).toContain('The aim was moved from');
+    expect(screen.getByTestId('undo-row').querySelectorAll('button')).toHaveLength(1); // after a move the nearest time is gone: Undo alone on the row
     expect(screen.getByTestId('armed-target').textContent).not.toBe(before);
     expect(noNudge()).toBe(false); // a nudge exists again: the table is back
     fireEvent.click(run().getByRole('button', { name: 'Undo' }));

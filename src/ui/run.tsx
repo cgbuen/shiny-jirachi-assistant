@@ -4,7 +4,6 @@ import { formatPlayTime, hex4 } from '../core/checksum';
 import { spreadOf } from '../core/jirachi';
 import type { Attempt } from '../core/attemptlog';
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
-import { RIVAL_STARTER } from '../core/pathfinder';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
 import { DEFAULT_CUES, type CueSettings } from '../cues/gating';
 import type { PlanRunner } from '../worker/plan-job';
@@ -63,7 +62,7 @@ export function Run(props: {
 
   // The shiny seeds (with natures) the chosen target can reach, for the Target row's summary once it is picked.
   const seedText = useMemo(() => {
-    if (s.step !== 'arm' || s.target === null) return '';
+    if (s.target === null) return '';
     const seeds = targetSeeds(s);
     const shown = seeds.slice(0, SEEDS_SHOWN).map((seed) => `${hex4(seed)} · ${spreadOf(seed).nature}`).join(', ');
     return seeds.length === 0 ? '' : ` · ${shown}${seeds.length > SEEDS_SHOWN ? ` +${seeds.length - SEEDS_SHOWN} more` : ''}`;
@@ -97,12 +96,12 @@ export function Run(props: {
       </Step>
 
       <Step n={4} id="target" title="Target" mode={mode('target')}
-        summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}${seedText}` : s.step === 'target' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span> · rival takes {RIVAL_STARTER[p.starter]}</> : 'locked'}
+        summary={s.target !== null ? `${formatPlayTime(s.target)}${seedText}` : s.step === 'target' ? '' : 'locked'}
         edit={s.step === 'arm' ? { label: 'change', onClick: () => dispatch({ type: 'changeTarget' }) } : undefined}>
         <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
 
-      <Step n={5} id="arm" title="Commit" mode={mode('arm')} summary={s.step === 'arm' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span></> : undefined}>
+      <Step n={5} id="arm" title="Commit" mode={mode('arm')}>
         <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>
     </div>

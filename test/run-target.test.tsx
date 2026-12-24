@@ -236,7 +236,7 @@ describe('Target step', () => {
     await toTarget(tech({ windowMinutes: [8, 8], minCoverage: 1 }), 'Mudkip', fixed);
     await waitTargets();
     const cue0 = targetForPlay(start, 4500, DEFAULT_PLAN);
-    const shown = () => screen.getByTestId('elapsed-target').textContent;
+    const shown = () => screen.getByTestId('stopwatch').textContent;
     const was = shown();
     clock = 1000 + cue0 - 7000; // the first target is 7 s away: usable (5 s needed) but inside the 10 s lead
     await waitFor(() => expect(shown()).not.toBe(was), { timeout: 5000 });
@@ -385,8 +385,6 @@ describe('no good path', () => {
     fireEvent.click(screen.getByTestId('use-option'));
     expect(stepEl('plan').textContent).toContain('Torchic · XX:00');
     await waitFor(() => expect(screen.getByTestId('path-banner').textContent).toContain('Paths for Torchic · XX:00'), { timeout: 30_000 });
-    // the rival follows the starter
-    expect(stepEl('target').textContent).toContain('rival takes Mudkip');
     expect(document.querySelector('[data-testid=alternatives]')).toBeNull(); // Use moved to the targets view
     await waitFor(() => expect(document.querySelector('[data-testid=targets]')).toBeTruthy(), { timeout: 30_000 });
     fireEvent.click(screen.getByTestId('back-to-options'));
@@ -463,6 +461,35 @@ describe('Arm and the armed view', () => {
     fireEvent.click(screen.getByTestId('use-target'));
   }
   const T_MS = targetForPlay(playTimeFrames(8, 2, 27), 4500, DEFAULT_PLAN);
+
+  it('keeps the Target title filled in when you go back with "change", and blank after Pick a different target', async () => {
+    await toArm();
+    const title = () => stepEl('target').querySelector('.sum')!.textContent!;
+    expect(title()).toMatch(/^08m 02s 27F · [0-9A-F]{4} · [A-Za-z]+/);
+    expect(stepEl('arm').textContent).not.toMatch(/elapsed/i); // the Commit title has no timer
+    const picked = title();
+    fireEvent.click(within(stepEl('target')).getByText('change'));
+    expect(stepEl('target').className).toContain('active');
+    expect(title()).toBe(picked); // still there while a new one is chosen
+    await waitTargets();
+    fireEvent.click(targets().find((tr) => cell(tr, 0) === '08m 02s 27F')!);
+    fireEvent.click(screen.getByTestId('use-target'));
+    fireEvent.click(run().getByRole('button', { name: 'Commit to target' }));
+    fireEvent.click(run().getByRole('button', { name: 'Pick a different target' }));
+    expect(stepEl('target').className).toContain('active');
+    expect(title()).toBe(''); // the old target is gone
+  });
+
+  it('says which window the play times use: the default one, or the one set in Settings', async () => {
+    await toTarget(DEFAULT_TECHNIQUE, 'Mudkip', R_TARGETS);
+    const [lo, hi] = DEFAULT_TECHNIQUE.windowMinutes;
+    expect(stepEl('target').textContent).toContain(`for your game save's clock (using the default ${lo}–${hi}min window in Settings), not time since power-on.`);
+    expect(stepEl('target').textContent).not.toContain('Targets closer than');
+    expect(stepEl('target').textContent).not.toMatch(/Elapsed/);
+    cleanup();
+    await toTarget(tech({ windowMinutes: [8, 12], minCoverage: 1 }), 'Mudkip', R_TARGETS);
+    expect(stepEl('target').textContent).toContain('(using your 8–12min window in Settings)');
+  });
 
   it('the Target row shows the shiny seeds and natures the chosen play time can reach once it is picked', async () => {
     await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
