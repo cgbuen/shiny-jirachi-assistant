@@ -99,6 +99,7 @@ main:focus { outline: none; }
 .sp { flex: 1; }
 
 /* Fields and controls */
+.editor { display: flex; flex-direction: column; gap: var(--s3); padding-block: var(--s2); }
 .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0; border: 0; }
 .field > label, .field > legend, .field > .label-row > label { display: block; font-size: 0.75rem; line-height: 1.45; color: var(--mute); padding: 0; float: none; }
 /* A legend is not a flex item, so the field's gap does not apply to it: give it the same 3px as a label. */
