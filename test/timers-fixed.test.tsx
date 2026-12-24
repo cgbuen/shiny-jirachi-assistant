@@ -117,11 +117,11 @@ describe('manual Fixed Offset timer', () => {
     expect(start().disabled).toBe(false);
   });
 
-  it('settings are shared with the Cue test card on the same tab', () => {
+  it('points to Settings for the cue sound and flash, and has no cue controls of its own', () => {
     render(<Timers store={memoryStore()} reducedMotion={false} />);
-    fireEvent.click(screen.getByLabelText(/No flashing/));
-    type('Interval (ms)', '100');
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByLabelText(/No flashing/)).toBeNull();
+    expect(screen.queryByText('Start cue test')).toBeNull();
+    expect(document.body.textContent).toContain('set in Settings');
   });
 
   it('parses damaged saved fields back to the defaults', () => {

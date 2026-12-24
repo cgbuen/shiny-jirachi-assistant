@@ -56,7 +56,7 @@ export function FixedTimer(props: { store: KeyValueStore | undefined; settings: 
 
   return (
     <Card title="Manual timer (Fixed Offset)">
-      <p class="mute">A simple countdown with cues, for testing the cue settings and as a fallback. The live run happens on the Run tab. The last cue of each offset is exactly on that offset.</p>
+      <p class="mute">A simple countdown with cues, as a fallback. The live run happens on the Run tab. The last cue of each offset is exactly on that offset. The cue sound and flash are set in Settings, which also has a test of the cues.</p>
       <FieldGroup id="fixed-row">
         {(['offsets', 'interval', 'beeps'] as const).map((k) => (
           <TextField key={k} id={`fixed-${k}`} label={LABELS[k]} errorLabel="" value={fields[k]} error={errors[k] ?? null}

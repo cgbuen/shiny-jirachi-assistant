@@ -4,7 +4,7 @@ import { readAll, writeSection, type KeyValueStore } from '../state/persist';
 
 const SECTION = 'cues';
 
-/** Cue settings, loaded from and saved to storage. Shared by the manual timer and the Cue test card. */
+/** Cue settings, loaded from and saved to storage. Shared by the manual timer, the Run and the Settings tab. */
 export function useCueSettings(store: KeyValueStore | undefined): [CueSettings, (patch: Partial<CueSettings>) => void] {
   const [settings, setSettings] = useState<CueSettings>(() => parseCueSettings(readAll(store).data[SECTION]));
   useEffect(() => { writeSection(store, SECTION, settings); }, [settings, store]);

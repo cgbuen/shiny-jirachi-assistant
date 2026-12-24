@@ -16,7 +16,7 @@ export function outputDelayMs(ctx: { outputLatency?: number; baseLatency?: numbe
 
 /**
  * The cue type, and for Audio and Both the sound, volume and audio delay. `id` keeps the ids and radio group
- * names apart when the same controls sit in Settings and in the Cue test card.
+ * names apart if the same controls sit in more than one place.
  */
 export function AudioControls(props: { id: string; settings: CueSettings; onChange: (p: Partial<CueSettings>) => void }) {
   const s = props.settings;

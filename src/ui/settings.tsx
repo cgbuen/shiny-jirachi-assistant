@@ -7,6 +7,7 @@ import {
   PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
 } from '../state/settings';
 import { AudioControls } from './audio-controls';
+import { CueTest } from './cue-test';
 import { BIAS_TIP } from './help-text';
 import { Card, Check, FieldGroup, NumberField, Stepper, TextField } from './controls';
 import type { AppSettings } from './use-settings';
@@ -81,7 +82,7 @@ function CuesCard(props: {
   const [bl, bh] = RUN_CUE_LIMITS.beeps;
   return (
     <Card title="Cues">
-      <p class="mute">The cue group of a Run is {run.beeps} beep{run.beeps === 1 ? '' : 's'} {run.interval}ms apart, the last one on the target. The Timers tab has a Cue test to see and measure it.</p>
+      <p class="mute">The cue group of a Run is {run.beeps} beep{run.beeps === 1 ? '' : 's'} {run.interval}ms apart, the last one on the target.</p>
       <FieldGroup id="set-cues">
         <NumberField label="Run interval (ms)" id="set-run-interval" value={run.interval} min={il} max={ih} onChange={(v) => props.onRun({ interval: v, fastOk: false })} />
         <NumberField label="Run beeps" id="set-run-beeps" narrow value={run.beeps} min={bl} max={bh} onChange={(v) => props.onRun({ beeps: v })} />
@@ -104,6 +105,7 @@ function CuesCard(props: {
           <Check label="I understand, flash anyway" checked={run.fastOk} onChange={(v) => props.onRun({ fastOk: v })} />
         </div>
       ) : null}
+      <CueTest settings={cue} interval={run.interval} beeps={run.beeps} fastOk={run.fastOk} reducedMotion={props.reducedMotion} />
     </Card>
   );
 }
