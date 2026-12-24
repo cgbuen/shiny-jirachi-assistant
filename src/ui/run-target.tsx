@@ -11,6 +11,7 @@ import type { ComboRows, PlanRunner } from '../worker/plan-job';
 import { InfoTip, Segmented, pickable } from './controls';
 import { Tip } from './tip';
 import { formatStopwatch } from './stopwatch';
+import { revealRow } from './scroll';
 
 const comboKey = (s: Starter, c: Clock) => `${s}|${c}`;
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
@@ -158,6 +159,23 @@ export function TargetStep(props: {
   const drawn = drawAll ? list : list.slice(0, cap);
   const drawnReachable = drawn.filter((e) => e.reachable).length;
   useEffect(() => { setPicked(null); setExpanded(false); setAltPick(null); }, [prefKey, spacing]);
+  // Keep the selected row in view. When the list is made or refreshed (opening the step, Update list, spacing, view, starter or clock)
+  // it always may; when only the default pick moves on as rows turn grey, it does not once the player has scrolled the list by hand
+  // or clicked a row. Never on the first render, and never while the box has keyboard focus (revealRow).
+  const targetsBox = useRef<HTMLDivElement>(null);
+  const listKey = `${snapKey}|${listNb}`;
+  const lastList = useRef<string | null>(null);
+  const byHand = useRef(false);
+  const ours = useRef(false); // the next scroll event is ours
+  useEffect(() => {
+    const first = lastList.current === null;
+    const refreshed = lastList.current !== listKey;
+    lastList.current = listKey;
+    if (first) return;
+    if (!refreshed && (picked !== null || byHand.current)) return;
+    if (refreshed) byHand.current = false;
+    if (revealRow(targetsBox.current, 'tr[aria-selected="true"]')) ours.current = true;
+  }, [listKey, selected]);
   // Caption: "N best of M" when the spacing dims some targets, "Showing N of M" when only the row limit hides some, else just the total.
   const dimmed = reachableShown < reachableTotal;
   const trimmed = drawn.length < list.length;
@@ -287,7 +305,7 @@ export function TargetStep(props: {
               {countTip ? <InfoTip text={countTip} /> : null}
             </span>
           </div>
-          <div class="table-wrap targets" tabIndex={0} aria-label="Targets">
+          <div class="table-wrap targets" tabIndex={0} aria-label="Targets" ref={targetsBox} onScroll={() => { if (ours.current) ours.current = false; else byHand.current = true; }}>
             <table class="spread" data-testid="targets">
               <thead><tr><th>Play time</th><th class="c">Shiny seeds<InfoTip text="The distinct shiny seeds the game options can reach across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Coverage<InfoTip text={wantSeed === null
               ? 'How many of the 8 encounter outcomes (the Zigzagoon, Wurmple, and Wingull combinations you might meet) can reach a shiny at this play time. Higher means more of them end in a shiny.'

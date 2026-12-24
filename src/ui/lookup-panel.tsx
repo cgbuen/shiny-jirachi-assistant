@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MAX_ID_FRAME, searchGen3, type IdRow } from '../core/gen3';
 import { formatPlayTime } from '../core/checksum';
 import { FieldGroup, TextField, pickable } from './controls';
+import { revealRow } from './scroll';
 
 const parse16 = (t: string): number | null | 'bad' => {
   const s = t.trim();
@@ -54,6 +55,13 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void; elapsedMs?: n
   const late = (frame: number) => timerFrame !== null && frame > timerFrame + slack;
   const sel = rows.find((r) => r.frame === chosen) ?? rows[0] ?? null;
   const guarded = timerFrame !== null;
+  // A new TID or a typed frame re-sorts the list and the default pick with it: keep that pick in view (never after the player clicked one).
+  const box = useRef<HTMLDivElement>(null);
+  const firstRows = useRef(true);
+  useEffect(() => {
+    if (firstRows.current) { firstRows.current = false; return; }
+    if (chosen === null) revealRow(box.current, 'tr[aria-selected="true"]');
+  }, [sel?.frame, rows.length]);
   const msg = (v: number | null | 'bad', max: number) => (v === 'bad' ? `Enter a whole number from 0 to ${max}.` : null);
 
   return (
@@ -70,7 +78,7 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void; elapsedMs?: n
       ) : (
         <>
           <p class="mute small" role="status">{rows.length} {rows.length === 1 ? 'match' : 'matches'}{result.truncated ? ' (list cut short)' : ''}. A TID can come from more than one frame: click the one that fits when you saw it.</p>
-          <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Matching frames">
+          <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Matching frames" ref={box}>
             <table class="tid-table">
               <thead><tr><th>Time since power-on</th><th>Frame</th><th>TID</th><th>SID</th>{near !== null || guarded ? <th>Note</th> : null}</tr></thead>
               <tbody>

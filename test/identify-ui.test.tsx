@@ -13,6 +13,7 @@ import { Identify } from '../src/ui/identify';
 import type { DerivedOutcome, Identification } from '../src/core/attemptlog';
 import type { KeyValueStore } from '../src/state/persist';
 import { fixedPlanRunner } from './support/fixed-plan';
+import { fakeLayout } from './fake-layout';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -191,6 +192,32 @@ describe('Identify tab', () => {
         const hex = (n: number) => n.toString(16).toUpperCase().padStart(4, '0');
         await waitFor(() => expect(tinted()).toHaveLength(1));
         expect(tinted()[0]!.children[0]!.textContent).toBe(hex(cs[1]!.seed));
+      });
+      it('scrolls the candidates box to the nearest row when it is out of view, and leaves the view alone once a row is clicked', async () => {
+        const restore = fakeLayout(40); // only the first row fits
+        try {
+          const cs = findCandidates([{ level: 5, stats: [26, 15, 13, 17, 15, 15], evs: NO_EVS, nature: 'Mild' }]);
+          const times = [{ seed: cs[0]!.seed, frames: P + 30, changes: [] }, { seed: cs[1]!.seed, frames: P - 5, changes: [] }, { seed: cs[2]!.seed, frames: P + 6, changes: [] }];
+          mount({ lastAim, timesRunner: (() => ({ done: Promise.resolve(times), cancel: () => {} })) as never });
+          fillFive();
+          const box = () => document.querySelector<HTMLElement>('[aria-label="Candidates"]')!;
+          await waitFor(() => expect(tinted()).toHaveLength(1));
+          await waitFor(() => expect(box().scrollTop).toBe(20)); // the second row ends at 60 and the box at 40: just enough to show it
+        } finally { restore(); }
+      });
+      it('does not scroll for a row that was clicked', async () => {
+        const restore = fakeLayout(40);
+        try {
+          const cs = findCandidates([{ level: 5, stats: [26, 15, 13, 17, 15, 15], evs: NO_EVS, nature: 'Mild' }]);
+          const times = [{ seed: cs[0]!.seed, frames: P + 30, changes: [] }, { seed: cs[1]!.seed, frames: P - 5, changes: [] }, { seed: cs[2]!.seed, frames: P + 6, changes: [] }];
+          mount({ lastAim, timesRunner: (() => ({ done: Promise.resolve(times), cancel: () => {} })) as never });
+          fillFive();
+          pick(cs[2]!.seed.toString(16).toUpperCase().padStart(4, '0')); // clicked before the times arrive
+          await waitFor(() => expect(tinted()).toHaveLength(1));
+          expect(tinted()[0]!.children[0]!.textContent).toBe(cs[2]!.seed.toString(16).toUpperCase().padStart(4, '0'));
+          await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); // let effects run
+          expect(document.querySelector<HTMLElement>('[aria-label="Candidates"]')!.scrollTop).toBe(0);
+        } finally { restore(); }
       });
     });
 

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { revealRow } from './scroll';
 import { formatPlayTime, hex4, type Character } from '../core/checksum';
 import { type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
@@ -130,6 +131,11 @@ export function Identify(props: {
   const markedShown = chosenSeed !== null && rowsShown.some((c) => c.seed === chosenSeed); // the row chosen for Log candidate, only while it is listed
   const clickedShown = typeof marked === 'number' && rowsShown.some((c) => c.seed === marked); // clicked by the player, not just the nearest
   const hidden = listed.length - withTimes.length;
+  // The nearest candidate is chosen without a click, so bring it into view when it first appears or changes (never after a click).
+  const candBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (marked === undefined && chosenSeed !== null) revealRow(candBox.current, 'tr[aria-selected="true"]');
+  }, [chosenSeed]);
   const rangeLabel = aimFrames === null ? `${s.approxRange}m` : s.range === 60 ? '1m' : `${s.range}s`;
 
   // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
@@ -222,7 +228,7 @@ export function Identify(props: {
               <p class="mute" data-testid="none-in-range">No save time gives any of these candidates for this character.</p>
             ) : (
             <>
-            <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates">
+            <div class="table-wrap" tabIndex={0} role="region" aria-label="Candidates" ref={candBox}>
               <table data-testid="candidates">
                 <thead>
                   <tr><th>Seed</th><th>Nature</th><th>Berry</th><th>Shiny</th><th>IVs</th>{props.hasIds ? <th>Play time for this character</th> : null}</tr>

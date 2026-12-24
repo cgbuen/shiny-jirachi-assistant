@@ -4,6 +4,7 @@ import { cellText, findRow, type FindColumn } from '../core/find';
 import { copyText } from './clipboard';
 import { Segmented } from './controls';
 import { plural } from './plural';
+import { revealRow } from './scroll';
 
 const FIND_OPTIONS = [
   { value: 'time', label: 'Time' }, { value: 'shift', label: 'Shift' }, { value: 'checksum', label: 'Checksum' },
@@ -23,11 +24,29 @@ export function ResultsTable(props: { character: Character; center: number; rang
   const indexOfFrame = (frames: number | null) => (frames === null ? -1 : rows.findIndex((r) => r.frames === frames));
   const visibleSelected = rows.filter((r) => selected.has(r.frames));
 
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (scrollTo.current === null) return;
-    document.getElementById(`row-${scrollTo.current}`)?.scrollIntoView?.({ block: 'nearest' });
+    revealRow(box.current, `#row-${scrollTo.current}`);
     scrollTo.current = null;
   });
+  // The shift 0 row is the point of the table, so it is centered when the table first shows (right away, or once its tab is opened,
+  // since every panel is built while hidden) and again when a new play time moves it out of view (once typing settles). Not for the
+  // range, which only adds or removes rows on both sides.
+  useEffect(() => {
+    const el = box.current;
+    if (el === null) return;
+    if (el.clientHeight > 0 || typeof ResizeObserver === 'undefined') { revealRow(el, 'tr.center', 'center'); return; }
+    const watch = new ResizeObserver(() => { if (el.clientHeight > 0) { revealRow(el, 'tr.center', 'center'); watch.disconnect(); } });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    const t = setTimeout(() => revealRow(box.current, 'tr.center', 'center'), 250);
+    return () => clearTimeout(t);
+  }, [props.center]);
 
   const find = (forward: boolean) => {
     const i = findRow(rows, column, query, indexOfFrame(anchor), forward);
@@ -71,7 +90,7 @@ export function ResultsTable(props: { character: Character; center: number; rang
         <button type="button" class="btn" disabled={visibleSelected.length === 0} onClick={copy}>Copy selected</button>
       </div>
       <p class="mute small" role="status">{note || `${rows.length} ${plural(rows.length, 'row')}. Click to select, shift-click for a range, cmd/ctrl-click to add.`}</p>
-      <div class="table-wrap" tabIndex={0} role="region" aria-label="Checksum results">
+      <div class="table-wrap" tabIndex={0} role="region" aria-label="Checksum results" ref={box}>
         <table>
           <thead><tr><th>Play time</th><th>Shift</th><th>Checksum</th></tr></thead>
           <tbody>
