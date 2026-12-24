@@ -14,9 +14,14 @@ export function outputDelayMs(ctx: { outputLatency?: number; baseLatency?: numbe
   return Number.isFinite(s) && s > 0 ? Math.round(s * 1000) : null;
 }
 
+/** The Cue type choice, with its tooltip beside the label. */
+export function CueTypeField(props: { id: string; settings: CueSettings; onChange: (p: Partial<CueSettings>) => void }) {
+  return <Segmented<CueMode> label="Cue type" name={`${props.id}-mode`} value={props.settings.mode} options={MODES} tip={MODE_TIP} onChange={(mode) => props.onChange({ mode })} />;
+}
+
 /**
- * The cue type, and for Audio and Both the sound, volume and audio delay. `id` keeps the ids and radio group
- * names apart if the same controls sit in more than one place.
+ * For Audio and Both: the sound, volume, audio delay and the two play buttons on one row. Renders nothing in Visual.
+ * `id` keeps the ids apart if the same controls sit in more than one place.
  */
 export function AudioControls(props: { id: string; settings: CueSettings; onChange: (p: Partial<CueSettings>) => void }) {
   const s = props.settings;
@@ -28,33 +33,26 @@ export function AudioControls(props: { id: string; settings: CueSettings; onChan
     setNote(ok === null ? 'The browser could not play this sound.' : ok ? '' : 'The browser did not play the sound. Click the page and try again.');
     setReported(ok ? outputDelayMs(audioContext()) : null);
   };
+  if (!soundEnabled(s)) return null;
   return (
     <>
-      <div class="row center">
-        <Segmented<CueMode> label="Cue type" name={`${props.id}-mode`} value={s.mode} options={MODES} onChange={(mode) => props.onChange({ mode })} />
-        <span data-testid="mode-tip"><InfoTip text={MODE_TIP} /></span>
-      </div>
-      {soundEnabled(s) ? (
-        <>
-          <FieldGroup id={`${props.id}-audio`}>
-            <div class="field">
-              <label for={`${props.id}-sound`}>Sound</label>
-              <select id={`${props.id}-sound`} class="input" value={s.sound} onChange={(e) => props.onChange({ sound: e.currentTarget.value as BeepId })}>
-                {BEEP_IDS.map((b) => <option key={b} value={b}>{SOUND_LABELS[b]}</option>)}
-              </select>
-            </div>
-            <NumberField label="Volume (0 to 100)" id={`${props.id}-volume`} narrow value={s.volume} min={VOLUME_RANGE.min} max={VOLUME_RANGE.max} onChange={(volume) => props.onChange({ volume })} />
-            <NumberField label="Audio delay (ms)" id={`${props.id}-audio-delay`} value={s.audioLatencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(audioLatencyMs) => props.onChange({ audioLatencyMs })} />
-          </FieldGroup>
-          <p class="mute small">Audio delay: how late the sound reaches your ears (speakers, Bluetooth). A positive number plays the sound that much earlier. The final cue is the same sound, higher.</p>
-          <div class="row">
-            <button type="button" class="btn" onClick={() => play(false)}>Play sound</button>
-            <button type="button" class="btn" onClick={() => play(true)}>Play final cue sound</button>
-          </div>
-          {reported === null ? null : <p class="mute small" data-testid="output-delay">This browser reports about {reported}ms between playing a sound and it leaving the device. That is a hint only: it is not applied, and it cannot see Bluetooth or speaker delay. If saves land early or late with this output, change Bias.</p>}
-          {note ? <p class="notice" role="status">{note}</p> : null}
-        </>
-      ) : null}
+      <div class="group-title">Audio</div>
+      <FieldGroup id={`${props.id}-audio`}>
+        <div class="field">
+          <div class="label-row"><label for={`${props.id}-sound`}>Sound</label><InfoTip text="The final cue is the same sound, higher." /></div>
+          <select id={`${props.id}-sound`} class="input" value={s.sound} onChange={(e) => props.onChange({ sound: e.currentTarget.value as BeepId })}>
+            {BEEP_IDS.map((b) => <option key={b} value={b}>{SOUND_LABELS[b]}</option>)}
+          </select>
+        </div>
+        <NumberField label="Volume (0 to 100)" id={`${props.id}-volume`} narrow value={s.volume} min={VOLUME_RANGE.min} max={VOLUME_RANGE.max} onChange={(volume) => props.onChange({ volume })} />
+        <NumberField label="Audio delay (ms)" id={`${props.id}-audio-delay`} tip="How late the sound reaches your ears (speakers, Bluetooth). A positive number plays the sound that much earlier." value={s.audioLatencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(audioLatencyMs) => props.onChange({ audioLatencyMs })} />
+        <div class="play-pair">
+          <button type="button" class="btn" onClick={() => play(false)}>Play sound</button>
+          <button type="button" class="btn" onClick={() => play(true)}>Play final cue</button>
+        </div>
+      </FieldGroup>
+      {reported === null ? null : <p class="mute small" data-testid="output-delay">This browser reports about {reported}ms between playing a sound and it leaving the device. That is a hint only: it is not applied, and it cannot see Bluetooth or speaker delay. If saves land early or late with this output, change Bias.</p>}
+      {note ? <p class="notice" role="status">{note}</p> : null}
     </>
   );
 }

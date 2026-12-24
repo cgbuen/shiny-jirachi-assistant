@@ -31,7 +31,7 @@ describe('Play sound', () => {
     decode = () => Promise.reject(new Error('bad data'));
     const source = stubAudio();
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Play final cue sound' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play final cue' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('The browser could not play this sound.'));
     expect(source.start).not.toHaveBeenCalled();
     expect(screen.queryByTestId('output-delay')).toBeNull();

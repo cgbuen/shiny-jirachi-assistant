@@ -6,7 +6,7 @@ import { prefersReducedMotion } from '../cues/render';
 import {
   PLAN_LIMITS, RUN_CUE_LIMITS, TECHNIQUE_LIMITS, type RunCueSettings,
 } from '../state/settings';
-import { AudioControls } from './audio-controls';
+import { AudioControls, CueTypeField } from './audio-controls';
 import { CueTest } from './cue-test';
 import { BIAS_TIP } from './help-text';
 import { Card, Check, FieldGroup, NumberField, Stepper, TextField } from './controls';
@@ -86,17 +86,22 @@ function CuesCard(props: {
       <FieldGroup id="set-cues">
         <NumberField label="Run interval (ms)" id="set-run-interval" value={run.interval} min={il} max={ih} onChange={(v) => props.onRun({ interval: v, fastOk: false })} />
         <NumberField label="Run beeps" id="set-run-beeps" narrow value={run.beeps} min={bl} max={bh} onChange={(v) => props.onRun({ beeps: v })} />
+        <CueTypeField id="set-cue" settings={cue} onChange={props.onCue} />
       </FieldGroup>
       <AudioControls id="set-cue" settings={cue} onChange={props.onCue} />
       {cue.mode === 'audio' ? null : (
         <>
+          <div class="group-title">Visual</div>
           <FieldGroup id="set-cue-visual">
-            <NumberField label="Cue flash length (ms)" id="set-cue-flash" value={cue.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => props.onCue({ flashMs: v })} />
-            <NumberField label="Cue display delay (ms)" id="set-cue-delay" value={cue.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => props.onCue({ latencyMs: v })} />
+            {flashing ? (
+              <>
+                <NumberField label="Cue flash length (ms)" id="set-cue-flash" value={cue.flashMs} min={FLASH_RANGE.min} max={FLASH_RANGE.max} onChange={(v) => props.onCue({ flashMs: v })} />
+                <NumberField label="Cue display delay (ms)" id="set-cue-delay" tip="How late the flash reaches your eyes (screen, capture card). A positive number draws the flash that much earlier." value={cue.latencyMs} min={LATENCY_RANGE.min} max={LATENCY_RANGE.max} onChange={(v) => props.onCue({ latencyMs: v })} />
+              </>
+            ) : null}
+            <Check label="Never flash (sweep bar only)" checked={!flashing} onChange={(v) => props.onCue({ noFlash: v })}
+              note={cue.noFlash === null && props.reducedMotion ? 'Following your system "reduce motion" setting.' : ''} />
           </FieldGroup>
-          <p class="mute small">Display delay: how late the flash reaches your eyes (screen, capture card). A positive number draws the flash that much earlier.</p>
-          <Check label="Never flash (sweep bar only)" checked={!flashing} onChange={(v) => props.onCue({ noFlash: v })}
-            note={cue.noFlash === null && props.reducedMotion ? 'Following your system "reduce motion" setting.' : ''} />
         </>
       )}
       {fast ? (

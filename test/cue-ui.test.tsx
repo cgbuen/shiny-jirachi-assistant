@@ -210,9 +210,38 @@ describe('cue type controls', () => {
   });
   it('the cue type has a tooltip that names the Both and Bluetooth risks', () => {
     render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
-    const tip = screen.getByTestId('mode-tip').querySelector('[role=note]')!;
+    // The tip sits in the legend, beside the "Cue type" label, so it lines up with the label and not with the whole control.
+    const tip = screen.getByText('Cue type').closest('legend')!.querySelector('[role=note]')!;
     expect(tip.getAttribute('aria-label') ?? tip.textContent).toMatch(/Both/);
     expect(document.body.innerHTML).toMatch(/Bluetooth/);
+  });
+  it('puts the interval, beeps and cue type on one row', () => {
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    const row = screen.getByLabelText('Run interval (ms)').closest('.row')!;
+    expect(row.contains(screen.getByLabelText('Run beeps'))).toBe(true);
+    expect(row.contains(screen.getByLabelText('Both'))).toBe(true);
+  });
+  it('puts the play buttons on the sound row, and the delay notes in tooltips', () => {
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    fireEvent.click(screen.getByLabelText('Both'));
+    const row = screen.getByLabelText('Sound').closest('.row')!;
+    expect(row.contains(screen.getByRole('button', { name: 'Play sound' }))).toBe(true);
+    expect(row.contains(screen.getByRole('button', { name: 'Play final cue' }))).toBe(true);
+    expect(row.contains(screen.getByLabelText('Audio delay (ms)'))).toBe(true);
+    expect(document.body.textContent).not.toMatch(/Display delay: how late/);
+    expect(document.body.textContent).not.toMatch(/Audio delay: how late/);
+    const tipOf = (label: string) => screen.getByText(label).closest('.label-row')!.querySelector('[role=note]')!;
+    expect(tipOf('Audio delay (ms)').getAttribute('aria-label')).toMatch(/Bluetooth/);
+    expect(tipOf('Cue display delay (ms)').getAttribute('aria-label')).toMatch(/capture card/);
+  });
+  it('hides the flash length and display delay while "Never flash" is ticked', () => {
+    render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    fireEvent.click(screen.getByLabelText(/Never flash/));
+    expect(screen.queryByLabelText('Cue flash length (ms)')).toBeNull();
+    expect(screen.queryByLabelText('Cue display delay (ms)')).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Never flash/));
+    expect(screen.getByLabelText('Cue flash length (ms)')).toBeTruthy();
+    expect(screen.getByLabelText('Cue display delay (ms)')).toBeTruthy();
   });
   it('the fast-interval flash warning does not apply to Audio mode', () => {
     render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
