@@ -477,6 +477,57 @@ describe('Identify tab', () => {
       fireEvent.click(screen.getByLabelText('All'));
       expect(screen.getByTestId('candidate-count').textContent).toMatch(/^2 candidates/);
     });
+    describe('with an approximate save time and no aimed time', () => {
+      const NEAR = playTimeFrames(8, 2, 0);
+      // 2354 has a time just after 8:02 and one 40 minutes later, 02F9 only has a time 30 minutes later.
+      const timesFor = (seed: number) => seed === 0x2354 ? [NEAR + 600, NEAR + 3600 * 40] : seed === 0x02f9 ? [NEAR + 3600 * 30] : [];
+      const mountApprox = (jobs: { near?: number }[] = []) => {
+        const runner = (job: { seeds: number[]; near?: number }) => {
+          jobs.push({ ...(job.near === undefined ? {} : { near: job.near }) });
+          return { done: Promise.resolve(job.seeds.flatMap((seed) => timesFor(seed).map((frames) => ({ seed, frames, changes: [] as string[] })))), cancel: () => {} };
+        };
+        mount({ timesRunner: runner as never });
+        fillFive();
+      };
+      it('offers the fields, and only while there is no aimed time', async () => {
+        mountApprox();
+        await waitFor(() => expect(rows()).toHaveLength(2));
+        expect(screen.getByLabelText('Approximate save time')).toBeTruthy();
+        expect((screen.getByLabelText('Range (minutes either side)') as HTMLInputElement).value).toBe('10');
+        cleanup();
+        mount({ lastAim: { seed: 0x2354, frames: NEAR, options: START_OPTIONS, seen: NOTHING_SEEN }, timesRunner: ((job: { seeds: number[] }) => ({ done: Promise.resolve(job.seeds.map((seed) => ({ seed, frames: NEAR, changes: [] as string[] }))), cancel: () => {} })) as never });
+        fillFive();
+        expect(screen.queryByLabelText('Approximate save time')).toBeNull();
+      });
+      it('asks the scan for the times nearest it, and with nothing typed asks for none', async () => {
+        const jobs: { near?: number }[] = [];
+        mountApprox(jobs);
+        await waitFor(() => expect(rows()).toHaveLength(2));
+        expect(jobs.at(-1)).toEqual({});
+        type(screen.getByLabelText('Approximate save time'), '8:02');
+        await waitFor(() => expect(jobs.at(-1)).toEqual({ near: NEAR }));
+      });
+      it('keeps the rows with a time inside the range first, greys the others, and counts what is outside', async () => {
+        mountApprox();
+        await waitFor(() => expect(rows()).toHaveLength(2));
+        type(screen.getByLabelText('Approximate save time'), '8:02');
+        await waitFor(() => expect(screen.getByTestId('candidate-count').textContent).toMatch(/^1 of 2 candidates/));
+        expect(rows()[0]!.children[0]!.textContent).toBe('2354');
+        expect(rows()[0]!.classList.contains('far')).toBe(false);
+        expect(rows()[0]!.textContent).toContain('1 outside 10m');
+        expect(rows()[1]!.classList.contains('far')).toBe(true);
+        type(screen.getByLabelText('Range (minutes either side)'), '60');
+        await waitFor(() => expect(screen.getByTestId('candidate-count').textContent).toMatch(/^2 candidates/)); // a 60 minute range takes in 02F9's time 30 minutes out
+      });
+      it('does not call a half typed time an error, but a wrong one is', async () => {
+        mountApprox();
+        const field = screen.getByLabelText('Approximate save time');
+        type(field, '8:0');
+        expect(screen.queryByText(/Use minutes or minutes:seconds/)).toBeNull();
+        type(field, 'soon');
+        expect(screen.getByText(/Use minutes or minutes:seconds/)).toBeTruthy();
+      });
+    });
     it('hides candidates with no play time once the scan is in, and a note says how many', async () => {
       // 54 candidates for level 5 Mild 26/15/13/17/15/15, and only 2354 and 02F9 have a play time.
       const have = new Set([0x2354, 0x02f9]);

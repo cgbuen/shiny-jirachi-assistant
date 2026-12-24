@@ -464,6 +464,17 @@ describe('Arm and the armed view', () => {
   }
   const T_MS = targetForPlay(playTimeFrames(8, 2, 27), 4500, DEFAULT_PLAN);
 
+  it('the Target row shows the shiny seeds and natures the chosen play time can reach once it is picked', async () => {
+    await toTarget(R_ONLY, 'Mudkip', R_TARGETS);
+    await waitTargets();
+    const row = targets().find((tr) => cell(tr, 0) === '08m 02s 27F')!;
+    const firstSeed = cell(row, 1).split(', ')[0]!;
+    fireEvent.click(row);
+    fireEvent.click(screen.getByTestId('use-target'));
+    const summary = document.querySelector('[data-step=target] .sum')!.textContent!;
+    expect(summary).toMatch(new RegExp(`^08m 02s 27F · .*${firstSeed} · [A-Za-z]+`));
+  });
+
   it('nothing arms by itself, and Arm switches to the armed view with the tabs disabled', async () => {
     await toArm();
     expect(document.querySelector('[data-testid=armed]')).toBeNull();

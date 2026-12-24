@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import { formatPlayTime } from '../core/checksum';
+import { useMemo, useState } from 'preact/hooks';
+import { formatPlayTime, hex4 } from '../core/checksum';
+import { spreadOf } from '../core/jirachi';
 import type { Attempt } from '../core/attemptlog';
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { RIVAL_STARTER } from '../core/pathfinder';
@@ -12,6 +13,7 @@ import { ArmedView } from './armed-view';
 import { ArmStep } from './run-arm';
 import { TargetStep } from './run-target';
 import { RUN_CUES, planReady, type RunAction, type RunCues, type RunState, type RunStep } from '../state/run';
+import { targetSeeds } from '../state/run-aim';
 import { LookupPanel } from './lookup-panel';
 import { PlanForm } from './plan-step';
 import { formatStopwatch, useNow } from './stopwatch';
@@ -35,6 +37,8 @@ function Step(props: { n: number; title: string; id: RunStep; mode: Mode; summar
   );
 }
 
+const SEEDS_SHOWN = 3;
+
 /** The guided Run screen, first half: Plan, Start and TID (Target and Arm arrive in Task 13). */
 export function Run(props: {
   state: RunState; dispatch: (a: RunAction) => void; runner?: PlanRunner; technique?: Technique; plan?: PlanConstants; cues?: RunCues;
@@ -56,6 +60,14 @@ export function Run(props: {
   const elapsed = s.startedAt === null ? 0 : now - s.startedAt;
   const p = s.plan;
   const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
+
+  // The shiny seeds (with natures) the chosen target can reach, for the Target row's summary once it is picked.
+  const seedText = useMemo(() => {
+    if (s.step !== 'arm' || s.target === null) return '';
+    const seeds = targetSeeds(s);
+    const shown = seeds.slice(0, SEEDS_SHOWN).map((seed) => `${hex4(seed)} · ${spreadOf(seed).nature}`).join(', ');
+    return seeds.length === 0 ? '' : ` · ${shown}${seeds.length > SEEDS_SHOWN ? ` +${seeds.length - SEEDS_SHOWN} more` : ''}`;
+  }, [s.step, s.target, s.want, s.id, s.plan]);
 
   if (s.armed) {
     return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.onIdentify ? { onIdentify: props.onIdentify } : {})} {...(props.inLog ? { inLog: props.inLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
@@ -85,7 +97,7 @@ export function Run(props: {
       </Step>
 
       <Step n={4} id="target" title="Target" mode={mode('target')}
-        summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}` : s.step === 'target' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span> · rival takes {RIVAL_STARTER[p.starter]}</> : 'locked'}
+        summary={s.step === 'arm' && s.target !== null ? `${formatPlayTime(s.target)}${seedText}` : s.step === 'target' ? <>elapsed <span class="mono">{formatStopwatch(elapsed)}</span> · rival takes {RIVAL_STARTER[p.starter]}</> : 'locked'}
         edit={s.step === 'arm' ? { label: 'change', onClick: () => dispatch({ type: 'changeTarget' }) } : undefined}>
         <TargetStep state={s} dispatch={dispatch} runner={props.runner ?? workerPlanRunner} technique={technique} plan={plan} cues={cues} elapsedMs={elapsed} />
       </Step>

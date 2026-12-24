@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { Attempt } from '../core/attemptlog';
 import { attemptFromRun } from '../state/log';
-import { formatPlayTime } from '../core/checksum';
+import { formatPlayTime, hex4 } from '../core/checksum';
+import { spreadOf } from '../core/jirachi';
 import { type PlanConstants } from '../core/flowplan';
 import { canChange, cueSpan, elapsed, remaining, variableCues } from '../core/scheduler';
 import type { CueSettings } from '../cues/gating';
 import { CueRunner } from '../cues/render';
 import { SWEEP_LEAD_MS } from '../cues/sweep';
+import { runNudge } from '../state/run-aim';
 import { cfgFor, type RunAction, type RunCues, type RunState } from '../state/run';
 import { NudgePanel } from './nudge-panel';
 import { formatStopwatch } from './stopwatch';
@@ -26,6 +28,8 @@ export function ArmedView(props: {
 }) {
   const { state: s, plan: k, dispatch } = props;
   const done = s.finished;
+  // The seed and nature aimed at for the species ticked so far: shown under the countdown, and on the Done card.
+  const aim = useMemo(() => runNudge(s), [s.seen, s.target, s.want, s.id, s.plan]);
   const [loggedId, setLoggedId] = useState<string | null>(null);
   const logged = loggedId !== null && (props.inLog ? props.inLog(loggedId) : true);
   const [asking, setAsking] = useState(false);
@@ -63,11 +67,11 @@ export function ArmedView(props: {
         <span class="pill">{done ? 'DONE' : 'COMMITTED'}</span>
         {done ? null : <button type="button" class="btn" title="Goes back to the Target step. The stopwatch keeps running and your TID is kept." onClick={() => dispatch({ type: 'abort' })}>Pick a different target</button>}
       </div>
-      <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock} (read only)</p>
+      <p class="mute small" data-testid="armed-character">Character {s.plan.name} · {s.plan.gender.toLowerCase()} · {s.plan.starter} · {s.plan.clock}</p>
       {done ? (
         <div class="card" data-testid="done">
           <h3>Done. Log this attempt</h3>
-          <p class="mute">Target <span class="mono">{formatPlayTime(s.target!)}</span>. The entry holds the character, constants, cues, and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
+          <p class="mute">Target <span class="mono">{formatPlayTime(s.target!)}</span>{aim ? <> · <span class="mono" data-testid="done-aim">{hex4(aim.seed)}</span> · {spreadOf(aim.seed).nature}</> : <> · no aimed seed for the species you ticked</>}. The entry holds the character, constants, cues, and aim. Set the result in the Log tab once you have seen the Jirachi. The other tabs are open again.</p>
           <div class="row center">
             {props.onLog ? (
               <button type="button" class="btn primary" disabled={logged} onClick={() => {
@@ -98,9 +102,8 @@ export function ArmedView(props: {
           <CueRunner run={run} settings={props.cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} onTick={tick}>
             <div class="mute">Time remaining</div>
             <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
-            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(s.target!)}</span></div>
+            <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(s.target!)}</span>{aim ? <span data-testid="armed-aim"> · {hex4(aim.seed)} · {spreadOf(aim.seed).nature}</span> : null}</div>
           </CueRunner>
-          <p class="mute small" data-testid="save-prompts">At the lab, this is your second save. Set the options in the panel below first, then choose yes at the save prompt and yes again at the overwrite prompt on the final cue.</p>
           {s.armError ? <p class="notice" role="alert">Refused: {s.armError}.</p> : null}
           <NudgePanel state={s} dispatch={dispatch} plan={k} cues={cues} collapsed={flags.collapsed} canChange={flags.adjustable} />
         </>

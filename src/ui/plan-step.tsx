@@ -6,7 +6,7 @@ import { NameKeypad } from './name-keypad';
 const GENDERS = [{ value: 'Boy', label: 'Boy' }, { value: 'Girl', label: 'Girl' }] as const;
 const STARTER_OPTS = (['Treecko', 'Torchic', 'Mudkip'] as const).map((v) => ({ value: v, label: v }));
 const CLOCK_OPTS = [
-  { value: 'XX:00', label: 'XX:00 (no change)' }, { value: 'XX:01-59', label: 'XX:01-59 (nudge)' }, { value: '00:00', label: '00:00' },
+  { value: 'XX:00', label: 'XX:00' }, { value: 'XX:01-59', label: 'XX:01-59' }, { value: '00:00', label: '00:00' },
 ] as const;
 
 /** Plan: only name, gender, starter and clock. The rest is decided later. */

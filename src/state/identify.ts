@@ -29,16 +29,28 @@ export interface IdentifyState {
   tune: boolean;
   /** Play times shown within this many seconds of the aimed time, or 0 for all of them. */
   range: number;
+  /** About when the Jirachi was saved, as typed ("8:02"), or '' for no idea. Used when there is no aimed time. */
+  approx: string;
+  /** How many minutes either side of the approximate save time play times are listed. */
+  approxRange: number;
 }
 
 /** The choices for how far from the aimed time play times are listed, in seconds (0 is all). */
 export const RANGE_CHOICES = [5, 10, 30, 60, 0] as const;
 export const DEFAULT_RANGE_S = 5;
+export const DEFAULT_APPROX_RANGE_MIN = 10;
+export const MAX_APPROX_RANGE_MIN = 60;
+
+/** An approximate save time typed as minutes or minutes:seconds ("8" or "8:02") in frames, or null when it is empty or not that. */
+export function approxFrames(text: string): number | null {
+  const m = /^\s*(\d{1,2})(?::([0-5]\d))?\s*$/.exec(text);
+  return m === null ? null : (Number(m[1]) * 60 + Number(m[2] ?? 0)) * 60;
+}
 
 export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
-  observations: [emptyObservation()], berry: 'any', aim: '', tune: false, range: DEFAULT_RANGE_S,
+  observations: [emptyObservation()], berry: 'any', aim: '', tune: false, range: DEFAULT_RANGE_S, approx: '', approxRange: DEFAULT_APPROX_RANGE_MIN,
 };
 
 export const MAX_OBSERVATIONS = 2;
@@ -74,6 +86,8 @@ export function parseIdentify(raw: unknown): IdentifyState {
     aim: typeof r.aim === 'string' && /^[0-9a-fA-F]{0,4}$/.test(r.aim.trim()) ? r.aim.trim().toUpperCase() : d.aim,
     tune: r.tune === true,
     range: RANGE_CHOICES.find((v) => v === r.range) ?? DEFAULT_RANGE_S,
+    approx: typeof r.approx === 'string' && approxFrames(r.approx) !== null ? r.approx.trim() : d.approx,
+    approxRange: typeof r.approxRange === 'number' && Number.isFinite(r.approxRange) ? clampInt(r.approxRange, 1, MAX_APPROX_RANGE_MIN) : DEFAULT_APPROX_RANGE_MIN,
   };
 }
 

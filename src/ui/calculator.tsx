@@ -89,7 +89,7 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
           </FieldGroup>
           <div class="row">
             <Segmented<Starter> label="Starter" name="starter" value={c.starter} options={opts(['Treecko'], ['Torchic'], ['Mudkip'])} onChange={(starter) => set({ starter })} />
-            <Segmented<Clock> label="Room clock" name="clock" value={c.clock} options={opts<Clock>(['XX:00', 'XX:00 (no change)'], ['XX:01-59', 'XX:01-59 (nudge)'], ['00:00'])} onChange={(clock) => set({ clock })} />
+            <Segmented<Clock> label="Room clock" name="clock" value={c.clock} options={opts<Clock>(['XX:00'], ['XX:01-59'], ['00:00'])} onChange={(clock) => set({ clock })} />
           </div>
           <fieldset class="field">
             <legend>Pokemon encountered</legend>

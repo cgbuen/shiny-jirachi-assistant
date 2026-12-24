@@ -422,6 +422,11 @@ describe('hooks from Run and Identify', () => {
       expect(run.queryByRole('button', { name: 'Back to the Plan' })).toBeNull();
       expect((run.getByRole('button', { name: 'New attempt' }) as HTMLButtonElement).disabled).toBe(false);
     });
+    it('names the aimed seed and its nature on the Done card', async () => {
+      await armAndFinish(memoryStore());
+      expect(screen.getByTestId('done-aim').textContent).toMatch(/^[0-9A-F]{4}$/);
+      expect(screen.getByTestId('done').textContent).toMatch(/Target \d\dm \d\ds \d\dF · [0-9A-F]{4} · [A-Za-z]+\./);
+    });
     it('keeps the Done card when you visit another tab and come back', async () => {
       const run = await armAndFinish(memoryStore());
       goto('Log');

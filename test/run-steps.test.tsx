@@ -57,10 +57,10 @@ describe('Plan step', () => {
     expect(run().queryByText('Start over')).toBeNull();
   });
 
-  it('labels the clocks XX:00 (no change), XX:01-59 (nudge), 00:00 in that order', () => {
+  it('labels the clocks XX:00, XX:01-59, 00:00 in that order, with no notes in brackets', () => {
     render(<App store={memoryStore()} />);
     const labels = [...stepEl('plan').querySelectorAll('.seg')].find((e) => e.textContent?.includes('XX:00'))!.textContent;
-    expect(labels).toBe('XX:00 (no change)XX:01-59 (nudge)00:00');
+    expect(labels).toBe('XX:00XX:01-5900:00');
   });
 
   it('names the rival starter derived from the starter choice once the Target step is reached', () => {

@@ -2,7 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { NO_EVS, suggestedBias } from '../src/core/identify';
 import { NOTHING_SEEN } from '../src/core/nudge';
 import { START_OPTIONS } from '../src/core/planner';
-import { emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY } from '../src/state/identify';
+import { approxFrames, emptyObservation, enteredObservations, parseIdentify, parseLastAim, setSix, DEFAULT_IDENTIFY } from '../src/state/identify';
+
+describe('the approximate save time', () => {
+  it('reads minutes or minutes:seconds as frames, and nothing else', () => {
+    expect(approxFrames('8')).toBe(8 * 3600);
+    expect(approxFrames('8:02')).toBe((8 * 60 + 2) * 60);
+    expect(approxFrames(' 12:30 ')).toBe((12 * 60 + 30) * 60);
+    for (const bad of ['', '8:', '8:2', '8:75', 'abc', '123', '8.5', '-1']) expect(approxFrames(bad)).toBeNull();
+  });
+  it('is empty with a 10 minute range by default, keeps a valid time, and clamps the range', () => {
+    expect(parseIdentify({})).toMatchObject({ approx: '', approxRange: 10 });
+    expect(parseIdentify({ approx: '8:02', approxRange: 5 })).toMatchObject({ approx: '8:02', approxRange: 5 });
+    expect(parseIdentify({ approx: 'soon', approxRange: 500 })).toMatchObject({ approx: '', approxRange: 60 });
+    expect(parseIdentify({ approx: '8:02', approxRange: 0 }).approxRange).toBe(1);
+  });
+});
 
 describe('a saved Hit window (legacy field)', () => {
   it('is ignored now that the field is gone', () => {

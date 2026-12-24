@@ -4,7 +4,7 @@ import { type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
-  MAX_OBSERVATIONS, RANGE_CHOICES, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
+  MAX_APPROX_RANGE_MIN, MAX_OBSERVATIONS, RANGE_CHOICES, approxFrames, emptyObservation, parseIdentify, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
@@ -97,9 +97,15 @@ export function Identify(props: {
   // The aimed time is only known for the seed that was armed. A typed seed has none.
   const aimFrames = props.lastAim !== null && aim === props.lastAim.seed ? props.lastAim.frames : null;
 
+  // With no aimed time (a typed seed, or no Run) an approximate save time can stand in for it: the play times nearest it come first and
+  // the range keeps only those within a few minutes of it. It does not make a near-miss check, since it is only a guess.
+  const approx = aimFrames === null ? approxFrames(s.approx) : null;
+  const anchor = aimFrames ?? approx;
+  // Not an error while it is still being typed ("8:", "8:0").
+  const approxBad = s.approx.trim() !== '' && approxFrames(s.approx) === null && !/^\d{0,2}:?\d?$/.test(s.approx.trim());
   // Play times need the Run's TID and SID. The options stay as set; "every option" can take a few seconds.
   const { times, timesError, timesProgress, timesBySeed, playTimesIn } = usePlayTimes({
-    character: props.character, hasIds: props.hasIds, tune: s.tune, aimFrames, listed, runner: props.timesRunner,
+    character: props.character, hasIds: props.hasIds, tune: s.tune, aimFrames: anchor, listed, runner: props.timesRunner,
   });
   const { near, checking } = useNear({ aim, aimFrames, listed, hasIds: props.hasIds, timesError, playTimesIn, timesBySeed });
   // Add to log needs the play times (a typed aim records them too) and a list that matches what is typed.
@@ -110,14 +116,14 @@ export function Identify(props: {
   // Once every play time is in, candidates that no save gives for this character are left out (a tooltip counts them). The rest
   // always stay, so the table does not change height: the range only greys out and moves down those with no time near the aim.
   const timesReady = props.hasIds && timesError === null && times !== null && listed.every((c) => times.seeds.has(c.seed));
-  const rangeFrames = aimFrames !== null && s.range > 0 ? s.range * 60 : null;
-  const inRange = (c: (typeof listed)[number]) => (timesBySeed.get(c.seed) ?? []).filter((t) => rangeFrames === null || Math.abs(t.frames - aimFrames!) <= rangeFrames);
+  const rangeFrames = aimFrames !== null ? (s.range > 0 ? s.range * 60 : null) : approx !== null ? s.approxRange * 3600 : null;
+  const inRange = (c: (typeof listed)[number]) => (timesBySeed.get(c.seed) ?? []).filter((t) => rangeFrames === null || Math.abs(t.frames - anchor!) <= rangeFrames);
   const withTimes = timesReady ? listed.filter((c) => (timesBySeed.get(c.seed) ?? []).length > 0) : listed;
   const nearRows = withTimes.filter((c) => !timesReady || inRange(c).length > 0);
   const rowsShown = [...nearRows, ...withTimes.filter((c) => !nearRows.includes(c))];
   const markedShown = marked !== null && rowsShown.some((c) => c.seed === marked); // the row clicked for Log candidate, only while it is listed
   const hidden = listed.length - withTimes.length;
-  const rangeLabel = s.range === 60 ? '1m' : `${s.range}s`;
+  const rangeLabel = aimFrames === null ? `${s.approxRange}m` : s.range === 60 ? '1m' : `${s.range}s`;
 
   // The Bias this attempt's shift suggests, while it is still different from the Bias in Settings.
   // It follows the clicked row. With no row clicked the line only asks for one.
@@ -189,6 +195,15 @@ export function Identify(props: {
                   <Segmented<string> label="Show play times within" name="identify-range" value={String(s.range)} onChange={(v) => set({ range: Number(v) })}
                     options={RANGE_CHOICES.map((v) => ({ value: String(v), label: v === 0 ? 'All' : v === 60 ? '1m' : `${v}s` }))} />
                 ) : null}
+                {props.hasIds && aimFrames === null ? (
+                  <FieldGroup id="id-approx-row">
+                    <TextField id="id-approx" label="Approximate save time" class="narrow" maxLength={5} placeholder="8:02" value={s.approx}
+                      error={approxBad ? 'Use minutes or minutes:seconds, like 8 or 8:02.' : null} errorLabel=""
+                      tip="About when you saved the Jirachi, as minutes or minutes:seconds of play time (8 or 8:02). Play times near it are listed first, and the range keeps only those close to it. Leave it empty to see every play time."
+                      onInput={(approx) => set({ approx })} />
+                    <NumberField label="Range (minutes either side)" id="id-approx-range" narrow value={s.approxRange} min={1} max={MAX_APPROX_RANGE_MIN} onChange={(approxRange) => set({ approxRange })} />
+                  </FieldGroup>
+                ) : null}
               </div>
               <span class="mute small" data-testid="candidate-count">
                 {nearRows.length < withTimes.length ? `${nearRows.length} of ` : ''}{withTimes.length} {withTimes.length === 1 ? 'candidate' : 'candidates'}
@@ -252,8 +267,9 @@ export function Identify(props: {
                     {s.observations.length < MAX_OBSERVATIONS ? <li>Several seeds can share the same stats. A second observation at another level separates them.</li> : null}
                     <li>Candidates with no save time for this character are not listed (the count's tooltip says how many). Rows with no time near the aim are greyed and moved down.</li>
                     <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
-                    <li>They use the options and encounters of the last committed target. With no committed Run they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Nudge panel before the Run ends.</li>
+                    <li>They use the options and encounters of the last committed target. With no committed Run they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Game Options panel before the Run ends.</li>
                     {aimFrames !== null ? <li>The times nearest the aimed time come first, each with how many frames it is from it.</li> : null}
+                    {approx !== null ? <li>The times nearest your approximate save time come first, and only those within the range of it are listed. The others stay greyed out below.</li> : null}
                     {aimFrames !== null ? <li>The near check uses the time with the fewest option changes, because a plan that was followed needs none.</li> : null}
                   </ul>
                 </div>

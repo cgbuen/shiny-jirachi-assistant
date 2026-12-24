@@ -85,9 +85,13 @@ describe('Nudge panel with a nature asked for', () => {
 });
 
 describe('Nudge panel', () => {
-  it('the armed view says to set the options first, then yes on the final cue at the overwrite prompt', async () => {
+  it('the Game Options card says to check off the species, set the options, then yes and yes again on the final cue', async () => {
     await armed();
-    expect(screen.getByTestId('save-prompts').textContent).toMatch(/second save\. Set the options in the panel below first.*yes again at the overwrite prompt on the final cue/);
+    const text = screen.getByTestId('nudge-panel').textContent!;
+    expect(text).toContain('Back at the lab, check off the Pokemon you met:');
+    expect(text).toContain('Set these options in the game before you save. At the save prompt choose yes, then yes again at the overwrite prompt on the final cue.');
+    expect(screen.queryByTestId('save-prompts')).toBeNull(); // no separate line outside the card
+    expect(screen.getByTestId('armed-character').textContent).not.toContain('read only');
   });
 
   it('this fixture has outcomes with and without a nudge at the planned time', () => {
@@ -134,13 +138,13 @@ describe('Nudge panel', () => {
     expect(shown()).not.toEqual(first.items!.map((i) => i.value));
   });
 
-  it('names the seed and nature being aimed at, and follows the encounters ticked', async () => {
+  it('names the seed and nature being aimed at under the countdown, and follows the encounters ticked', async () => {
     await armed();
     const key = (z: boolean, w: boolean, g: boolean) => OUTCOMES.findIndex((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g);
-    const aim = () => screen.queryByTestId('nudge-aim')?.textContent ?? null;
+    const aim = () => screen.queryByTestId('armed-aim')?.textContent ?? null;
     const expectFor = (z: boolean, w: boolean, g: boolean) => {
       const n = bestNudgeAt(R, OUTCOMES[key(z, w, g)]!, P);
-      if (n) expect(aim()).toBe(`Aiming at seed ${n.seed.toString(16).toUpperCase().padStart(4, '0')} · ${spreadOf(n.seed).nature}`);
+      if (n) expect(aim()).toBe(` · ${n.seed.toString(16).toUpperCase().padStart(4, '0')} · ${spreadOf(n.seed).nature}`);
       else expect(aim()).toBeNull();
     };
     expectFor(false, false, false);

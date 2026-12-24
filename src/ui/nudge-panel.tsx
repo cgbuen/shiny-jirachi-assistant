@@ -1,6 +1,5 @@
 import { useMemo } from 'preact/hooks';
-import { formatPlayTime, hex4 } from '../core/checksum';
-import { spreadOf } from '../core/jirachi';
+import { formatPlayTime } from '../core/checksum';
 import { nudgeRows, outcomeFor } from '../core/nudge';
 import { bestNudgeAt, nearestNudgeTime } from '../core/planner';
 import type { PlanConstants } from '../core/flowplan';
@@ -39,7 +38,7 @@ export function NudgePanel(props: {
   if (props.collapsed) {
     return (
       <p class={`pill nudge-line ${nudge ? '' : 'warn'}`} data-testid="nudge-line">
-        {nudge === null ? 'Nudge: none for what you met' : `Nudge: ${rows.map((r) => r.value).join(' · ')}`}
+        {nudge === null ? 'Game options: none for what you met' : `Game options: ${rows.map((r) => r.value).join(' · ')}`}
       </p>
     );
   }
@@ -48,7 +47,7 @@ export function NudgePanel(props: {
   return (
     <div class={`card nudge ${nudge === null ? 'bad' : ''}`} data-testid="nudge-panel">
       <h3>Game Options</h3>
-      <p class="mute">After making it back to the lab the final time (but before saving), check off the Pokemon you've encountered:</p>
+      <p class="mute">Back at the lab, check off the Pokemon you met:</p>
       <div class="row seen-row">
         <Check label="Zigzagoon" checked={s.seen.zigzagoon} onChange={(v) => dispatch({ type: 'seen', patch: { zigzagoon: v } })} />
         <Check label="Wurmple" checked={s.seen.wurmple} onChange={(v) => dispatch({ type: 'seen', patch: { wurmple: v } })} />
@@ -57,7 +56,6 @@ export function NudgePanel(props: {
 
       {nudge ? (
         <>
-          <p data-testid="nudge-aim">Aiming at seed <b class="mono">{hex4(nudge.seed)}</b> · {spreadOf(nudge.seed).nature}</p>
           <div class="table-wrap compact" tabIndex={0} role="region" aria-label="Game options to set">
             <table class="nudge-table">
               <thead><tr><th>Game option</th><th>Set to</th></tr></thead>
@@ -68,7 +66,8 @@ export function NudgePanel(props: {
               </tbody>
             </table>
           </div>
-          <p class="mute small">The values change when you tick another species. If you meet a new one later, check this list again. The Identify tab works out play times from the encounters you tick here and the game options listed above, so tick everything you met and set the options as shown.</p>
+          <p class="mute">Set these options in the game before you save. At the save prompt choose yes, then yes again at the overwrite prompt on the final cue.</p>
+          <p class="mute small">The list changes when you tick another species, so check it again if you meet one later. The Identify tab works from the species you tick here and these options, so tick everything you met and set the options as shown.</p>
         </>
       ) : (
         <>
@@ -92,7 +91,7 @@ export function NudgePanel(props: {
                 <span class="mute small">Only offered if it is at least the cue span plus 3s ahead.</span>
               </div>
             </>
-          ) : <p class="mute" data-testid="no-reaim">No later play time near this one has a nudge for these encounters that you can still reach.</p>}
+          ) : <p class="mute" data-testid="no-reaim">No later play time near this one reaches a shiny for these encounters in time.</p>}
         </>
       )}
       {prev ? (
