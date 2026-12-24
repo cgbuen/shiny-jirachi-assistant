@@ -61,19 +61,20 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
         {initial.problem ? <p class="notice" role="alert">{initial.problem} Defaults are shown.</p> : null}
         {props.run ? (
           <div class="notice working-copy">
-            <span><b>Working copy</b> (separate from the character on the Run tab)</span>
-            <span class="sp" />
-            <button type="button" class="btn" onClick={() => {
-              const r = props.run!;
-              // The TID and SID are only the Run's once a frame has been picked.
-              const { tid, sid, ...rest } = r.character;
-              setState((s) => ({
-                ...s, character: { ...s.character, ...rest, ...(r.idFrame === null ? {} : { tid, sid }) }, idFrame: r.idFrame ?? s.idFrame,
-                ...(r.aimFrames === null ? {} : { minutes: Math.floor(r.aimFrames / 3600), seconds: Math.floor(r.aimFrames / 60) % 60, frames: r.aimFrames % 60 }),
-              }));
-            }}>Load from Run</button>
-            <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter, and clock to the Run plan'}
-              onClick={() => props.run!.onUse(c)}>Use in Run</button>
+            <span class="wc-label"><b>Working copy</b> (separate from the character on the Run tab)</span>
+            <div class="wc-actions">
+              <button type="button" class="btn" onClick={() => {
+                const r = props.run!;
+                // The TID and SID are only the Run's once a frame has been picked.
+                const { tid, sid, ...rest } = r.character;
+                setState((s) => ({
+                  ...s, character: { ...s.character, ...rest, ...(r.idFrame === null ? {} : { tid, sid }) }, idFrame: r.idFrame ?? s.idFrame,
+                  ...(r.aimFrames === null ? {} : { minutes: Math.floor(r.aimFrames / 3600), seconds: Math.floor(r.aimFrames / 60) % 60, frames: r.aimFrames % 60 }),
+                }));
+              }}>Load from Run</button>
+              <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter, and clock to the Run plan'}
+                onClick={() => props.run!.onUse(c)}>Use in Run</button>
+            </div>
             {props.run.useBlocked ? <small class="mute">{props.run.useBlocked}</small> : null}
           </div>
         ) : null}

@@ -258,6 +258,10 @@ details[open] > summary + * { margin-top: var(--s2); }
 .step-body { padding: var(--s1) 14px 14px; }
 .field .lbl { font-size: 0.75rem; color: var(--mute); }
 .working-copy { display: flex; gap: 10px; flex-wrap: wrap; }
+/* The label takes the room that is left and wraps its own text. The two buttons stay together, and drop under the label as a pair. */
+.working-copy > .wc-label { flex: 1 1 16rem; }
+.wc-actions { display: flex; gap: 10px; }
+.working-copy > small { flex-basis: 100%; }
 .run-bar { justify-content: space-between; }
 .start-over { gap: 10px; }
 .table-actions { align-items: center; }
