@@ -72,6 +72,7 @@ details > p + ul { margin-top: var(--s2); }
 main:focus { outline: none; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .range-row { align-items: flex-end; justify-content: space-between; }
+.table-count { max-inline-size: none; text-align: right; margin: 0 0 var(--s1); } /* the row count, just above its table */
 .hit-row { align-items: flex-start; }
 /* The count stays at the right edge, also when it wraps onto a line of its own, and wraps itself rather than overflow. */
 /* The Update list link appears to the left of the text, so the text stays put. The line keeps the link's height so the page does not jump. */

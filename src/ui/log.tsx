@@ -129,7 +129,7 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
           </div>
         </div>
       ) : null}
-      <Card title="Attempt log" aside={<span data-testid="log-count">{`${log.attempts.length} ${plural(log.attempts.length, 'attempt')}`}</span>}>
+      <Card title="Attempt log">
         <div class="row center">
           <button type="button" class="btn" onClick={exportFile} disabled={log.attempts.length === 0}>Export JSON</button>
           <button type="button" class="btn" onClick={copyJson} disabled={log.attempts.length === 0}>Copy JSON</button>
@@ -139,6 +139,8 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
         </div>
         {message ? <p class={message.ok ? 'mute' : 'notice'} role="status" data-testid="log-message">{message.text}</p> : null}
         {sorted.length === 0 ? <p class="mute" data-testid="empty">No attempts yet. Finish a Run, or use "Add to log" on the Identify tab.</p> : (
+          <>
+          <p class="mute small table-count" data-testid="log-count">{`${log.attempts.length} ${plural(log.attempts.length, 'attempt')}`}</p>
           <div class="table-wrap" tabIndex={0} role="region" aria-label="Attempts">
             <table data-testid="log-table">
               <thead><tr><th>When</th><th>Character</th><th>Target</th><th>Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th><span class="sr-only">Actions</span></th></tr></thead>
@@ -184,6 +186,7 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
     </>
