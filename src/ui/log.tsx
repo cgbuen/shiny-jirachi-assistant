@@ -27,6 +27,8 @@ const whenTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { 
 const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)}.json`;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+/** The Bias the entry was run with, named by its cue type when the entry kept one. */
+const biasText = (a: Attempt) => `${a.cues.mode ? `${BIAS_NAME[a.cues.mode]} ` : ''}Bias ${signed(a.constants.biasFrames)}`;
 /** The Bias of each cue type and a way to set one, for the suggestion on the newest entry. */
 type BiasControl = { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
 /** "(+9 frames, late)": a positive shift is a play time after the aimed time. */
@@ -149,7 +151,7 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
                         <td class="mute"><div>{whenDate(a.at)}</div><div>{whenTime(a.at)}</div></td>
                         <td>{a.character.name || '(no name)'}<div class="mute small nw">{a.character.starter}</div><div class="mute small nw">{a.character.clock}</div></td>
                         <td class="m">{a.aim ? <><div class="nw">{formatPlayTime(a.aim.frames)}</div><div class="nw">{`Seed ${hex4(a.aim.seed)}`}</div></> : '-'}</td>
-                        <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div></> : '-'}</td>
+                        <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div><div class="nw">{biasText(a)}</div></> : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes log-notes">{a.outcome.notes}</div> : null}</td>
                         <td class="small">{a.identification ? <Identified found={a.identification} aim={a.aim} bias={row === 0 ? props.bias : undefined} attempt={a} /> : '-'}</td>
                         <td class="row-actions">

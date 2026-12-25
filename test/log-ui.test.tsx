@@ -191,10 +191,24 @@ describe('Log tab', () => {
     expect(lines(cells[0]!)).toHaveLength(2);
     expect(lines(cells[1]!)).toEqual(['Mudkip', 'XX:00']);
     expect(lines(cells[2]!)).toEqual(['08m 02s 27F', 'Seed F500']);
-    expect(lines(cells[3]!)).toEqual([`Frame ${frameFor(4500, DEFAULT_PLAN)}`, `Offset ${offsetMs(P, DEFAULT_PLAN)}`]);
+    expect(lines(cells[3]!)).toEqual([`Frame ${frameFor(4500, DEFAULT_PLAN)}`, `Offset ${offsetMs(P, DEFAULT_PLAN)}`, expect.stringMatching(/Bias -?\d+$/)]);
     expect(cells[4]!.querySelector('.notes')!.textContent).toBe('Lv 5, Mild\n26/15/13/17/15/15');
     expect(cells[5]!.textContent).toContain('(0 frames)');
     expect(cells[5]!.textContent).not.toMatch(/early|late/);
+  });
+
+  it('shows the Bias the entry was run with, named by its cue type', () => {
+    const cues = { interval: 500, beeps: 5, flashMs: 100, latencyMs: 0, noFlash: false };
+    mount(withLog([
+      entry({ id: 'a', at: '2026-01-03T00:00:00.000Z', constants: { ...DEFAULT_PLAN, biasFrames: 3 }, cues: { ...cues, mode: 'audio', audioLatencyMs: 0 } }),
+      entry({ id: 'b', at: '2026-01-02T00:00:00.000Z', constants: { ...DEFAULT_PLAN, biasFrames: -2 }, cues: { ...cues, mode: 'both', audioLatencyMs: 0 } }),
+      entry({ id: 'c', at: '2026-01-01T00:00:00.000Z', constants: { ...DEFAULT_PLAN, biasFrames: 0 }, cues }),
+    ]));
+    goto('Log');
+    const timing = rows().map((r) => (r.children[3] as HTMLElement).textContent ?? '');
+    expect(timing[0]).toContain('Audio Bias +3');
+    expect(timing[1]).toContain('Audio & Visual Bias -2');
+    expect(timing[2]).toMatch(/Offset \d+Bias 0$/);
   });
 
   it('shows no timing when the idFrame was not known', () => {
