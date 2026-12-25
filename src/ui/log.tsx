@@ -27,8 +27,8 @@ const whenTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { 
 const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)}.json`;
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
-/** The Bias the entry was run with, named by its cue type when the entry kept one. */
-const biasText = (a: Attempt) => `${a.cues.mode ? `${BIAS_NAME[a.cues.mode]} ` : ''}Bias ${signed(a.constants.biasFrames)}`;
+/** The Bias the entry was run with, in frames. */
+const biasText = (a: Attempt) => `Bias ${signed(a.constants.biasFrames)}`;
 /** The Bias of each cue type and a way to set one, for the suggestion on the newest entry. */
 type BiasControl = { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
 /** "(+9 frames, late)": a positive shift is a play time after the aimed time. */

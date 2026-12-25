@@ -197,7 +197,7 @@ describe('Log tab', () => {
     expect(cells[5]!.textContent).not.toMatch(/early|late/);
   });
 
-  it('shows the Bias the entry was run with, named by its cue type', () => {
+  it('shows the Bias the entry was run with, with no cue type name', () => {
     const cues = { interval: 500, beeps: 5, flashMs: 100, latencyMs: 0, noFlash: false };
     mount(withLog([
       entry({ id: 'a', at: '2026-01-03T00:00:00.000Z', constants: { ...DEFAULT_PLAN, biasFrames: 3 }, cues: { ...cues, mode: 'audio', audioLatencyMs: 0 } }),
@@ -206,8 +206,8 @@ describe('Log tab', () => {
     ]));
     goto('Log');
     const timing = rows().map((r) => (r.children[3] as HTMLElement).textContent ?? '');
-    expect(timing[0]).toContain('Audio Bias +3');
-    expect(timing[1]).toContain('Audio & Visual Bias -2');
+    expect(timing[0]).toMatch(/Offset \d+Bias \+3$/);
+    expect(timing[1]).toMatch(/Offset \d+Bias -2$/);
     expect(timing[2]).toMatch(/Offset \d+Bias 0$/);
   });
 
