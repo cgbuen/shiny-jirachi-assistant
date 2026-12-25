@@ -211,6 +211,16 @@ describe('Log tab', () => {
     expect(timing[2]).toMatch(/Offset \d+Bias 0$/);
   });
 
+  it('counts the attempts at the top right of the card', () => {
+    mount(withLog([entry({ id: 'a' })]));
+    goto('Log');
+    expect(document.querySelector('[data-testid="log-count"]')!.textContent).toBe('1 attempt');
+    cleanup();
+    mount(withLog([entry({ id: 'a' }), entry({ id: 'b', at: '2026-01-03T00:00:00.000Z' })]));
+    goto('Log');
+    expect(document.querySelector('[data-testid="log-count"]')!.textContent).toBe('2 attempts');
+  });
+
   it('shows no timing when the idFrame was not known', () => {
     mount(withLog([entry({ idFrame: null })]));
     goto('Log');

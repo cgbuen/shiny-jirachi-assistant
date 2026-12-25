@@ -129,7 +129,7 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
           </div>
         </div>
       ) : null}
-      <Card title="Attempt log">
+      <Card title="Attempt log" aside={<span data-testid="log-count">{`${log.attempts.length} ${plural(log.attempts.length, 'attempt')}`}</span>}>
         <div class="row center">
           <button type="button" class="btn" onClick={exportFile} disabled={log.attempts.length === 0}>Export JSON</button>
           <button type="button" class="btn" onClick={copyJson} disabled={log.attempts.length === 0}>Copy JSON</button>
