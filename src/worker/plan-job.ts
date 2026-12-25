@@ -1,6 +1,6 @@
 import type { Character, Clock, Starter } from '../core/checksum';
 import type { Running } from './job-runner';
-import { scoreWindow, type Progress, type TargetRow } from '../core/planner';
+import { scoreWindow, type Progress } from '../core/planner';
 
 /** Score starter and clock combinations over a play-time window (Run screen, Target step). */
 export interface PlanJob {
@@ -12,10 +12,11 @@ export interface PlanJob {
 }
 
 /**
- * A scored play time as sent back: the numbers, plus the distinct shiny seeds its nudges land on (sorted), and per shiny seed
- * (in `SHINY_SEEDS` order) how many of the 8 outcomes some option combination takes to it.
+ * A scored play time as sent back: where it is, how many of the 8 outcomes it reaches, the distinct shiny seeds its nudges land on
+ * (sorted), and per outcome (in `OUTCOMES` order) which shiny seeds some option combination takes it to (bit i is `SHINY_SEEDS[i]`).
+ * The score and the ranking are worked out from the masks on the page, because they depend on the time now.
  */
-export interface PlanRow extends TargetRow { seeds: number[]; seedCoverage: number[] }
+export interface PlanRow { frames: number; coverage: number; seeds: number[]; masks: number[] }
 
 export interface ComboRows { starter: Starter; clock: Clock; rows: PlanRow[] }
 
@@ -25,7 +26,7 @@ export type PlanRunner = (job: PlanJob, onProgress: (p: Progress) => void) => Ru
 
 /**
  * The scoring itself, as a generator so a worker or a sliced main-thread loop can drive it. Only play times
- * with at least one covered outcome are kept, and only frames, coverage and the seeds reached are sent back: the
+ * with at least one covered outcome are kept, and only frames, coverage, the seeds reached and the masks are sent back: the
  * per-outcome nudges are recomputed for the one play time the user picks.
  */
 export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
@@ -39,7 +40,7 @@ export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
     out.push({ starter, clock, rows: s.value.map((r) => ({
       frames: r.frames, coverage: r.coverage,
       seeds: [...new Set(r.nudges.flatMap((nd) => (nd ? [nd.seed] : [])))].sort((a, b) => a - b),
-      seedCoverage: r.seedCoverage,
+      masks: r.masks,
     })) });
   }
   return out;

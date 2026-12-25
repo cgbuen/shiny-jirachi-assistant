@@ -60,7 +60,7 @@ export function About() {
               <li>Only straight minimal runs (no detours) have been tested working.
                 <span class="mute small aside-line">Not tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.</span>
               </li>
-              <li>Not every minimal run reaches a shiny frame due to combinations of wild grass encounters. The Coverage column in the Run tab's Target step shows how many of the 8 (2<sup>3</sup>) possible combinations of Zigzagoon, Wurmple, and Wingull encounters can reach one.</li>
+              <li>Not every minimal run reaches a shiny frame, because the wild encounters vary. The Score column in the Run tab's Target step estimates the chance a run ends on a shiny, counting how likely each encounter combination is and whether a re-aim can still reach it.</li>
             </ul>
           </Card>
           <Card title="Assistant notes">

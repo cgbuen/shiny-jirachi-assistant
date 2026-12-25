@@ -20,7 +20,7 @@ const memoryStore = (): KeyValueStore => { let v: string | null = null; return {
 const run = () => within(document.getElementById('panel-run')!);
 const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelText(label), { target: { value: v } });
 // Some outcomes have a nudge at 8m02s27f and some do not.
-const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 1 };
+const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minScore: 1 };
 const P = playTimeFrames(8, 2, 27);
 const R = (() => { const s = initialRun({ name: 'ＺＺＺＧＧ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:00' }); return runCharacter({ ...s, id: { frame: 4500, tid: 17070, sid: 2128 } }); })();
 const outcomeIndex = OUTCOMES.map((_, i) => i);
@@ -56,7 +56,7 @@ describe('Nudge panel with a nature asked for', () => {
   const other = SHINY_SEEDS.find((sd) => sd !== reached.seed && bestNudgeAt(R, OUTCOMES[o]!, P, sd) === null)!;
   // One play time offered for two natures, so the Target step shows the Nature choice (the fixed list stands in for the planner).
   const both = () => fixedPlanRunner([{ frames: P, seeds: [reached.seed, other] }]).runner;
-  const technique: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minCoverage: 8 };
+  const technique: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], minScore: 1 };
   const tickOutcome = () => { const x = OUTCOMES[o]!; if (x.zigzagoon) tick('Zigzagoon'); if (x.wurmple) tick('Wurmple'); if (x.wingull) tick('Wingull'); };
 
   it('this fixture has a seed without a nudge for the outcome, and its nature differs', () => {

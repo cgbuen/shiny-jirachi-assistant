@@ -1,0 +1,156 @@
+import { SHINY_SEEDS } from './shiny';
+import { OUTCOMES } from './planner';
+
+// The target score (SPEC 5.4b). A play time is judged by the chance a run ends on a shiny seed, not by how many of the
+// 8 encounter outcomes it reaches, because the outcomes are not equally likely (Wingull is rare). An outcome the play
+// time reaches counts in full. One it does not reach also counts in full when a nearby play time in the window reaches
+// it (the Game Options card's re-aim), and the row says how many such re-aims it needs and how far the worst one moves the time.
+// The time a re-aim takes (how far it moves the play time, plus a fixed cost for the hassle) is not part of the score. It goes
+// into the ranking instead: attempts are ranked by shinies per minute of attempt, which is the score over the time one attempt takes.
+
+// ---------- the encounter model ----------
+
+/** Species bits: Zigzagoon, Wurmple, Wingull. Anything else (Poochyena and the rest) sets none. */
+const ZIG = 1, WUR = 2, WING = 4;
+
+/**
+ * Chances of each outcome of a battle, as [species bit (0 when it is not one of the three), chance].
+ * Route 101 is Poochyena 10%, Zigzagoon 45%, Wurmple 45%. Route 103 is Poochyena 30%, Zigzagoon 50%, Wingull 10%, and the
+ * other 10% is something that sets no flag.
+ */
+const ROUTE_101: readonly (readonly [number, number])[] = [[0, 0.10], [ZIG, 0.45], [WUR, 0.45]];
+const ROUTE_103: readonly (readonly [number, number])[] = [[0, 0.40], [ZIG, 0.50], [WING, 0.10]];
+
+/**
+ * The run: 2 big grass patches on Route 101 and 2 on Route 103 on the way out, each giving a battle with this chance. The way
+ * back through 101 is optional grass and not counted. This is an estimate, tuned so a run has 0 to 4 battles and usually 2 to 3.
+ */
+export const PATCH_BATTLE_CHANCE = 0.6;
+const PATCHES_PER_ROUTE = 2;
+/** The run needs this many battles in total (its extra delay was calibrated on 3). A shortfall is topped up on Route 101. */
+export const REQUIRED_BATTLES = 3;
+
+/** Chances of seeing each set of species (a bit mask) after `n` battles on a route, starting from `from`. */
+function afterBattles(from: ReadonlyMap<number, number>, n: number, route: readonly (readonly [number, number])[]): Map<number, number> {
+  let cur = new Map(from);
+  for (let i = 0; i < n; i++) {
+    const next = new Map<number, number>();
+    for (const [seen, p] of cur) for (const [bit, chance] of route) next.set(seen | bit, (next.get(seen | bit) ?? 0) + p * chance);
+    cur = next;
+  }
+  return cur;
+}
+
+const binomial = (k: number, n: number, q: number): number => {
+  let c = 1;
+  for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1);
+  return c * q ** k * (1 - q) ** (n - k);
+};
+
+/** How likely each of the 8 outcomes is, in `OUTCOMES` order. They add up to 1. */
+function outcomeWeights(): number[] {
+  const bySeen = new Map<number, number>();
+  for (let k101 = 0; k101 <= PATCHES_PER_ROUTE; k101++) {
+    for (let k103 = 0; k103 <= PATCHES_PER_ROUTE; k103++) {
+      const p = binomial(k101, PATCHES_PER_ROUTE, PATCH_BATTLE_CHANCE) * binomial(k103, PATCHES_PER_ROUTE, PATCH_BATTLE_CHANCE);
+      const topUp = Math.max(0, REQUIRED_BATTLES - k101 - k103);
+      const seen101 = afterBattles(new Map([[0, 1]]), k101 + topUp, ROUTE_101);
+      const seen = afterBattles(seen101, k103, ROUTE_103);
+      for (const [mask, q] of seen) bySeen.set(mask, (bySeen.get(mask) ?? 0) + p * q);
+    }
+  }
+  return OUTCOMES.map((o) => bySeen.get((o.zigzagoon ? ZIG : 0) | (o.wurmple ? WUR : 0) | (o.wingull ? WING : 0)) ?? 0);
+}
+
+/** The chance of each outcome, in `OUTCOMES` order. */
+export const OUTCOME_WEIGHTS: readonly number[] = outcomeWeights();
+
+// ---------- the score ----------
+
+/** The time one attempt costs besides the play time: the TID takes about a minute. In frames at 60 a second. */
+export const ATTEMPT_OVERHEAD_FRAMES = 3600;
+/**
+ * What one re-aim costs on top of how far it moves the play time: the attention to redo the options in time, and the chance of
+ * missing it. A judgment call (30 seconds). Without it a row needing four re-aims two seconds earlier would outrank a row needing none.
+ */
+export const REAIM_PENALTY_FRAMES = 1800;
+/** A score at or above this is Great, and no other starter or clock is offered. At or above `SCORE_GOOD` it is Good. */
+export const SCORE_GREAT = 95;
+export const SCORE_GOOD = 80;
+/** Outcomes less likely than this are not counted in "needs a re-aim" (the score still has them). Poochyena-only is about 1%. */
+const MIN_COUNTED_WEIGHT = 0.01;
+
+export type ScoreBand = 'great' | 'good' | 'risky';
+export const bandOf = (score: number): ScoreBand => (score >= SCORE_GREAT ? 'great' : score >= SCORE_GOOD ? 'good' : 'risky');
+export const BAND_NAME: Record<ScoreBand, string> = { great: 'Great', good: 'Good', risky: 'Risky' };
+
+/** The score as shown: a whole number that reads 100 only when every outcome counts in full. */
+export const scoreText = (score: number): string => String(Math.floor(score + 1e-9));
+
+/** What the score needs from a scored play time: where it is and, per outcome (in `OUTCOMES` order), which shiny seeds it reaches. */
+export interface MaskedRow { frames: number; masks: readonly number[] }
+
+export interface Quality {
+  /** The chance (0 to 100) that the run ends on a shiny seed, counting a re-aim as a hit. */
+  score: number;
+  /** Shinies per minute of attempt: the score over the attempt's time, for ranking. */
+  rate: number;
+  /** Outcomes (of the likely ones) that need a re-aim, and how many frames the worst re-aim moves the play time. */
+  reaims: number;
+  worstShift: number;
+  /** Likely outcomes with no play time in the window that reaches them: a miss for good. */
+  misses: number;
+}
+
+/** The nearest value to `f` in a sorted list (the earlier on a tie), or null when the list is empty. */
+function nearest(sorted: readonly number[], f: number): number | null {
+  if (sorted.length === 0) return null;
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (sorted[mid]! < f) lo = mid + 1; else hi = mid; }
+  const after = lo < sorted.length ? sorted[lo]! : null, before = lo > 0 ? sorted[lo - 1]! : null;
+  if (after === null) return before;
+  if (before === null) return after;
+  return f - before <= after - f ? before : after;
+}
+
+/**
+ * The quality of every row, in the rows' order. `seedBit` is a shiny seed's place in `SHINY_SEEDS` (the nature the user wants), or
+ * null for any shiny seed. A re-aim can only go to a play time at or after `notBefore` (the clock has passed the earlier ones).
+ */
+export function rowQualities(rows: readonly MaskedRow[], seedBit: number | null, notBefore: number): Quality[] {
+  const want = seedBit === null ? (1 << SHINY_SEEDS.length) - 1 : 1 << seedBit;
+  const hits: number[][] = OUTCOMES.map(() => []);
+  for (const r of rows) if (r.frames >= notBefore) for (let o = 0; o < OUTCOMES.length; o++) if ((r.masks[o]! & want) !== 0) hits[o]!.push(r.frames);
+  for (const h of hits) h.sort((a, b) => a - b);
+
+  return rows.map((r) => {
+    let score = 0, expected = 0, reaims = 0, misses = 0, worstShift = 0;
+    for (let o = 0; o < OUTCOMES.length; o++) {
+      const w = OUTCOME_WEIGHTS[o]!;
+      const counted = w >= MIN_COUNTED_WEIGHT;
+      if ((r.masks[o]! & want) !== 0) { score += w; expected += w * r.frames; continue; }
+      const to = nearest(hits[o]!, r.frames);
+      if (to === null) { expected += w * r.frames; if (counted) misses++; continue; }
+      score += w; expected += w * (to + REAIM_PENALTY_FRAMES);
+      if (counted) { reaims++; worstShift = Math.max(worstShift, Math.abs(to - r.frames)); }
+    }
+    const pct = score * 100;
+    return { score: pct, rate: score / (1 + expected / ATTEMPT_OVERHEAD_FRAMES), reaims, worstShift, misses };
+  });
+}
+
+/** The rows with their quality attached. */
+export function withQuality<T extends MaskedRow>(rows: readonly T[], seedBit: number | null, notBefore: number): (T & Quality)[] {
+  const q = rowQualities(rows, seedBit, notBefore);
+  return rows.map((r, i) => ({ ...r, ...q[i]! }));
+}
+
+/**
+ * Best first: the most shinies per minute of attempt, then the earlier play time. Rows scoring below `minScore` are left out
+ * (the whole-number score, as shown).
+ */
+export function rankByRate<T extends { frames: number } & Quality>(rows: readonly T[], minScore = 0): T[] {
+  return rows
+    .filter((r) => Math.floor(r.score + 1e-9) >= minScore)
+    .sort((a, b) => b.rate - a.rate || a.frames - b.frames);
+}

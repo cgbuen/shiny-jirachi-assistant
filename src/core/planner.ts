@@ -28,15 +28,15 @@ export const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'b
 
 /** What the planner needs from Settings (SPEC 5.4a). */
 export interface Technique {
-  /** Fewest covered outcomes (of 8) for a target to count as a good path. */
-  minCoverage: number;
+  /** Targets scoring below this (whole number, 0 to 100) are left out of the list. 1 leaves out none. */
+  minScore: number;
   /** Planning window in whole minutes, inclusive. */
   windowMinutes: readonly [number, number];
 }
 
 export const DEFAULT_TECHNIQUE: Technique = {
-  minCoverage: 8,
-  windowMinutes: [7, 15],
+  minScore: 1,
+  windowMinutes: [7, 10],
 };
 
 /** The options a new character starts with (the Run's character, the Calculator's "Load from Run"). Not game defaults. */
@@ -162,6 +162,8 @@ export interface ScoredTarget {
    * combination, not only the best nudge, so it is exact for a player who wants that seed's nature (the best nudge may land on another).
    */
   seedCoverage: number[];
+  /** Per outcome, in OUTCOMES order: bit i is set when some option combination takes it to `SHINY_SEEDS[i]` (0: no nudge at all). */
+  masks: number[];
 }
 
 /** Score every play time in the window against all eight outcomes. Yields progress over all of them. */
@@ -185,20 +187,7 @@ export function* scoreWindow(c: Character, lo: number, hi: number): Generator<Pr
     const nudges = perOutcome.map((m) => m.get(f) ?? null);
     const covered = nudges.filter((n): n is Nudge => n !== null);
     const seedCoverage = SHINY_SEEDS.map((_, bit) => reachedBy.reduce((n, m) => n + (((m.get(f) ?? 0) >>> bit) & 1), 0));
-    out.push({ frames: f, coverage: covered.length, nudges, seedCoverage });
+    out.push({ frames: f, coverage: covered.length, nudges, seedCoverage, masks: reachedBy.map((m) => m.get(f) ?? 0) });
   }
   return out;
-}
-
-/** Coverage high, then earlier time. Play times are unique, so the order is total. */
-export function rankTargets<T extends TargetRow>(scored: readonly T[], minCoverage = 1): T[] {
-  return scored
-    .filter((s) => s.coverage >= minCoverage)
-    .sort((a, b) => b.coverage - a.coverage || a.frames - b.frames);
-}
-
-/** Score, then rank, a whole-minute window in one call. The app scores in the plan worker (`scoreWindow`), so this is the form the tests use. */
-export function planTargets(c: Character, t: Technique): ScoredTarget[] {
-  const [a, b] = t.windowMinutes;
-  return rankTargets(finish(scoreWindow(c, a * 3600, b * 3600 + 3599)), t.minCoverage);
 }

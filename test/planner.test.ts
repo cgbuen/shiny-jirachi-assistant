@@ -6,9 +6,10 @@ import {
 } from '../src/core/checksum';
 import { SHINY_SEEDS, allVariants, applyVariant, isShinySeed } from '../src/core/shiny';
 import {
-  DEFAULT_TECHNIQUE, OUTCOMES, START_OPTIONS, bestNudgeAt, bestNudges, nearestNudgeTime, planTargets, rankTargets,
-  scoreWindow, withOutcome, type Technique, type ScoredTarget,
+  DEFAULT_TECHNIQUE, OUTCOMES, START_OPTIONS, bestNudgeAt, bestNudges, nearestNudgeTime,
+  scoreWindow, withOutcome,
 } from '../src/core/planner';
+import { rankByRate, withQuality } from '../src/core/score';
 
 interface GoldenInput {
   name: string; gender: string; tid: number; sid: number; clock: string; starter: string;
@@ -142,26 +143,34 @@ describe('coverage against brute force', () => {
   });
 });
 
-describe('ranking', () => {
-  const mk = (frames: number, coverage: number): ScoredTarget => ({ frames, coverage, nudges: [], seedCoverage: [] });
-  it('orders coverage high, then earlier time, and filters by minimum coverage', () => {
-    const ranked = rankTargets([mk(50, 3), mk(40, 5), mk(30, 5), mk(20, 5), mk(10, 1)], 3);
-    expect(ranked.map((r) => r.frames)).toEqual([20, 30, 40, 50]);
+describe('masks and ranking', () => {
+  const LO = 5 * 3600, HI = 5 * 3600 + 3599;
+  let cached: ReturnType<typeof scoreWindow> extends Generator<unknown, infer T> ? T : never;
+  const window5 = () => (cached ??= finish(scoreWindow(R, LO, HI)));
+  it('masks say which shiny seeds each outcome reaches, and agree with seedCoverage and coverage', () => {
+    const scored = window5();
+    expect(scored.length).toBeGreaterThan(0);
+    for (const s of scored) {
+      expect(s.masks).toHaveLength(OUTCOMES.length);
+      expect(s.masks.filter((m) => m !== 0).length).toBe(s.coverage);
+      SHINY_SEEDS.forEach((_, i) => expect(s.masks.filter((m) => ((m >>> i) & 1) === 1).length, `P=${s.frames} seed ${i}`).toBe(s.seedCoverage[i]));
+      s.nudges.forEach((n, o) => { if (n) expect(s.masks[o]! & (1 << SHINY_SEEDS.indexOf(n.seed))).not.toBe(0); });
+    }
   });
-  it('is deterministic whatever the input order', () => {
-    const items = [mk(7, 4), mk(3, 4), mk(5, 6), mk(9, 6), mk(1, 2)];
-    const a = rankTargets(items).map((r) => r.frames);
-    const b = rankTargets([...items].reverse()).map((r) => r.frames);
-    expect(a).toEqual(b);
-    expect(a).toEqual([5, 9, 3, 7, 1]);
-  });
-  it('planTargets ranks a real window and honors the minimum coverage', () => {
-    const t: Technique = { ...T, windowMinutes: [5, 5], minCoverage: 2 };
-    const ranked = planTargets(R, t);
-    expect(ranked.every((r) => r.coverage >= 2 && r.frames >= 5 * 3600 && r.frames <= 5 * 3600 + 3599)).toBe(true);
+  it('ranks a real window by the score over the attempt time and honors the minimum score', () => {
+    const lo = LO, hi = HI;
+    const scored = withQuality(window5(), null, 0);
+    expect(scored.length).toBeGreaterThan(0);
+    for (const r of scored) {
+      expect(r.score).toBeGreaterThan(0);
+      expect(r.score).toBeLessThanOrEqual(100 + 1e-9);
+      expect(Math.abs(r.worstShift)).toBeLessThanOrEqual(hi - lo);
+    }
+    const ranked = rankByRate(scored, 50);
+    expect(ranked.every((r) => r.score >= 50 && r.frames >= lo && r.frames <= hi)).toBe(true);
     for (let i = 1; i < ranked.length; i++) {
       const a = ranked[i - 1]!, b = ranked[i]!;
-      expect(a.coverage > b.coverage || (a.coverage === b.coverage && a.frames < b.frames)).toBe(true);
+      expect(a.rate > b.rate || (a.rate === b.rate && a.frames < b.frames)).toBe(true);
     }
   });
 });
@@ -196,13 +205,13 @@ describe('nearest play time with a nudge', () => {
 });
 
 describe('timing', () => {
-  it('a 5 to 15 minute window over all eight outcomes finishes quickly', () => {
+  it('a 5 to 15 minute window over all eight outcomes, scored and ranked, finishes quickly', () => {
     const t0 = performance.now();
-    const ranked = planTargets(R, T);
+    const ranked = rankByRate(withQuality(finish(scoreWindow(R, 5 * 3600, 15 * 3600 + 3599)), null, 0), T.minScore);
     const ms = performance.now() - t0;
     expect(ranked.length).toBeGreaterThanOrEqual(0);
     expect(ms).toBeLessThan(3000);
-    console.log(`planTargets 5-15min: ${Math.round(ms)} ms, ${ranked.length} targets at coverage >= ${T.minCoverage}`);
+    console.log(`scoreWindow and ranking 5-15min: ${Math.round(ms)} ms, ${ranked.length} targets at score >= ${T.minScore}`);
   });
 });
 

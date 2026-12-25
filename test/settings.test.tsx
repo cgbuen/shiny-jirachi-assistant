@@ -67,7 +67,7 @@ describe('Settings tab', () => {
     const s = panel('settings');
     expect((s.getByLabelText('FPS') as HTMLInputElement).value).toBe(String(DEFAULT_PLAN.fps));
     expect((s.getByLabelText('Extra delay (ms)') as HTMLInputElement).value).toBe('9726');
-    expect(s.getByLabelText('Minimum encounter coverage (of 8)').textContent).toBe(String(DEFAULT_TECHNIQUE.minCoverage));
+    expect((s.getByLabelText('Hide targets scoring below') as HTMLInputElement).value).toBe(String(DEFAULT_TECHNIQUE.minScore));
     expect(s.queryByText('Baseline options')).toBeNull();
     expect(s.queryByText(/arrive in Task/)).toBeNull();
   });
@@ -114,11 +114,11 @@ describe('Settings tab', () => {
     mount(store, { planRunner: fixed.runner });
     goto('Settings');
     const s = panel('settings');
-    // Minimum coverage 1 and the window 8 to 8: the planner is given exactly these.
-    for (let i = 1; i < DEFAULT_TECHNIQUE.minCoverage; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
+    // The window 8 to 8 and a minimum score of 40: the planner is given the window, and the score is saved.
+    type(s, 'Hide targets scoring below', '40');
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
-    expect(store.dump().technique).toMatchObject({ minCoverage: 1, windowMinutes: [8, 8] });
+    expect(store.dump().technique).toMatchObject({ minScore: 40, windowMinutes: [8, 8] });
     goto('Run');
     const run = panel('run');
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
@@ -143,7 +143,9 @@ describe('Settings tab', () => {
     goto('Settings');
     const s = panel('settings');
     // Raw clicks, no redraw in between (a script, autofill or very fast input can do this).
-    (s.getByLabelText('Decrease Minimum encounter coverage (of 8)') as HTMLButtonElement).click();
+    const min = s.getByLabelText('Hide targets scoring below') as HTMLInputElement;
+    min.value = '55';
+    min.dispatchEvent(new Event('input', { bubbles: true }));
     const from = s.getByLabelText('Window from (min)') as HTMLInputElement;
     from.value = '3';
     from.dispatchEvent(new Event('input', { bubbles: true }));
@@ -151,7 +153,7 @@ describe('Settings tab', () => {
     to.value = '20';
     to.dispatchEvent(new Event('input', { bubbles: true }));
     return Promise.resolve().then(() => new Promise((r) => setTimeout(r, 50))).then(() => {
-      expect(store.dump().technique).toMatchObject({ minCoverage: DEFAULT_TECHNIQUE.minCoverage - 1, windowMinutes: [3, 20] });
+      expect(store.dump().technique).toMatchObject({ minScore: 55, windowMinutes: [3, 20] });
     });
   });
 
@@ -189,13 +191,13 @@ describe('Settings tab', () => {
     type(s, 'Extra delay (ms)', '1000');
     type(s, 'Run beeps', '3');
     type(s, 'Cue flash length (ms)', '300');
-    fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
+    type(s, 'Hide targets scoring below', '55');
     fireEvent.click(s.getByRole('button', { name: /Reset to defaults/ }));
     expect((store.dump().constants as { extraDelayMs: number }).extraDelayMs).toBe(1000); // not yet
     fireEvent.click(s.getByRole('button', { name: 'Yes, reset them' }));
     expect(store.dump().constants).toMatchObject({ extraDelayMs: 9726 });
     expect(store.dump().runCues).toMatchObject({ beeps: 5 });
-    expect(store.dump().technique).toMatchObject({ minCoverage: DEFAULT_TECHNIQUE.minCoverage });
+    expect(store.dump().technique).toMatchObject({ minScore: DEFAULT_TECHNIQUE.minScore });
     expect(store.dump().cues).toMatchObject({ flashMs: 300 });
   });
 
@@ -223,7 +225,6 @@ describe('Settings reach the Run', () => {
     goto('Settings');
     const s = panel('settings');
     // 8 minutes (so 08m 02s 27F is listed), ID frame adjustment -86, 6 beeps 2s apart (a 10s span).
-    for (let i = 1; i < DEFAULT_TECHNIQUE.minCoverage; i++) fireEvent.click(s.getByLabelText('Decrease Minimum encounter coverage (of 8)'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
     type(s, 'ID frame adjustment', '-86');

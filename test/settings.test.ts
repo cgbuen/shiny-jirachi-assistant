@@ -39,7 +39,9 @@ describe('parseTechnique', () => {
     expect(t).toEqual(DEFAULT_TECHNIQUE);
   });
   it('clamps the limits and rejects a backwards window', () => {
-    expect(parseTechnique({ minCoverage: 0 })).toMatchObject({ minCoverage: 1 });
+    expect(parseTechnique({ minScore: 0 })).toMatchObject({ minScore: 1 });
+    expect(parseTechnique({ minScore: 500 })).toMatchObject({ minScore: 100 });
+    expect(parseTechnique({ minCoverage: 8 })).toEqual(DEFAULT_TECHNIQUE); // the old setting is ignored
     expect(parseTechnique({ windowMinutes: [3, 99] }).windowMinutes).toEqual([3, 59]);
     expect(parseTechnique({ windowMinutes: [10, 4] }).windowMinutes).toEqual(DEFAULT_TECHNIQUE.windowMinutes);
     expect(parseTechnique({ windowMinutes: [1] }).windowMinutes).toEqual(DEFAULT_TECHNIQUE.windowMinutes);
