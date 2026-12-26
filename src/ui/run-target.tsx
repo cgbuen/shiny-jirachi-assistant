@@ -21,7 +21,7 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 const natures = (seeds: readonly number[]) => seeds.map((seed) => spreadOf(seed).nature).join(', ');
 const NATURES_TIP = 'The nature of the Jirachi each shiny seed gives, in the same order as the seeds.';
 
-const ABOUT = 'See About, "How the risk level is worked out".';
+const ABOUT = 'See the How it works tab.';
 const RISK_TIP = `Chance this run goes wrong. Low is under 15%, Medium under 35%, High above. ${ABOUT}`;
 const PICK_TIP = "Click a row, then Use it to change the Plan (the rival's starter follows). Name and gender are fixed, so only starter and clock are offered.";
 const SHIFT_TIP = `How many likely wild grass encounter outcomes need a time shift (the Game Options card moves the target to a nearby play time) and how far the worst one moves it. "None needed" means this play time reaches a shiny frame for every likely outcome as it is. "no fix for 1" means no play time in the window works for one likely outcome. Outcomes under 1% likely are not counted. ${ABOUT}`;

@@ -25,16 +25,16 @@ describe('tab keyboard pattern', () => {
     expect(window.location.hash).toBe('#identify');
     fireEvent.keyDown(tab('Identify'), { key: 'ArrowLeft' });
     fireEvent.keyDown(tab('Run'), { key: 'ArrowLeft' });
-    expect(selected()).toBe('About');
-    fireEvent.keyDown(tab('About'), { key: 'ArrowRight' });
+    expect(selected()).toBe('How it works');
+    fireEvent.keyDown(tab('How it works'), { key: 'ArrowRight' });
     expect(selected()).toBe('Run');
   });
 
   it('Home and End go to the first and last tab', () => {
     render(<App store={store()} reducedMotion={false} />);
     fireEvent.keyDown(tab('Run'), { key: 'End' });
-    expect(selected()).toBe('About');
-    fireEvent.keyDown(tab('About'), { key: 'Home' });
+    expect(selected()).toBe('How it works');
+    fireEvent.keyDown(tab('How it works'), { key: 'Home' });
     expect(selected()).toBe('Run');
   });
 

@@ -341,13 +341,13 @@ describe('Target step', () => {
     expect(banner.querySelector('.tag')!.classList.contains('ok')).toBe(true); // Low: green
   });
 
-  it('explains the risk on the banner and Time shifts in the table, and points at the About page', async () => {
+  it('explains the risk on the banner and Time shifts in the table, and points at the How it works tab', async () => {
     await toTarget(tech({ windowMinutes: [5, 5], maxRisk: 'high' }));
     await waitTargets();
     const tip = (id: string, head: string) => [...document.querySelectorAll(`[data-testid=${id}] thead th`)]
       .find((th) => th.textContent!.startsWith(head))?.querySelector('.info')?.getAttribute('aria-label') ?? '';
     expect(screen.getByTestId('path-banner').querySelector('.info')!.getAttribute('aria-label')).toContain('Low is under 15%');
-    expect(tip('targets', 'Time shifts')).toContain('About');
+    expect(tip('targets', 'Time shifts')).toContain('How it works');
   });
 });
 

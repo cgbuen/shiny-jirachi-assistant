@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import logo from './assets/logo.png';
-import { About } from './ui/about';
+import { About, HowItWorks } from './ui/about';
 import { Calculator } from './ui/calculator';
 import { Run } from './ui/run';
 import { useRun } from './ui/use-run';
@@ -32,6 +32,7 @@ const TABS = [
   { id: 'calculator', label: 'Calculator' },
   { id: 'settings', label: 'Settings' },
   { id: 'about', label: 'About' },
+  { id: 'how', label: 'How it works' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -113,6 +114,7 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     log: () => <Log log={log} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} />,
     settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
     about: () => <About />,
+    how: () => <HowItWorks />,
   };
   return (
     <div class="app">

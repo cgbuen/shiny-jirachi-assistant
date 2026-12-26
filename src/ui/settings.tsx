@@ -63,7 +63,7 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
     <Card title="Technique defaults">
       <p class="mute">What the planner uses to find shiny paths. You can change them, but you may see fewer targets.</p>
       <Segmented<RiskLevel> label="Hide targets with risk above" name="set-max-risk" value={t.maxRisk} options={RISK_OPTIONS}
-        tip="Targets riskier than this are left out of the Run tab's list. High hides none. If every target is riskier, the list shows them all. See About, &quot;How the risk level is worked out&quot;."
+        tip="Targets riskier than this are left out of the Run tab's list. High hides none. If every target is riskier, the list shows them all. See the How it works tab."
         onChange={(v) => props.onChange({ maxRisk: v })} />
       <FieldGroup id="set-planning">
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}
