@@ -42,6 +42,8 @@ h2, h3 { font-size: 0.9375rem; }
 .notes > li + li { margin-top: 6px; }
 .notes ul { margin-top: 4px; }
 .notes ul > li + li { margin-top: 2px; }
+/* A table under a bullet list lines up with the bullet text (the browser's 40px list indent). */
+.notes + .table-wrap { margin-inline-start: 40px; }
 .aside-line { display: block; margin-top: 2px; }
 /* A raised number must not push its line away from the next. */
 sup { line-height: 0; }

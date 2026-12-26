@@ -53,12 +53,12 @@ export function About() {
                 <li>If you hit 4, restart the whole process.</li>
               </ul>
             </li>
-            <li>Back at the lab, check off the species you met in this tool's "Game Options" panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+            <li>Back at the lab, check off the species you met (the ones the game records as seen in the Pokedex) in this tool's "Game Options" panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
             <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
           </ul>
           <div class="notice quiet" role="note">
             <strong class="group-title">Known limits</strong>
-            <p>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.</p>
+            <p>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, opening the Pokedex or other menus the steps above do not mention, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.</p>
           </div>
         </Card>
         <Card title="Assistant notes">
@@ -92,7 +92,7 @@ function FaintTable() {
     <div class="table-wrap short" tabIndex={0} role="region" aria-label="Faint risk by starter">
       <table>
         <thead>
-          <tr><th>Starter</th><th>Rival's Pokemon</th><th>Boy (rival May)</th><th>Girl (rival Brendan)</th></tr>
+          <tr><th>Starter</th><th>Rival's Pokemon</th><th>Boy (vs May)</th><th>Girl (vs Brendan)</th></tr>
         </thead>
         <tbody>
           {[...STARTERS].reverse().map((st) => (
@@ -114,7 +114,7 @@ function OutcomeTable() {
         </thead>
         <tbody>
           {OUTCOMES.map((o, i) => (
-            <tr key={o.label}><td>{o.label === 'none' ? 'None of the three (Poochyena only)' : o.label}</td><td class="m">{(OUTCOME_WEIGHTS[i]! * 100).toFixed(1)}%</td></tr>
+            <tr key={o.label}><td>{o.label === 'none' ? 'None of the three (Poochyena only)' : o.label.includes('+') ? o.label : `${o.label} only`}</td><td class="m">{(OUTCOME_WEIGHTS[i]! * 100).toFixed(1)}%</td></tr>
           ))}
         </tbody>
       </table>
@@ -129,7 +129,6 @@ export function HowItWorks() {
         <Card title="How a run is planned">
           <p>After the TID and SID are generated, the plan is to land on a play time to save on and the game options to set. The options you need depend on the wild encounters you meet, so the "Game Options" panel updates as you check off the species you saw. The countdown target only moves to a different play time when no combination of option changes reaches a shiny seed frame.</p>
         </Card>
-        <SeedTable />
         <Card title="What the risk level means">
           <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. (It does not include how hard it is to land the save on the right frame.)</p>
           <p>The tool works this out for each combination of encounters and adds the results up by how likely each combination is. The line between Low and Medium is 15%, and the line between Medium and High is 35%.</p>
@@ -138,28 +137,25 @@ export function HowItWorks() {
         <Card title="Path risk">
           <ul class="notes">
             <li>Each play time is checked against all 8 combinations of Zigzagoon, Wurmple and Wingull you might meet in the wild grass. A combination counts by how likely it is, so the rare ones with Wingull count for little.</li>
-            <li>A combination that a play time does not reach still counts as covered when a nearby play time in your window does. That is defined as a time shift, and the "Time shifts" column says how many a play time needs and how far the worst one moves it.</li>
-            <li>The line between a Low and Medium "Path risk" is 95%, and the line between Medium and High is 80%.</li>
-            <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45%, and Wurmple 45%. For Route 103: Poochyena 30%, Zigzagoon 60%, Wingull 10%. The grass on the way out is taken as the fewest tiles each route needs, 10 on Route 101 and 11 on Route 103. The game can start a battle on each step onto grass, about 11% of the time. The first step in from a path is 60% of that. That is about 2.2 battles in all. Any battles missing from the 3 needed are added on Route 101.</li>
+            <li>A combination that a play time does not reach still counts as covered when a nearby play time in your window does. That is defined as a time shift, and the "Time shifts" column says how many time shifts a play time needs and how far the worst one moves it.</li>
+            <li>A path is Low risk when it reaches a shiny seed in at least 95% of cases, and Medium when it reaches one in at least 80%.</li>
+            <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45% and Wurmple 45%. Route 103: Poochyena 30%, Zigzagoon 60% and Wingull 10%. The grass on the way out is taken as the fewest tiles each route needs, 10 on Route 101 and 11 on Route 103.</li>
+            <li>The game can start a battle on each step onto grass, about 11% of the time. The first step in from a path is 60% of that. That is about 2.2 battles in all. Any battles missing from the 3 needed are added on Route 101.</li>
             <li>Over a whole run, the chance of meeting each combination of species works out to:</li>
           </ul>
           <OutcomeTable />
         </Card>
         <Card title="Faint risk">
           <ul class="notes">
-            <li>Survivability is an important factor in a successful run. Fainting ends the run, but you are also not intended to heal at any point, nor to catch any other Pokemon, as these all add RNG advances not accounted for by the minimal run plan.</li>
+            <li>Fainting ends the run, but you are also not intended to heal at any point, nor to catch any other Pokemon, as these all add RNG advances not accounted for by the minimal run plan.</li>
             <li>The IVs of the rival's starter are all 0, and the game is written in a way that its nature is determined by the rival's name and gender.</li>
-            <li>The rival's battle strategy picks moves by a score. Treecko specifically often uses Leer while your HP is above 70%, which lowers your Defense. Torchic and Mudkip rarely use Growl. Each starter always prioritize a move that would knock you out.</li>
-            <li>In a wild encounter battle, you are intended to always run, which is always successful if your Speed stat is equal to the opposing Pokemon. Otherwise, the chance to escape starts low and rises a little with each failed try. Each failed try gives the opposing Pokemon a free attack. Torchic often cannot outspeed Wingull, resulting in added risk to Torchic that Mudkip or Treecko do not have.</li>
-            <li>In over 200,000 simulated runs where the strategy is to never heal, only use attacking moves in the rival battle (as a brute force run of only mashing A), and run from every wild counter, the chance of surviving an entire run are distributed as in the following table:</li>
+            <li>The rival's battle strategy picks moves by a score. A rival Treecko often uses Leer while your HP is above 70%, which lowers your Defense. A rival Torchic or Mudkip rarely uses Growl. The rival always prioritizes a move that would knock you out.</li>
+            <li>In a wild encounter battle, you are intended to always run, which is always successful if your starter's Speed stat is equal to or higher than the opposing Pokemon's. Otherwise, the chance to escape starts low and rises a little with each failed attempt, but each failed attempt gives the opposing Pokemon a free attack. Torchic often cannot outspeed Wingull, which adds a lot of faint risk for Torchic, a little for Mudkip and none for Treecko.</li>
+            <li>The table below comes from simulating 100,000 runs for each of the 8 encounter combinations, for each starter and gender. In every simulated run you never heal, only use attacking moves in the rival battle (as in mashing A), and run from every wild encounter. Misses and critical hits are included. The results are added up by how likely each combination is:</li>
           </ul>
           <FaintTable />
         </Card>
-        <Card title="What the estimate leaves out">
-          <ul class="notes">
-            <li>Your own play can differ: misses and critical hits are part of the estimate, but healing, a blackout, extra battles and other detours are not. They change the game's timing and end the run.</li>
-          </ul>
-        </Card>
+        <SeedTable />
         <Card title="Sources">
           <ul>
             <li><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a> · ginzaru</li>

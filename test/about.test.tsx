@@ -135,12 +135,12 @@ describe('risk level notes', () => {
   it('has the tab the tooltips point to with the risk cards and the faint table, and the About starter advice points back to it', () => {
     const how = openHow();
     expect(how.getByRole('heading', { name: 'What the risk level means' })).toBeTruthy();
-    for (const title of ['How a run is planned', 'Shiny seeds', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
+    for (const title of ['How a run is planned', 'Shiny seeds', 'Path risk', 'Faint risk', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
     const order = how.getAllByRole('heading').map((h) => h.textContent).filter((h) => h !== 'How it works');
-    expect(order).toEqual(['How a run is planned', 'Shiny seeds', 'What the risk level means', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']); // reading order
+    expect(order).toEqual(['How a run is planned', 'What the risk level means', 'Path risk', 'Faint risk', 'Shiny seeds', 'Sources']); // reading order
     // the faint table is computed from the model: Mudkip is about 12% for either rival (shown to a tenth), and a girl's Treecko is the riskiest
     const rows = within(how.getByRole('region', { name: 'Faint risk by starter' })).getAllByRole('row').map((r) => r.textContent);
-    expect(rows).toEqual(["StarterRival's PokemonBoy (rival May)Girl (rival Brendan)", 'MudkipTreecko11.9%11.8%', 'TorchicMudkip31.9%25.7%', 'TreeckoTorchic23.0%45.7%']);
+    expect(rows).toEqual(["StarterRival's PokemonBoy (vs May)Girl (vs Brendan)", 'MudkipTreecko11.9%11.8%', 'TorchicMudkip31.9%25.7%', 'TreeckoTorchic23.0%45.7%']);
     // the encounter combination table is computed from the model, one row per outcome, summing to 100%
     const combos = within(how.getByRole('region', { name: 'Chance of each encounter combination' })).getAllByRole('row').map((r) => r.textContent);
     expect(combos).toHaveLength(9);
