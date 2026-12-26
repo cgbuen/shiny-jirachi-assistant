@@ -1,7 +1,7 @@
 /* Tokens */
 :root {
   --bg: #f6f6f4; --panel: #fff; --ink: #1c1c1e; --mute: #66666b; --line: #d4d4d8; --control-line: #85858c;
-  --accent: #2a65e0; --accent-ink: #fff; --ok: #24774a; --warn: #a84a08; --hi: #eaf1ff; --grey: #ececee;
+  --accent: #2a65e0; --accent-ink: #fff; --ok: #24774a; --warn: #a84a08; --bad: #b00020; --hi: #eaf1ff; --grey: #ececee;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: 'ff-meta-web-pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* FF Meta Pro from Adobe Fonts (index.html), the system fonts when it did not load */
   /* Vertical rhythm: every gap between blocks is one of these. */
@@ -12,7 +12,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #16171a; --panel: #1f2024; --ink: #ececee; --mute: #9a9aa2; --line: #3a3b41; --control-line: #74757d;
-    --accent: #6d9bff; --accent-ink: #0b1020; --ok: #52c28a; --warn: #e5a04b; --hi: #26324d; --grey: #2a2b30;
+    --accent: #6d9bff; --accent-ink: #0b1020; --ok: #52c28a; --warn: #e5a04b; --bad: #ff7a8a; --hi: #26324d; --grey: #2a2b30;
   }
 }
 
@@ -72,11 +72,20 @@ details > p + ul { margin-top: var(--s2); }
 main:focus { outline: none; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .range-row { align-items: flex-end; justify-content: space-between; }
+.list-head { min-block-size: 2.5rem; } /* the height of the segmented control, so both tables start at the same place */
+.list-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
+.list-controls { margin-inline-start: auto; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: var(--s1) var(--s3); }
+.update-slot { display: inline-flex; min-inline-size: 5.5rem; justify-content: flex-end; }
+.field.inline, .seg-field.inline { flex-direction: row; align-items: center; gap: var(--s2); }
+/* Phones: the tables need not line up, so the header stacks: title and count, then the controls with the label above the control. */
+@media (max-width: 40em) {
+  .list-head { flex-direction: column; align-items: flex-start; min-block-size: 0; }
+  .list-controls { margin-inline-start: 0; justify-content: flex-start; max-inline-size: 100%; }
+  .list-controls .seg-field.inline { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .update-slot { min-inline-size: 0; min-block-size: 1.75rem; justify-content: flex-start; order: 2; }
+}
 .table-count { max-inline-size: none; text-align: right; margin: 0 0 var(--s1); } /* the row count, just above its table */
 .hit-row { align-items: flex-start; }
-/* The count stays at the right edge, also when it wraps onto a line of its own, and wraps itself rather than overflow. */
-/* The Update list link appears to the left of the text, so the text stays put. The line keeps the link's height so the page does not jump. */
-.target-caption { margin-inline-start: auto; text-align: right; max-inline-size: 100%; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 var(--s2); min-block-size: 1.75rem; }
 .far td, tr.dim:not(.sel) td { color: var(--mute); }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
@@ -85,12 +94,12 @@ main:focus { outline: none; }
 /* Breakpoints are in em, which a media query reads from the browser's default font size, so larger text switches layouts earlier. */
 @media (max-width: 56.25em) { .two, .two.even { grid-template-columns: minmax(0, 1fr); } }
 .card { border: 1px solid var(--line); border-radius: 9px; padding: 14px; background: var(--panel); min-inline-size: 0; }
-.card.path { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
-.card.path > * { margin-top: 0; }
-.card.path > .small { flex: 1 1 24ch; }
-.card.path > .banner-action { margin-inline-start: auto; }
-.card.path.good, .card.nudge.good { border-color: var(--ok); }
-.card.path.bad, .card.nudge.bad { border-color: var(--warn); }
+.path-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.path-title > * { margin-top: 0; }
+.path-title > .small { flex: 1 1 24ch; }
+.path-title > .banner-action { margin-inline-start: auto; }
+.card.nudge.good { border-color: var(--ok); }
+.card.nudge.bad { border-color: var(--warn); }
 .row { display: flex; gap: var(--s3) 14px; flex-wrap: wrap; align-items: flex-end; }
 .row.center, .row.arm-actions, .start-over, .run-bar, .working-copy { align-items: center; }
 .row.arm-actions { gap: 14px; }
@@ -150,6 +159,7 @@ textarea.input { height: auto; padding: 6px 9px; }
 .tag { display: inline-block; border-radius: 99px; padding: 1px 10px; font: 600 0.75rem var(--sans); border: 1px solid var(--line); vertical-align: baseline; letter-spacing: 0; }
 .tag.ok { color: var(--ok); border-color: var(--ok); }
 .tag.warn, .tag.bad { color: var(--warn); border-color: var(--warn); }
+.tag.high { color: var(--bad); border-color: var(--bad); } /* red, the High risk level: 5.5:1 or better on every surface in both themes */
 
 /* Name keypad */
 .name-row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
@@ -267,6 +277,7 @@ details[open] > summary + * { margin-top: var(--s2); }
 .start-over { gap: 10px; }
 .table-actions { align-items: center; }
 .note-row { align-items: center; justify-content: space-between; flex-wrap: nowrap; }
+.note-row .btn { white-space: nowrap; flex: none; }
 
 /* Nudge, Identify, Settings */
 .nudge-line { display: inline-block; }
@@ -302,5 +313,6 @@ details[open] > summary + * { margin-top: var(--s2); }
   .seg { flex-wrap: wrap; max-inline-size: 100%; gap: 4px; border: 0; overflow: visible; }
   .seg span, .seg label:last-child span { border: 1px solid var(--line); border-radius: 6px; }
   .check-grid { display: flex; flex-wrap: wrap; }
+  .list-controls .seg { flex-wrap: nowrap; }
   .seen-grid { grid-template-columns: 1fr; }
 }

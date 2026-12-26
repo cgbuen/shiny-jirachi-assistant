@@ -67,8 +67,8 @@ describe('Settings tab', () => {
     const s = panel('settings');
     expect((s.getByLabelText('FPS') as HTMLInputElement).value).toBe(String(DEFAULT_PLAN.fps));
     expect((s.getByLabelText('Extra delay (ms)') as HTMLInputElement).value).toBe('9726');
-    expect((s.getByLabelText('High (hide none)') as HTMLInputElement).checked).toBe(true); // Hide targets with path risk above: the default hides none
-    expect(DEFAULT_TECHNIQUE.maxPathRisk).toBe('high');
+    expect((s.getByLabelText('High (hide none)') as HTMLInputElement).checked).toBe(true); // Hide targets with risk above: the default hides none
+    expect(DEFAULT_TECHNIQUE.maxRisk).toBe('high');
     expect(s.queryByText('Baseline options')).toBeNull();
     expect(s.queryByText(/arrive in Task/)).toBeNull();
   });
@@ -119,7 +119,7 @@ describe('Settings tab', () => {
     fireEvent.click(s.getByLabelText('Medium'));
     type(s, 'Window from (min)', '8');
     type(s, 'Window to (min)', '8');
-    expect(store.dump().technique).toMatchObject({ maxPathRisk: 'medium', windowMinutes: [8, 8] });
+    expect(store.dump().technique).toMatchObject({ maxRisk: 'medium', windowMinutes: [8, 8] });
     goto('Run');
     const run = panel('run');
     for (const ch of Array.from('ＺＺＺＧＧ')) fireEvent.click(run.getByLabelText(ch));
@@ -133,7 +133,7 @@ describe('Settings tab', () => {
     const rows = [...document.querySelectorAll('[data-testid=targets] tbody tr')].map((tr) => tr.children[0]!.textContent!);
     expect(rows).toContain('08m 02s 27F');
     expect(rows.every((r) => r.startsWith('08m'))).toBe(true);
-    expect(screen.getByTestId('path-banner').textContent).toContain('Window 8–8min');
+    expect(document.body.textContent).toContain('using your 8–8min window');
     expect(fixed.jobs.at(-1)).toMatchObject({ lo: 8 * 3600, hi: 8 * 3600 + 3599 });
     expect(fixed.jobs.at(-1)).not.toHaveProperty('technique');
   });
@@ -152,7 +152,7 @@ describe('Settings tab', () => {
     to.value = '20';
     to.dispatchEvent(new Event('input', { bubbles: true }));
     return Promise.resolve().then(() => new Promise((r) => setTimeout(r, 50))).then(() => {
-      expect(store.dump().technique).toMatchObject({ maxPathRisk: 'low', windowMinutes: [3, 20] });
+      expect(store.dump().technique).toMatchObject({ maxRisk: 'low', windowMinutes: [3, 20] });
     });
   });
 
@@ -196,7 +196,7 @@ describe('Settings tab', () => {
     fireEvent.click(s.getByRole('button', { name: 'Yes, reset them' }));
     expect(store.dump().constants).toMatchObject({ extraDelayMs: 9726 });
     expect(store.dump().runCues).toMatchObject({ beeps: 5 });
-    expect(store.dump().technique).toMatchObject({ maxPathRisk: DEFAULT_TECHNIQUE.maxPathRisk });
+    expect(store.dump().technique).toMatchObject({ maxRisk: DEFAULT_TECHNIQUE.maxRisk });
     expect(store.dump().cues).toMatchObject({ flashMs: 300 });
   });
 

@@ -80,8 +80,8 @@ export function About() {
             <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. It does not include how hard it is to land the save on the right frame.</p>
             <strong class="group-title">Path risk</strong>
             <ul class="notes">
-              <li>Each play time is checked against all 8 combinations of Zigzagoon, Wurmple and Wingull you might meet. A combination counts by how likely it is, so the rare ones with Wingull count for little.</li>
-              <li>A combination a play time does not reach still counts as covered when a nearby play time in your window does. That is a re-aim, and the Re-aims column says how many a play time needs and how far the worst one moves it.</li>
+              <li>Each play time is checked against all 8 combinations of Zigzagoon, Wurmple and Wingull you might meet in the wild grass. A combination counts by how likely it is, so the rare ones with Wingull count for little.</li>
+              <li>A combination a play time does not reach still counts as covered when a nearby play time in your window does. That is a time shift, and the Time shifts column says how many a play time needs and how far the worst one moves it.</li>
               <li>Low means the covered combinations make up at least 95% of runs, Medium at least 80%, and High less than that.</li>
               <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45%, Wurmple 45%. Route 103: Poochyena 30%, Zigzagoon 60%, Wingull 10%. Each of the 2 big grass patches on a route is assumed to give a battle 60% of the time, and any battles missing from the 3 needed are added on Route 101. The 60% is an estimate checked against logged runs, not a number from the game.</li>
             </ul>
@@ -96,7 +96,7 @@ export function About() {
             <strong class="group-title">Putting them together</strong>
             <ul class="notes">
               <li>For each combination of encounters, the run works if the path covers it and your starter does not faint. The tool adds these up by how likely each combination is. Risk is the chance left over: Low is under 15%, Medium under 35%, and High above.</li>
-              <li>The Risk column in the starter and clock table uses this. The Path risk column on each play time and the Faint risk column in that table show the two parts on their own.</li>
+              <li>The Overall risk column in the starter and clock table and the Risk column on each play time use this. The banner above them names the path and faint parts on their own.</li>
             </ul>
             <strong class="group-title">What the estimate leaves out</strong>
             <ul class="notes">

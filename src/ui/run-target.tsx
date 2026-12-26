@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MAX_FRAMES, formatPlayTime, hex4, type Clock, type Starter } from '../core/checksum';
 import type { PlanConstants } from '../core/flowplan';
-import { CLOCKS, STARTERS, rankOptions, spacedList, summarize, windowFor } from '../core/pathfinder';
+import { CLOCKS, STARTERS, needsAlternatives, rankOptions, spacedList, summarize, windowFor } from '../core/pathfinder';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
-import { RISK_NAME, faintByOutcome, minScoreFor, pathRisk, riskLevel, type RiskLevel } from '../core/risk';
+import { RISK_NAME, faintByOutcome, pathRisk, riskLevel, withinRisk, type RiskLevel } from '../core/risk';
 import { SCORE_GOOD, rankByRate, rowQualities, withQuality, type Quality } from '../core/score';
 import { spreadOf } from '../core/jirachi';
 import { SHINY_SEEDS } from '../core/shiny';
@@ -22,20 +22,19 @@ const natures = (seeds: readonly number[]) => seeds.map((seed) => spreadOf(seed)
 const NATURES_TIP = 'The nature of the Jirachi each shiny seed gives, in the same order as the seeds.';
 
 const ABOUT = 'See About, "How the risk level is worked out".';
-const RISK_TIP = `How likely this run is to go wrong: no play time reaches a shiny for the encounters you meet, or your starter faints and ends the run. ${ABOUT}`;
-const PATH_TIP = `How likely the encounters you meet are to miss a shiny at this play time, counting re-aims. ${ABOUT}`;
-const FAINT_TIP = `How likely your starter is to faint in the rival battle or a wild battle. It depends on your starter and gender (the rival). ${ABOUT}`;
-const REAIM_TIP = `How many likely encounter outcomes need a re-aim (the Game Options card moves the target to a nearby play time) and how far the worst one moves it. "no fix for 1" means no play time in the window works for one likely outcome. ${ABOUT}`;
+const RISK_TIP = `Chance this run goes wrong. Low is under 15%, Medium under 35%, High above. ${ABOUT}`;
+const PICK_TIP = "Click a row, then Use it to change the Plan (the rival's starter follows). Name and gender are fixed, so only starter and clock are offered.";
+const SHIFT_TIP = `How many likely wild grass encounter outcomes need a time shift (the Game Options card moves the target to a nearby play time) and how far the worst one moves it. "None needed" means this play time reaches a shiny frame for every likely outcome as it is. "no fix for 1" means no play time in the window works for one likely outcome. Outcomes under 1% likely are not counted. ${ABOUT}`;
 
-const RISK_TAG: Record<RiskLevel, string> = { low: 'ok', medium: '', high: 'warn' };
+const RISK_TAG: Record<RiskLevel, string> = { low: 'ok', medium: 'warn', high: 'high' };
 const rivalName = (gender: 'Boy' | 'Girl') => (gender === 'Boy' ? 'May' : 'Brendan');
 
-/** The Re-aims cell: how many outcomes need a re-aim, the worst move in seconds, and any outcome with no way to a shiny. */
+/** The Time shifts cell: how many outcomes need a time shift, the worst move in seconds, and any outcome with no way to a shiny. */
 function reaimText(q: Quality): string {
   const parts: string[] = [];
-  if (q.reaims > 0) parts.push(`${q.reaims} ${plural(q.reaims, 're-aim')}, up to ${secs((q.worstShift / 60) * 1000)}`);
+  if (q.reaims > 0) parts.push(`${q.reaims} ${plural(q.reaims, 'time shift')}, up to ${secs((q.worstShift / 60) * 1000)}`);
   if (q.misses > 0) parts.push(`no fix for ${q.misses}`);
-  return parts.length > 0 ? parts.join(' · ') : '-';
+  return parts.length > 0 ? parts.join(' · ') : 'None needed';
 }
 
 /** A first cue further away than this is called out: a normal run is a window of play time (about 10 minutes by default) plus a little. */
@@ -117,7 +116,7 @@ export function TargetStep(props: {
   const listNb = snap !== null && snap.key === snapKey ? snap.nb : nb;
   useEffect(() => { if (prefRows && (snap === null || snap.key !== snapKey)) setSnap({ key: snapKey, nb }); }, [snapKey]);
   const pref = prefRows ? summarize(s.plan.starter, s.plan.clock, prefRows, listNb, s.plan.gender) : null;
-  const needAll = pref !== null && !pref.great;
+  const needAll = (pref !== null && needsAlternatives(pref)) || chosenView === 'options'; // the link to the other combinations is always there, so asking for them scores them
   useEffect(() => { if (autoView === null && pref !== null) setAuto({ key: viewKey, view: needAll && !s.settled ? 'options' : 'targets' }); }, [pref !== null, viewKey]);
 
   const missing = STARTERS.flatMap((st) => CLOCKS.map((c) => ({ starter: st, clock: c })))
@@ -165,9 +164,9 @@ export function TargetStep(props: {
     const bit = at === null ? 0 : 1 << at;
     const scored = withQuality(at === null ? prefRows : prefRows.filter((r) => r.masks.some((m) => (m & bit) !== 0)), at, listNb, faintByOutcome(s.plan.gender, s.plan.starter))
       .map((r) => (wantSeed === null ? r : { ...r, seeds: [wantSeed] }));
-    const kept = rankByRate(scored, minScoreFor(t.maxPathRisk));
+    const kept = rankByRate(scored.filter((r) => withinRisk(r.success, t.maxRisk)));
     return kept.length > 0 ? kept : rankByRate(scored);
-  }, [prefRows, t.maxPathRisk, wantSeed, listNb, s.plan.gender, s.plan.starter]);
+  }, [prefRows, t.maxRisk, wantSeed, listNb, s.plan.gender, s.plan.starter]);
   const [picked, setPicked] = useState<number | null>(null);
   const list = spacedList(ranked, listNb, spacingChoice.frames);
   // The caption compares the targets that could be used when the list was made with how many of them come first.
@@ -212,7 +211,6 @@ export function TargetStep(props: {
     : trimmed ? `Showing ${drawnReachable} of ${reachableTotal} targets`
     : `${reachableTotal} ${reachableTotal === 1 ? 'target' : 'targets'}`;
   const countTip = [
-    dimmed ? `The best target in each ${spacingChoice.label} of play time comes first (${reachableShown}). The other ${reachableTotal - reachableShown} are dimmed lower down and can still be used.` : '',
     trimmed ? `The list shows the first ${drawnReachable} to keep the page smooth. Choose Show all under the table to see the rest.` : '',
   ].filter(Boolean).join(' ');
 
@@ -253,14 +251,18 @@ export function TargetStep(props: {
       ) : null}
 
       {!windowPassed && pref ? (
-        <div class={`card path ${pref.great ? 'good' : 'bad'}`} data-testid="path-banner">
-          <b>Paths for {s.plan.starter} · {s.plan.clock}</b>
+        <div class="card capped">
+        <div class="path-title" data-testid="path-banner">
+          <b>{s.plan.starter} · {s.plan.clock}</b>
           {pref.best === null
-            ? <><span class="tag warn">No target</span>
-            <span class="mute small">no reachable play time reaches a shiny in {t.windowMinutes[0]}–{t.windowMinutes[1]}min.{view === 'options' ? ' Name and gender are fixed, so only starter and clock are offered:' : ''}</span></>
+            ? <><span class="tag high">No target</span>
+            <span class="mute small">No reachable play time reaches a shiny in {t.windowMinutes[0]}–{t.windowMinutes[1]}min.</span></>
             : <><span class={`tag ${RISK_TAG[riskLevel(1 - pref.success)]}`.trim()}>{RISK_NAME[riskLevel(1 - pref.success)]} risk</span><InfoTip text={RISK_TIP} />
-            <span class="mute small">Path risk {RISK_NAME[pathRisk(pref.score)]}, faint risk {RISK_NAME[riskLevel(pref.faint)]} ({s.plan.starter} against {rivalName(s.plan.gender)}'s {pref.rival}). Window {t.windowMinutes[0]}–{t.windowMinutes[1]}min.{view === 'options' ? ' Name and gender are fixed, so only starter and clock are offered, and some may be safer:' : ''}</span></>}
-          {view === 'targets' && alternatives ? <button type="button" class="btn link banner-action" data-testid="back-to-options" onClick={() => setView('options')}>← Other starters and clocks</button> : null}
+            <span class="mute small">Path risk {RISK_NAME[pathRisk(pref.score)]}. Faint risk {RISK_NAME[riskLevel(pref.faint)]} (against {rivalName(s.plan.gender)}'s {pref.rival}).</span></>}
+          {view === 'targets'
+            ? <button type="button" class="btn link banner-action" data-testid="back-to-options" onClick={() => setView('options')}>← Other starters and clocks</button>
+            : <button type="button" class="btn link banner-action spacer" tabIndex={-1} aria-hidden="true" disabled>← Other starters and clocks</button> /* keeps the row the same height in both views */}
+        </div>
         </div>
       ) : null}
 
@@ -271,27 +273,26 @@ export function TargetStep(props: {
         const chosenIsCurrent = chosen !== null && chosen.starter === s.plan.starter && chosen.clock === s.plan.clock;
         return (
         <>
-        <div class="row note-row capped">
-          <p class="mute small">Click a row, then Use it to update the Plan (the rival's starter follows) and show its targets. Keep shows the current choice's targets without a change.</p>
+        <div class="row note-row list-head capped">
+          <div class="list-title"><h3>Other starters and clocks<InfoTip text={PICK_TIP} /></h3></div>
           <UpdateList sep="" stale={staleOptions} testId="update-options" onClick={() => setSnap({ key: snapKey, nb })} />
         </div>
         <div class="table-wrap alt-wrap capped" tabIndex={0} aria-label="Starter and clock options">
           <table class="fit-cols" data-testid="alternatives">
-            <thead><tr><th>Best play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Risk<InfoTip text={RISK_TIP} /></th><th class="c">Path risk<InfoTip text={PATH_TIP} /></th><th class="c">Faint risk<InfoTip text={FAINT_TIP} /></th><th>Starter</th><th>Clock</th><th class="grow">Note</th></tr></thead>
+            <thead><tr><th>Starter</th><th>Clock</th><th class="c">Overall risk</th><th>Best play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="grow">Note</th></tr></thead>
             <tbody>
               {shown.map((o) => {
                 const key = comboKey(o.starter, o.clock), current = key === prefKey;
-                const note = [current ? 'current choice' : '', passed(o) ? 'best target has passed' : ''].filter(Boolean).join(', ');
+                const cause = o.best !== null && riskLevel(1 - o.success) !== 'low' ? `path risk ${RISK_NAME[pathRisk(o.score)]}, faint risk ${RISK_NAME[riskLevel(o.faint)]}` : '';
+                const note = [current ? 'current choice' : '', passed(o) ? 'best target has passed' : '', cause].filter(Boolean).join(' · ');
                 return (
                 <tr key={key} class={[chosen === o ? 'sel' : '', passed(o) ? 'dim' : ''].join(' ').trim()} aria-current={current ? 'true' : undefined}
                   {...pickable(() => setAltPick(key))} aria-selected={chosen === o}>
+                  <td>{o.starter}</td><td>{o.clock}</td>
+                  <td class="c">{o.best ? RISK_NAME[riskLevel(1 - o.success)] : '-'}</td>
                   <td class="m">{o.best ? formatPlayTime(o.best.frames) : '-'}</td>
                   <td class="m c">{o.best ? o.best.seeds.map(hex4).join(', ') : '-'}</td>
                   <td class="c">{o.best ? natures(o.best.seeds) : '-'}</td>
-                  <td class="c">{o.best ? RISK_NAME[riskLevel(1 - o.success)] : '-'}</td>
-                  <td class="c">{o.best ? RISK_NAME[pathRisk(o.score)] : '-'}</td>
-                  <td class="c">{RISK_NAME[riskLevel(o.faint)]}</td>
-                  <td>{o.starter}</td><td>{o.clock}</td>
                   <td class="grow">{note}</td>
                 </tr>
                 );
@@ -314,13 +315,23 @@ export function TargetStep(props: {
       {view === 'targets' && prefRows ? (
         list.length === 0 ? <p class="notice" role="status">No reachable play time reaches a shiny for this starter and clock in the window.</p> : (
           <div class="capped stack">
-          <div class="row range-row">
-            <div class="row hit-row">
-            <Segmented<string> label="Best target per" name="target-spacing" value={spacing} onChange={setSpacing}
-              tip={`The top-ranked target (see the Path risk column) in each ${spacingChoice.label === 'Off' ? 'stretch' : spacingChoice.label} of play time comes first, so the list is spread across the window instead of consecutive frames of the same seconds. The rest are dimmed below it and can still be picked. A stretch with no bright row has no target in it. Off dims none.`}
+          <div class="row note-row list-head">
+            <div class="list-title">
+              <h3>Targets</h3>
+              <span class="mute small">
+                <span data-testid="target-count">{countText}</span>
+                {countTip ? <InfoTip text={countTip} /> : null}
+              </span>
+            </div>
+            <div class="row list-controls">
+            <span class="update-slot">
+              {stale ? <button type="button" class="btn link" data-testid="update-list" onClick={() => setSnap({ key: snapKey, nb })}>Update list</button> : null}
+            </span>
+            <Segmented<string> inline label="Best target per" name="target-spacing" value={spacing} onChange={setSpacing}
+              tip={`The top-ranked target (see the Risk column) in each ${spacingChoice.label === 'Off' ? 'stretch' : spacingChoice.label} of play time comes first, so the list is spread across the window instead of consecutive frames of the same seconds. The rest are dimmed below it and can still be picked. A stretch with no bright row has no target in it. Off dims none.`}
               options={SPACINGS.map((x) => ({ value: x.value, label: x.label }))} />
             {natureChoices.length >= 2 ? (
-              <div class="field">
+              <div class="field inline">
                 <label for="target-nature">Nature</label>
                 <select id="target-nature" class="input" value={wantSeed === null ? '' : String(wantSeed)} onChange={(e) => setNature(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}>
                   <option value="">Any</option>
@@ -329,15 +340,10 @@ export function TargetStep(props: {
               </div>
             ) : null}
             </div>
-            <span class="mute small target-caption">
-              {stale ? <><button type="button" class="btn link" data-testid="update-list" onClick={() => setSnap({ key: snapKey, nb })}>Update list</button><span aria-hidden="true">·</span></> : null}
-              <span data-testid="target-count">{countText}</span>
-              {countTip ? <InfoTip text={countTip} /> : null}
-            </span>
           </div>
           <div class="table-wrap targets" tabIndex={0} aria-label="Targets" ref={targetsBox} onScroll={() => { if (ours.current) ours.current = false; else byHand.current = true; }}>
             <table class="spread" data-testid="targets">
-              <thead><tr><th>Play time</th><th class="c">Shiny seeds<InfoTip text="The distinct shiny seeds the game options can reach across the 8 encounter outcomes at that play time." /></th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Path risk<InfoTip text={wantSeed === null ? PATH_TIP : `${PATH_TIP} Here it counts only outcomes that end on a shiny ${spreadOf(wantSeed).nature}, and the game options shown in the run aim at ${spreadOf(wantSeed).nature}.`} /></th><th>Re-aims<InfoTip text={REAIM_TIP} /></th><th>Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
+              <thead><tr><th>Play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Risk</th><th>Time shifts<InfoTip text={SHIFT_TIP} /></th><th>Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
               <tbody>
                 {drawn.map(({ row, spaced }) => {
                   const r = reachability(row.frames, id.frame, props.elapsedMs, interval, beeps, k);
@@ -345,7 +351,7 @@ export function TargetStep(props: {
                   return (
                     <tr key={row.frames} class={[reachable ? '' : 'grey', reachable && !spaced ? 'dim' : '', selected === row.frames ? 'sel' : ''].join(' ').trim()}
                       {...pickable(() => setPicked(row.frames))} aria-selected={selected === row.frames}>
-                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="c">{natures(row.seeds)}</td><td class="c">{RISK_NAME[pathRisk(row.score)]}</td><td class="small">{reaimText(row)}</td>
+                      <td class="m">{formatPlayTime(row.frames)}</td><td class="m c">{row.seeds.map(hex4).join(', ')}</td><td class="c">{natures(row.seeds)}</td><td class="c">{RISK_NAME[riskLevel(1 - row.success)]}</td><td class="small">{reaimText(row)}</td>
                       <td class="m">{secs(r.leadMs)}{reachable ? null : <> <Tip text={late ? `Too late: the cue time passed ${secs(-r.leadMs)} ago` : `Too close: needs ${secs(r.neededMs)} (span ${secs(span)} + ${secs(RUN_MARGIN_MS)})`}><span class="tag bad">{late ? 'too late' : 'too close'}</span></Tip></>}</td>
                     </tr>
                   );

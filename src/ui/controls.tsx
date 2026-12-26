@@ -10,7 +10,25 @@ export function Segmented<T extends string>(props: {
   label: string; name: string; value: T; options: readonly Option<T>[]; onChange: (v: T) => void;
   /** Help shown in a tooltip from an "i" beside the label. */
   tip?: string;
+  /** Label and control side by side on one line, instead of the label above. */
+  inline?: boolean;
 }) {
+  if (props.inline) {
+    const labelId = `${props.name}-label`;
+    return (
+      <div class="field seg-field inline" role="group" aria-labelledby={labelId}>
+        <span class="lbl label-row" id={labelId}>{props.label}{props.tip ? <InfoTip text={props.tip} /> : null}</span>
+        <div class="seg">
+          {props.options.map((o) => (
+            <label key={o.value}>
+              <input type="radio" name={props.name} value={o.value} checked={props.value === o.value} onChange={() => props.onChange(o.value)} />
+              <span>{o.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <fieldset class="field seg-field">
       {props.tip ? <legend><span class="label-row">{props.label}<InfoTip text={props.tip} /></span></legend> : <legend>{props.label}</legend>}

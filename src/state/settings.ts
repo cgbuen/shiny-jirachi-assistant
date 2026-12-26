@@ -58,7 +58,7 @@ export function parseTechnique(raw: unknown): Technique {
   const w = Array.isArray(r.windowMinutes) && r.windowMinutes.length === 2 && r.windowMinutes.every(finite)
     ? [clampInt(r.windowMinutes[0] as number, ml, mh), clampInt(r.windowMinutes[1] as number, ml, mh)] as const : d.windowMinutes;
   return {
-    maxPathRisk: RISK_LEVELS.find((x) => x === r.maxPathRisk) ?? d.maxPathRisk,
+    maxRisk: RISK_LEVELS.find((x) => x === r.maxRisk) ?? d.maxRisk,
     windowMinutes: w[0] <= w[1] ? w : d.windowMinutes,
   };
 }

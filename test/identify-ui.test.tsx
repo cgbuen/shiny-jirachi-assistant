@@ -724,7 +724,7 @@ describe('Identify tab', () => {
 
 describe('Identify in the app', () => {
   beforeEach(() => { vi.spyOn(performance, 'now').mockImplementation(() => 1000); });
-  const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], maxPathRisk: 'high' };
+  const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], maxRisk: 'high' };
   const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
 
   async function armR(store: KeyValueStore) {

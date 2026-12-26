@@ -58,11 +58,14 @@ describe('the faint table', () => {
   });
 });
 
-describe('the path risk setting', () => {
-  it('keeps Low at a score of 95, Medium at 80, and High hides nothing', async () => {
-    const { minScoreFor } = await import('../src/core/risk');
-    expect(minScoreFor('low')).toBe(95);
-    expect(minScoreFor('medium')).toBe(80);
-    expect(minScoreFor('high')).toBe(0);
+describe('the risk setting', () => {
+  it('keeps targets whose overall risk is no higher than the chosen level, and High hides nothing', async () => {
+    const { withinRisk } = await import('../src/core/risk');
+    expect(withinRisk(0.9, 'low')).toBe(true); // 10% risk
+    expect(withinRisk(0.8, 'low')).toBe(false); // 20% risk
+    expect(withinRisk(0.8, 'medium')).toBe(true);
+    expect(withinRisk(0.6, 'medium')).toBe(false); // 40% risk
+    expect(withinRisk(0.6, 'high')).toBe(true);
+    expect(withinRisk(0, 'high')).toBe(true);
   });
 });

@@ -39,8 +39,8 @@ describe('parseTechnique', () => {
     expect(t).toEqual(DEFAULT_TECHNIQUE);
   });
   it('clamps the limits and rejects a backwards window', () => {
-    expect(parseTechnique({ maxPathRisk: 'medium' })).toMatchObject({ maxPathRisk: 'medium' });
-    expect(parseTechnique({ maxPathRisk: 'severe' })).toMatchObject({ maxPathRisk: 'high' }); // not a level: the default
+    expect(parseTechnique({ maxRisk: 'medium' })).toMatchObject({ maxRisk: 'medium' });
+    expect(parseTechnique({ maxRisk: 'severe' })).toMatchObject({ maxRisk: 'high' }); // not a level: the default
     expect(parseTechnique({ minScore: 40 })).toEqual(DEFAULT_TECHNIQUE); // the old numeric setting is ignored
     expect(parseTechnique({ minCoverage: 8 })).toEqual(DEFAULT_TECHNIQUE); // the old setting is ignored
     expect(parseTechnique({ windowMinutes: [3, 99] }).windowMinutes).toEqual([3, 59]);

@@ -1,10 +1,10 @@
 import type { Character, Clock, Gender, Starter } from './checksum';
 import { scoreWindow, type Progress, type ScoredTarget, type Technique } from './planner';
-import { faintByOutcome, faintChance } from './risk';
+import { faintByOutcome, faintChance, riskLevel } from './risk';
 import { SCORE_GREAT, rankByRate, withQuality, type MaskedRow, type Quality } from './score';
 
 // The path finder (SPEC 5.4a). Once the TID and SID are known, score the preferred starter and clock over
-// the planning window. If its best reachable target scores Great, that is the path. Otherwise rank
+// the planning window. If its overall risk is Low, that is the path. Otherwise rank
 // the other starter and clock combinations. Name and gender are fixed in the game and never varied.
 
 export const STARTERS: readonly Starter[] = ['Treecko', 'Torchic', 'Mudkip'];
@@ -31,7 +31,7 @@ export interface Summary<T extends MaskedRow> {
   success: number;
   /** The chance (0 to 1) of fainting during the run with this starter, or 0 when the gender is not given. */
   faint: number;
-  /** True when the best target scores Great, so no other starter or clock needs offering. */
+  /** True when the best target scores Great (path risk Low). Alternatives are offered by overall risk instead (`needsAlternatives`). */
   great: boolean;
 }
 export type PathOption = Summary<ScoredTarget>;
@@ -50,9 +50,15 @@ export function summarize<T extends MaskedRow>(starter: Starter, clock: Clock, s
   };
 }
 
+/**
+ * True when a combination's overall risk (the path missing a shiny frame or the starter fainting) is not Low, so the other
+ * starters and clocks are worth scoring and showing. A weak path or a risky starter both count (SPEC 5.4c).
+ */
+export const needsAlternatives = (s: { success: number }): boolean => riskLevel(1 - s.success) !== 'low';
+
 export interface PathResult {
   preferred: PathOption;
-  /** True when the preferred starter and clock have a reachable target that scores Great. */
+  /** True when the preferred starter and clock have a Low overall risk, so no alternatives are offered. */
   ok: boolean;
   /** The other combinations, best first. Empty when the preferred path is fine. */
   alternatives: PathOption[];
@@ -83,7 +89,7 @@ export function rankOptions<T extends MaskedRow>(options: readonly Summary<T>[])
 }
 
 /**
- * Score the preferred combination (the character's starter and clock). If its best target scores Great the
+ * Score the preferred combination (the character's starter and clock). If its overall risk is Low the
  * result has no alternatives. Otherwise all eight other combinations are scored and ranked. It yields progress.
  * The app scores one combination at a time through `scoreCombo` in the plan worker, so this whole-run form is what the tests use.
  */
@@ -99,7 +105,7 @@ export function* findPath(c: Character, w: PathWindow): Generator<Progress, Path
     return step.value;
   };
   const preferred = yield* run(c.starter, c.clock);
-  if (preferred.great) return { preferred, ok: true, alternatives: [] };
+  if (!needsAlternatives(preferred)) return { preferred, ok: true, alternatives: [] };
   const others: PathOption[] = [];
   for (const [s, k] of combos) if (s !== c.starter || k !== c.clock) others.push(yield* run(s, k));
   return { preferred, ok: false, alternatives: rankOptions(others) };

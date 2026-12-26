@@ -29,14 +29,14 @@ export const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'b
 
 /** What the planner needs from Settings (SPEC 5.4a). */
 export interface Technique {
-  /** The riskiest path risk a target may have to be listed (SPEC 5.4c). 'high' leaves out none. */
-  maxPathRisk: RiskLevel;
+  /** The riskiest overall risk a target may have to be listed (SPEC 5.4c). 'high' leaves out none. */
+  maxRisk: RiskLevel;
   /** Planning window in whole minutes, inclusive. */
   windowMinutes: readonly [number, number];
 }
 
 export const DEFAULT_TECHNIQUE: Technique = {
-  maxPathRisk: 'high',
+  maxRisk: 'high',
   windowMinutes: [7, 10],
 };
 

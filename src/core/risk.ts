@@ -1,5 +1,5 @@
 import type { Gender, Starter } from './checksum';
-import { OUTCOME_WEIGHTS, SCORE_GOOD, SCORE_GREAT, bandOf, type ScoreBand } from './score';
+import { OUTCOME_WEIGHTS, bandOf, type ScoreBand } from './score';
 import { FAINT_BY_OUTCOME } from './survival-table';
 
 // The risk level (SPEC 5.4c). The app tells the user how likely a run is to go wrong, in three words. Two things can go wrong:
@@ -21,8 +21,9 @@ export const riskLevel = (chance: number): RiskLevel => (chance < RISK_LOW ? 'lo
 const BAND_RISK: Record<ScoreBand, RiskLevel> = { great: 'low', good: 'medium', risky: 'high' };
 export const pathRisk = (score: number): RiskLevel => BAND_RISK[bandOf(score)];
 
-/** The lowest target score a path risk allows: Low needs 95, Medium 80, High any. */
-export const minScoreFor = (max: RiskLevel): number => (max === 'low' ? SCORE_GREAT : max === 'medium' ? SCORE_GOOD : 0);
+const ORDER: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2 };
+/** True when a run that works with this chance (0 to 1) has a risk level no higher than `max`. */
+export const withinRisk = (success: number, max: RiskLevel): boolean => ORDER[riskLevel(1 - success)] <= ORDER[max];
 
 /** The chance of fainting per encounter outcome (`OUTCOMES` order) for this gender and starter. */
 export const faintByOutcome = (gender: Gender, starter: Starter): readonly number[] => FAINT_BY_OUTCOME[gender][starter];

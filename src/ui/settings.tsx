@@ -51,7 +51,7 @@ function ConstantsCard(props: { plan: PlanConstants; mode: CueMode; onChange: (p
   );
 }
 
-const PATH_RISK_OPTIONS: readonly Option<RiskLevel>[] = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High (hide none)' }];
+const RISK_OPTIONS: readonly Option<RiskLevel>[] = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High (hide none)' }];
 
 type TechPatch = Partial<Technique> | ((t: Technique) => Partial<Technique>);
 
@@ -62,9 +62,9 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
   return (
     <Card title="Technique defaults">
       <p class="mute">What the planner uses to find shiny paths. You can change them, but you may see fewer targets.</p>
-      <Segmented<RiskLevel> label="Hide targets with path risk above" name="set-max-path-risk" value={t.maxPathRisk} options={PATH_RISK_OPTIONS}
+      <Segmented<RiskLevel> label="Hide targets with risk above" name="set-max-risk" value={t.maxRisk} options={RISK_OPTIONS}
         tip="Targets riskier than this are left out of the Run tab's list. High hides none. If every target is riskier, the list shows them all. See About, &quot;How the risk level is worked out&quot;."
-        onChange={(v) => props.onChange({ maxPathRisk: v })} />
+        onChange={(v) => props.onChange({ maxRisk: v })} />
       <FieldGroup id="set-planning">
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}
           onChange={(v) => props.onChange((cur) => ({ windowMinutes: [v, Math.max(v, cur.windowMinutes[1])] }))} />

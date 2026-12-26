@@ -104,7 +104,7 @@ describe('findPath', () => {
     for (const o of [r.preferred, ...r.alternatives]) if (o.best) expect(o.best.frames).toBeGreaterThanOrEqual(late.notBefore);
   });
   it('windowFor turns the planning minutes into frames', () => {
-    expect(DEFAULT_TECHNIQUE).toEqual({ maxPathRisk: 'high', windowMinutes: [7, 10] }); // the defaults the owner chose
+    expect(DEFAULT_TECHNIQUE).toEqual({ maxRisk: 'high', windowMinutes: [7, 10] }); // the defaults the owner chose
     expect(windowFor(DEFAULT_TECHNIQUE)).toEqual({ lo: 7 * 3600, hi: 10 * 3600 + 3599, notBefore: 0 });
     expect(windowFor(DEFAULT_TECHNIQUE, 99).notBefore).toBe(99);
   });
