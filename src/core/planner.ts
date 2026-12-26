@@ -1,4 +1,5 @@
 import { MAX_FRAMES, type Character } from './checksum';
+import type { RiskLevel } from './risk';
 import { SHINY_SEEDS, allVariants, isShinySeed, scanVariant, variantBase, variantKey, type OptionVariant } from './shiny';
 import { clampInt } from './u32';
 
@@ -28,14 +29,14 @@ export const OPTION_KEYS: readonly OptionKey[] = ['textSpeed', 'battleScene', 'b
 
 /** What the planner needs from Settings (SPEC 5.4a). */
 export interface Technique {
-  /** Targets scoring below this (whole number, 0 to 100) are left out of the list. 1 leaves out none. */
-  minScore: number;
+  /** The riskiest path risk a target may have to be listed (SPEC 5.4c). 'high' leaves out none. */
+  maxPathRisk: RiskLevel;
   /** Planning window in whole minutes, inclusive. */
   windowMinutes: readonly [number, number];
 }
 
 export const DEFAULT_TECHNIQUE: Technique = {
-  minScore: 1,
+  maxPathRisk: 'high',
   windowMinutes: [7, 10],
 };
 

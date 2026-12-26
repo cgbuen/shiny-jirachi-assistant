@@ -102,3 +102,12 @@ describe('artwork', () => {
     expect(hero.compareDocumentPosition(about.getByText('Overview')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('risk level notes', () => {
+  it('has the section the tooltips point to, and the starter advice cites the numbers', () => {
+    const about = open();
+    expect(about.getByRole('heading', { name: 'How the risk level is worked out' })).toBeTruthy();
+    for (const title of ['Path risk', 'Faint risk', 'Putting them together', 'What the estimate leaves out']) expect(about.getByText(title)).toBeTruthy();
+    expect(about.getByText(/Mudkip is the safest starter/)).toBeTruthy();
+  });
+});

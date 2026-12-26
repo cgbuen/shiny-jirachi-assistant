@@ -104,7 +104,7 @@ describe('findPath', () => {
     for (const o of [r.preferred, ...r.alternatives]) if (o.best) expect(o.best.frames).toBeGreaterThanOrEqual(late.notBefore);
   });
   it('windowFor turns the planning minutes into frames', () => {
-    expect(DEFAULT_TECHNIQUE).toEqual({ minScore: 1, windowMinutes: [7, 10] }); // the defaults the owner chose
+    expect(DEFAULT_TECHNIQUE).toEqual({ maxPathRisk: 'high', windowMinutes: [7, 10] }); // the defaults the owner chose
     expect(windowFor(DEFAULT_TECHNIQUE)).toEqual({ lo: 7 * 3600, hi: 10 * 3600 + 3599, notBefore: 0 });
     expect(windowFor(DEFAULT_TECHNIQUE, 99).notBefore).toBe(99);
   });
@@ -113,8 +113,8 @@ describe('findPath', () => {
 describe('option ranking', () => {
   const mk = (starter: Starter, clock: Clock, score: number, frames: number | null): PathOption => ({
     starter, clock, rival: RIVAL_STARTER[starter], hardClock: clock === '00:00',
-    best: frames === null ? null : { frames, coverage: 0, nudges: [], seedCoverage: [], masks: [], score, rate: 0, reaims: 0, worstShift: 0, misses: 0 },
-    score, great: score >= 95,
+    best: frames === null ? null : { frames, coverage: 0, nudges: [], seedCoverage: [], masks: [], score, success: score / 100, rate: 0, reaims: 0, worstShift: 0, misses: 0 },
+    score, success: frames === null ? 0 : score / 100, faint: 0, great: score >= 95,
   });
   it('orders score high, clock easier, then earlier target', () => {
     const ranked = rankOptions([
@@ -124,6 +124,11 @@ describe('option ranking', () => {
     expect(ranked.map((o) => `${o.starter}/${o.clock}`)).toEqual([
       'Mudkip/XX:00', 'Torchic/XX:00', 'Treecko/XX:00', 'Torchic/XX:01-59', 'Treecko/00:00', 'Mudkip/00:00',
     ]);
+  });
+  it('ranks by the chance the run works, so a safer starter beats a likelier path', () => {
+    const risky = { ...mk('Treecko', 'XX:00', 100, 5), success: 0.55 }; // path fine, but 45% to faint
+    const safe = { ...mk('Mudkip', 'XX:00', 90, 5), success: 0.8 };
+    expect(rankOptions([risky, safe]).map((o) => o.starter)).toEqual(['Mudkip', 'Treecko']);
   });
   it('compares the scores as shown (whole numbers), so 88.2 and 88.9 tie on score', () => {
     const ranked = rankOptions([mk('Torchic', 'XX:01-59', 88.9, 5), mk('Treecko', 'XX:00', 88.2, 5)]);
@@ -212,5 +217,21 @@ describe('summarize', () => {
     const rows = [{ frames: 100, masks: every }, { frames: 200, masks: missing }];
     expect(summarize('Mudkip', 'XX:00', rows, 150).score).toBeLessThan(95); // the row at 100 has gone, so the miss at 200 cannot be fixed
     expect(summarize('Mudkip', 'XX:00', rows, 0).best?.score).toBeCloseTo(100, 8);
+  });
+});
+
+describe('faint risk in the summary', () => {
+  const rows = [{ frames: 1000, masks: [1, 1, 1, 1, 1, 1, 1, 1] }];
+  it('has none without a gender, and the gender and starter decide it otherwise', () => {
+    expect(summarize('Mudkip', 'XX:00', rows, 0).faint).toBe(0);
+    const boy = summarize('Treecko', 'XX:00', rows, 0, 'Boy'), girl = summarize('Treecko', 'XX:00', rows, 0, 'Girl');
+    expect(girl.faint).toBeGreaterThan(boy.faint + 0.15); // Brendan's Torchic beats a Treecko far more often than May's
+    expect(summarize('Mudkip', 'XX:00', rows, 0, 'Boy').faint).toBeLessThan(0.15);
+  });
+  it('success is the score times staying up, so it is below the score when the faint chance is not 0', () => {
+    const s = summarize('Torchic', 'XX:00', rows, 0, 'Boy');
+    expect(s.score).toBeCloseTo(100, 5);
+    expect(s.success).toBeLessThan(0.75);
+    expect(s.success).toBeCloseTo(1 - s.faint, 3);
   });
 });

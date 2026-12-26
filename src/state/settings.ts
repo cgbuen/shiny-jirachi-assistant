@@ -1,4 +1,5 @@
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
+import type { RiskLevel } from '../core/risk';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
 import { CUE_MODES, needsConfirmation, type CueMode, type CueSettings } from '../cues/gating';
 import { RUN_CUES, type RunCues } from './run';
@@ -47,17 +48,17 @@ export const OPTION_CHOICES = {
   textSpeed: ['Slow', 'Mid', 'Fast'], battleScene: ['On', 'Off'], battleStyle: ['Shift', 'Set'], sound: ['Mono', 'Stereo'],
   buttonMode: ['Normal', 'LR', 'L=A'],
 } as const;
-export const TECHNIQUE_LIMITS = { minScore: [1, 100], minutes: [0, 59], frameType: [1, 20] } as const;
+export const TECHNIQUE_LIMITS = { minutes: [0, 59], frameType: [1, 20] } as const;
+export const RISK_LEVELS: readonly RiskLevel[] = ['low', 'medium', 'high'];
 
 export function parseTechnique(raw: unknown): Technique {
   const r = isRecord(raw) ? raw : {};
   const d = DEFAULT_TECHNIQUE;
-  const [sl, sh] = TECHNIQUE_LIMITS.minScore;
   const [ml, mh] = TECHNIQUE_LIMITS.minutes;
   const w = Array.isArray(r.windowMinutes) && r.windowMinutes.length === 2 && r.windowMinutes.every(finite)
     ? [clampInt(r.windowMinutes[0] as number, ml, mh), clampInt(r.windowMinutes[1] as number, ml, mh)] as const : d.windowMinutes;
   return {
-    minScore: finite(r.minScore) ? clampInt(r.minScore, sl, sh) : d.minScore,
+    maxPathRisk: RISK_LEVELS.find((x) => x === r.maxPathRisk) ?? d.maxPathRisk,
     windowMinutes: w[0] <= w[1] ? w : d.windowMinutes,
   };
 }

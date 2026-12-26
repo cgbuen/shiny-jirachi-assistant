@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OUTCOMES } from '../src/core/planner';
 import {
-  ATTEMPT_OVERHEAD_FRAMES, OUTCOME_WEIGHTS, SCORE_GOOD, SCORE_GREAT, bandOf, rankByRate, rowQualities, scoreText, withQuality,
+  ATTEMPT_OVERHEAD_FRAMES, OUTCOME_WEIGHTS, SCORE_GOOD, SCORE_GREAT, bandOf, rankByRate, rowQualities, withQuality,
 } from '../src/core/score';
 
 const idx = (label: string) => OUTCOMES.findIndex((o) => o.label === label);
@@ -34,7 +34,6 @@ describe('row quality', () => {
   it('is 100 when every outcome is reached, with no re-aims', () => {
     const [q] = rowQualities([row(1000, EVERY)], null, 0);
     expect(q!.score).toBeCloseTo(100, 8);
-    expect(scoreText(q!.score)).toBe('100');
     expect(q).toMatchObject({ reaims: 0, misses: 0, worstShift: 0 });
   });
   it('counts an outcome in full when a nearby play time reaches it, and counts the re-aim and its move', () => {
@@ -55,7 +54,6 @@ describe('row quality', () => {
     const [q] = rowQualities([row(1000, EVERY.filter((o) => o !== none))], null, 0);
     expect(q!.misses).toBe(0);
     expect(q!.score).toBeCloseTo(100 - OUTCOME_WEIGHTS[none]! * 100, 8);
-    expect(scoreText(q!.score)).toBe('99');
   });
   it('re-aims to the nearer play time, the earlier on a tie, and never to one before notBefore', () => {
     const w = idx('Wurmple');
@@ -112,10 +110,5 @@ describe('bands', () => {
     expect(bandOf(SCORE_GREAT - 0.1)).toBe('good');
     expect(bandOf(SCORE_GOOD)).toBe('good');
     expect(bandOf(SCORE_GOOD - 0.1)).toBe('risky');
-  });
-  it('shows the whole number, rounding down', () => {
-    expect(scoreText(99.99)).toBe('99');
-    expect(scoreText(100)).toBe('100');
-    expect(scoreText(0.4)).toBe('0');
   });
 });

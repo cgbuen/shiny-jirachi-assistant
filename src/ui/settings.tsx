@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { DEFAULT_PLAN, validatePlan, type PlanConstants } from '../core/flowplan';
 import type { Technique } from '../core/planner';
+import type { RiskLevel } from '../core/risk';
 import { MODE_LABEL, type CueMode, FAST_INTERVAL_MS, FLASH_RANGE, LATENCY_RANGE, flashEnabled, needsConfirmation, type CueSettings } from '../cues/gating';
 import { prefersReducedMotion } from '../cues/render';
 import {
@@ -9,7 +10,7 @@ import {
 import { AudioControls, CueTypeField } from './audio-controls';
 import { CueTest } from './cue-test';
 import { BIAS_TIP } from './help-text';
-import { Card, Check, FieldGroup, NumberField, TextField } from './controls';
+import { Card, Check, FieldGroup, NumberField, Segmented, TextField, type Option } from './controls';
 import type { AppSettings } from './use-settings';
 
 /** A number field that accepts decimals. The typed text stays as typed, and only a valid number is reported. */
@@ -50,6 +51,8 @@ function ConstantsCard(props: { plan: PlanConstants; mode: CueMode; onChange: (p
   );
 }
 
+const PATH_RISK_OPTIONS: readonly Option<RiskLevel>[] = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High (hide none)' }];
+
 type TechPatch = Partial<Technique> | ((t: Technique) => Partial<Technique>);
 
 function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) => void }) {
@@ -59,11 +62,9 @@ function TechniqueCard(props: { technique: Technique; onChange: (p: TechPatch) =
   return (
     <Card title="Technique defaults">
       <p class="mute">What the planner uses to find shiny paths. You can change them, but you may see fewer targets.</p>
-      <FieldGroup id="set-min-score">
-        <NumberField label="Hide targets scoring below" id="set-min-score-field" narrow value={t.minScore} min={TECHNIQUE_LIMITS.minScore[0]} max={TECHNIQUE_LIMITS.minScore[1]}
-          tip="Targets whose score is under this number are left out of the Run tab's list. 1 hides none. If every target is under it, the list shows them all."
-          onChange={(v) => props.onChange({ minScore: v })} />
-      </FieldGroup>
+      <Segmented<RiskLevel> label="Hide targets with path risk above" name="set-max-path-risk" value={t.maxPathRisk} options={PATH_RISK_OPTIONS}
+        tip="Targets riskier than this are left out of the Run tab's list. High hides none. If every target is riskier, the list shows them all. See About, &quot;How the risk level is worked out&quot;."
+        onChange={(v) => props.onChange({ maxPathRisk: v })} />
       <FieldGroup id="set-planning">
         <NumberField label="Window from (min)" id="set-win-lo" narrow value={lo} min={wl} max={wh}
           onChange={(v) => props.onChange((cur) => ({ windowMinutes: [v, Math.max(v, cur.windowMinutes[1])] }))} />

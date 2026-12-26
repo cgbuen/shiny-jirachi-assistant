@@ -15,11 +15,10 @@ const ZIG = 1, WUR = 2, WING = 4;
 
 /**
  * Chances of each outcome of a battle, as [species bit (0 when it is not one of the three), chance].
- * Route 101 is Poochyena 10%, Zigzagoon 45%, Wurmple 45%. Route 103 is Poochyena 30%, Zigzagoon 50%, Wingull 10%, and the
- * other 10% is something that sets no flag.
+ * Ruby and Sapphire grass: Route 101 is Poochyena 10%, Zigzagoon 45%, Wurmple 45%. Route 103 is Poochyena 30%, Zigzagoon 60%, Wingull 10%.
  */
 const ROUTE_101: readonly (readonly [number, number])[] = [[0, 0.10], [ZIG, 0.45], [WUR, 0.45]];
-const ROUTE_103: readonly (readonly [number, number])[] = [[0, 0.40], [ZIG, 0.50], [WING, 0.10]];
+const ROUTE_103: readonly (readonly [number, number])[] = [[0, 0.30], [ZIG, 0.60], [WING, 0.10]];
 
 /**
  * The run: 2 big grass patches on Route 101 and 2 on Route 103 on the way out, each giving a battle with this chance. The way
@@ -82,10 +81,6 @@ const MIN_COUNTED_WEIGHT = 0.01;
 
 export type ScoreBand = 'great' | 'good' | 'risky';
 export const bandOf = (score: number): ScoreBand => (score >= SCORE_GREAT ? 'great' : score >= SCORE_GOOD ? 'good' : 'risky');
-export const BAND_NAME: Record<ScoreBand, string> = { great: 'Great', good: 'Good', risky: 'Risky' };
-
-/** The score as shown: a whole number that reads 100 only when every outcome counts in full. */
-export const scoreText = (score: number): string => String(Math.floor(score + 1e-9));
 
 /** What the score needs from a scored play time: where it is and, per outcome (in `OUTCOMES` order), which shiny seeds it reaches. */
 export interface MaskedRow { frames: number; masks: readonly number[] }
@@ -93,7 +88,9 @@ export interface MaskedRow { frames: number; masks: readonly number[] }
 export interface Quality {
   /** The chance (0 to 100) that the run ends on a shiny seed, counting a re-aim as a hit. */
   score: number;
-  /** Shinies per minute of attempt: the score over the attempt's time, for ranking. */
+  /** The chance (0 to 1) the run works: the outcomes it reaches, each also needing the player not to faint. Equals score / 100 with no faint chances. */
+  success: number;
+  /** Runs that work per minute of attempt: `success` over the attempt's time, for ranking. */
   rate: number;
   /** Outcomes (of the likely ones) that need a re-aim, and how many frames the worst re-aim moves the play time. */
   reaims: number;
@@ -116,32 +113,34 @@ function nearest(sorted: readonly number[], f: number): number | null {
 /**
  * The quality of every row, in the rows' order. `seedBit` is a shiny seed's place in `SHINY_SEEDS` (the nature the user wants), or
  * null for any shiny seed. A re-aim can only go to a play time at or after `notBefore` (the clock has passed the earlier ones).
+ * `faint` is the chance of fainting per outcome (`OUTCOMES` order), when it is known: it lowers `success` and the rank, not `score`.
  */
-export function rowQualities(rows: readonly MaskedRow[], seedBit: number | null, notBefore: number): Quality[] {
+export function rowQualities(rows: readonly MaskedRow[], seedBit: number | null, notBefore: number, faint?: readonly number[]): Quality[] {
   const want = seedBit === null ? (1 << SHINY_SEEDS.length) - 1 : 1 << seedBit;
   const hits: number[][] = OUTCOMES.map(() => []);
   for (const r of rows) if (r.frames >= notBefore) for (let o = 0; o < OUTCOMES.length; o++) if ((r.masks[o]! & want) !== 0) hits[o]!.push(r.frames);
   for (const h of hits) h.sort((a, b) => a - b);
 
   return rows.map((r) => {
-    let score = 0, expected = 0, reaims = 0, misses = 0, worstShift = 0;
+    let score = 0, ok = 0, expected = 0, reaims = 0, misses = 0, worstShift = 0;
     for (let o = 0; o < OUTCOMES.length; o++) {
       const w = OUTCOME_WEIGHTS[o]!;
       const counted = w >= MIN_COUNTED_WEIGHT;
-      if ((r.masks[o]! & want) !== 0) { score += w; expected += w * r.frames; continue; }
+      const alive = 1 - (faint?.[o] ?? 0);
+      if ((r.masks[o]! & want) !== 0) { score += w; ok += w * alive; expected += w * r.frames; continue; }
       const to = nearest(hits[o]!, r.frames);
       if (to === null) { expected += w * r.frames; if (counted) misses++; continue; }
-      score += w; expected += w * (to + REAIM_PENALTY_FRAMES);
+      score += w; ok += w * alive; expected += w * (to + REAIM_PENALTY_FRAMES);
       if (counted) { reaims++; worstShift = Math.max(worstShift, Math.abs(to - r.frames)); }
     }
     const pct = score * 100;
-    return { score: pct, rate: score / (1 + expected / ATTEMPT_OVERHEAD_FRAMES), reaims, worstShift, misses };
+    return { score: pct, success: ok, rate: ok / (1 + expected / ATTEMPT_OVERHEAD_FRAMES), reaims, worstShift, misses };
   });
 }
 
 /** The rows with their quality attached. */
-export function withQuality<T extends MaskedRow>(rows: readonly T[], seedBit: number | null, notBefore: number): (T & Quality)[] {
-  const q = rowQualities(rows, seedBit, notBefore);
+export function withQuality<T extends MaskedRow>(rows: readonly T[], seedBit: number | null, notBefore: number, faint?: readonly number[]): (T & Quality)[] {
+  const q = rowQualities(rows, seedBit, notBefore, faint);
   return rows.map((r, i) => ({ ...r, ...q[i]! }));
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { minScoreFor } from '../src/core/risk';
 import golden from './golden/planner.json';
 import {
   type ButtonMode, type Character, type Clock, type Gender, type Starter, type TextSpeed, type BattleScene,
@@ -207,11 +208,11 @@ describe('nearest play time with a nudge', () => {
 describe('timing', () => {
   it('a 5 to 15 minute window over all eight outcomes, scored and ranked, finishes quickly', () => {
     const t0 = performance.now();
-    const ranked = rankByRate(withQuality(finish(scoreWindow(R, 5 * 3600, 15 * 3600 + 3599)), null, 0), T.minScore);
+    const ranked = rankByRate(withQuality(finish(scoreWindow(R, 5 * 3600, 15 * 3600 + 3599)), null, 0), minScoreFor(T.maxPathRisk));
     const ms = performance.now() - t0;
     expect(ranked.length).toBeGreaterThanOrEqual(0);
     expect(ms).toBeLessThan(3000);
-    console.log(`scoreWindow and ranking 5-15min: ${Math.round(ms)} ms, ${ranked.length} targets at score >= ${T.minScore}`);
+    console.log(`scoreWindow and ranking 5-15min: ${Math.round(ms)} ms, ${ranked.length} targets at path risk up to ${T.maxPathRisk}`);
   });
 });
 

@@ -23,7 +23,7 @@ const mode = (n: string) => stepEl(n).className.replace('step ', '');
 const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelText(label), { target: { value: v } });
 const tech = (over: Partial<Technique>): Technique => ({ ...DEFAULT_TECHNIQUE, ...over });
 /** The window on minute 8 so 08m 02s 27F is inside it. */
-const R_ONLY = tech({ windowMinutes: [8, 8], minScore: 1 });
+const R_ONLY = tech({ windowMinutes: [8, 8], maxPathRisk: 'high' });
 
 /** R's play time 08m 02s 27F and one a few seconds later, as a fixed target list (the planner is not involved). */
 const R_PLAY = playTimeFrames(8, 2, 27);
@@ -70,7 +70,7 @@ describe('Target step: a TID frame that looks wrong', () => {
   });
   it('does not blame the TID frame when only the targets are late in the save (a first cue over 30 minutes away with a good TID)', async () => {
     const late = playTimeFrames(40, 0, 0); // the cue is the frame's time plus the play time, so about 41 minutes from now
-    await toTarget(tech({ windowMinutes: [40, 40], minScore: 1 }), 'Mudkip', fixedPlanRunner([late]).runner);
+    await toTarget(tech({ windowMinutes: [40, 40], maxPathRisk: 'high' }), 'Mudkip', fixedPlanRunner([late]).runner);
     await waitTargets();
     expect(screen.queryByTestId('far-cue')).toBeNull();
     expect(Number.parseFloat(cell(targets()[0]!, 5))).toBeGreaterThan(30 * 60); // the Time until cue column: really over 30 minutes
@@ -100,11 +100,10 @@ describe('Target step: the window has passed', () => {
 
 describe('Target step', () => {
   it('scores the plan in the background and lists every target, the best row of each 30s first and the rest dimmed below', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }));
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }));
     expect(mode('target')).toBe('active');
     await waitTargets();
-    const scores = targets().map((tr) => Number(cell(tr, 3)));
-    expect(scores.every((n) => n >= 1 && n <= 100)).toBe(true);
+    expect(targets().every((tr) => ['Low', 'Medium', 'High'].includes(cell(tr, 3)))).toBe(true); // the Path risk column
     const dim = targets().map((tr) => tr.classList.contains('dim'));
     const spaced = dim.filter((d) => !d).length;
     expect(spaced).toBeLessThanOrEqual(10); // a 5 minute window holds ten 30s buckets
@@ -131,7 +130,7 @@ describe('Target step', () => {
   });
 
   it('lists the shiny seeds each target reaches next to the play time', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }));
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }));
     await waitTargets();
     expect(document.querySelector('[data-testid=targets] thead')!.textContent).toContain('Shiny seeds');
     for (const tr of targets()) expect(cell(tr, 1)).toMatch(/^[0-9A-F]{4}(, [0-9A-F]{4})*$/);
@@ -175,7 +174,7 @@ describe('Target step', () => {
   });
 
   it('greys targets closer than the cue span plus 3s, with the reason, and will not pick them', async () => {
-    await toTarget(tech({ windowMinutes: [5, 6], minScore: 1 }));
+    await toTarget(tech({ windowMinutes: [5, 6], maxPathRisk: 'high' }));
     await waitTargets();
     expect(targets().every((tr) => !tr.className.includes('grey'))).toBe(true);
     // Move the clock to just after the earliest play time of the window: those targets are now behind us.
@@ -193,7 +192,7 @@ describe('Target step', () => {
   });
 
   it('keeps the rows where they are while the timer runs, calls a passed cue "too late", and Update list makes the list again', async () => {
-    await toTarget(tech({ windowMinutes: [5, 6], minScore: 1 }));
+    await toTarget(tech({ windowMinutes: [5, 6], maxPathRisk: 'high' }));
     await waitTargets();
     const order = () => targets().map((tr) => cell(tr, 0));
     const before = order();
@@ -227,7 +226,7 @@ describe('Target step', () => {
 
   it('never hides a best row behind the cap: with more spaced rows than 50 they are all drawn', async () => {
     const wide = fixedPlanRunner(Array.from({ length: 80 }, (_, i) => playTimeFrames(0, 0, 0) + i * 1800)).runner; // one per 30s for 40 minutes
-    await toTarget(tech({ windowMinutes: [0, 40], minScore: 1 }), 'Mudkip', wide);
+    await toTarget(tech({ windowMinutes: [0, 40], maxPathRisk: 'high' }), 'Mudkip', wide);
     await waitTargets();
     expect(targets()).toHaveLength(80);
     expect(screen.queryByTestId('show-all-targets')).toBeNull();
@@ -237,7 +236,7 @@ describe('Target step', () => {
   it('makes a list for ten seconds ahead: the default pick has that lead to spare, and a row inside it is still usable', async () => {
     const start = playTimeFrames(8, 0, 0);
     const fixed = fixedPlanRunner(Array.from({ length: 6 }, (_, i) => start + i * 600)).runner; // targets 10 s apart
-    await toTarget(tech({ windowMinutes: [8, 8], minScore: 1 }), 'Mudkip', fixed);
+    await toTarget(tech({ windowMinutes: [8, 8], maxPathRisk: 'high' }), 'Mudkip', fixed);
     await waitTargets();
     const cue0 = targetForPlay(start, 4500, DEFAULT_PLAN);
     const shown = () => screen.getByTestId('stopwatch').textContent;
@@ -261,7 +260,7 @@ describe('Target step', () => {
       { frames: start + 10800, seeds: [F500, ECDD], coverage: 8, perSeed: { [F500]: 5, [ECDD]: 3 } }, // all 8 together, 5 and 3 alone
     ]).runner;
     const natureSelect = () => document.getElementById('target-nature') as HTMLSelectElement | null;
-    const eightMin = tech({ windowMinutes: [8, 11], minScore: 1 });
+    const eightMin = tech({ windowMinutes: [8, 11], maxPathRisk: 'high' });
 
     it('is offered when two natures each score Good alone, and lists only the rows that reach that nature directly', async () => {
       await toTarget(eightMin, 'Mudkip', mixed);
@@ -306,7 +305,7 @@ describe('Target step', () => {
   });
 
   it('gives the nature of each shiny seed, in the same order as the seeds, in both tables', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }), 'Mudkip', POOR().runner);
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), 'Mudkip', POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     for (const id of ['alternatives', 'targets']) {
       if (id === 'targets') fireEvent.click(screen.getByTestId('use-option')); // Keep (the current row is selected): the list is its own view
@@ -318,19 +317,20 @@ describe('Target step', () => {
   });
 
   it('explains that Time until cue includes the bias settings', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }));
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }));
     await waitTargets();
     const tips = [...document.querySelectorAll('[data-testid=targets] thead .info')].map((e) => e.getAttribute('aria-label'));
-    expect(tips).toHaveLength(5); // Shiny seeds, Natures, Score, Re-aims and Time until cue
+    expect(tips).toHaveLength(5); // Shiny seeds, Natures, Path risk, Re-aims and Time until cue
     expect(tips.filter((t) => t!.includes('bias'))).toHaveLength(1);
   });
 
-  it('explains Score in the targets table', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }));
+  it('explains Path risk in the targets table, and points at the About page', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }));
     await waitTargets();
     const tip = (id: string, head: string) => [...document.querySelectorAll(`[data-testid=${id}] thead th`)]
       .find((th) => th.textContent!.startsWith(head))?.querySelector('.info')?.getAttribute('aria-label') ?? '';
-    expect(tip('targets', 'Score')).toContain('8 encounter outcomes');
+    expect(tip('targets', 'Path risk')).toContain('About');
+    expect(tip('targets', 'Re-aims')).toContain('About');
   });
 });
 
@@ -338,7 +338,7 @@ describe('what gets scored', () => {
   it('scores only the preferred combination when it is Great, and all nine when it is not', async () => {
     const jobs: number[] = [];
     const spyOver = (inner: PlanRunner): PlanRunner => (job, ...rest) => { jobs.push(job.combos.length); return inner(job, ...rest); };
-    const t = tech({ windowMinutes: [5, 5], minScore: 1 });
+    const t = tech({ windowMinutes: [5, 5], maxPathRisk: 'high' });
     const memory = (): KeyValueStore => { let v: string | null = null; return { getItem: () => v, setItem: (_k, s) => { v = s; } }; };
     const go = async (technique: Technique, inner: PlanRunner) => {
       jobs.length = 0;
@@ -356,7 +356,7 @@ describe('what gets scored', () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(jobs).toEqual([1]);
     first.unmount();
-    await go(tech({ windowMinutes: [5, 5], minScore: 1 }), POOR().runner);
+    await go(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     expect(jobs).toEqual([1, 8]); // the preferred first, then the other eight
   });
@@ -364,24 +364,27 @@ describe('what gets scored', () => {
 
 describe('a path that does not score Great', () => {
   it('shows the banner and the alternatives, and picking one updates the Plan and the list', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }), 'Mudkip', POOR().runner);
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), 'Mudkip', POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
-    expect(screen.getByTestId('path-banner').textContent).toMatch(/Good.*scores/);
+    const banner = screen.getByTestId('path-banner').textContent!;
+    expect(banner).toContain('Medium risk');
+    expect(banner).toContain("Path risk Medium, faint risk Low (Mudkip against May's Treecko)");
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
     expect(alts.length).toBeLessThanOrEqual(9); // starters and clocks only, never name or gender
     // a combination that reaches no shiny seed at all is not offered (the current choice always is)
     for (const tr of alts) if (tr.getAttribute('aria-current') !== 'true') expect(cell(tr, 1)).not.toBe('-');
+    expect(cell(alts.find((tr) => cell(tr, 6) === 'Mudkip' && cell(tr, 7) === 'XX:00')!, 5)).toBe('Low'); // a boy's Mudkip rarely faints
     const current = alts.filter((tr) => tr.getAttribute('aria-current') === 'true');
     expect(current).toHaveLength(1); // the current choice is shown and highlighted, and the button under the table says Keep
-    expect(`${cell(current[0]!, 4)}|${cell(current[0]!, 5)}`).toBe('Mudkip|XX:00');
+    expect(`${cell(current[0]!, 6)}|${cell(current[0]!, 7)}`).toBe('Mudkip|XX:00');
     expect(current[0]!.classList.contains('sel')).toBe(true);
     expect(alts.every((tr) => tr.querySelector('button') === null)).toBe(true); // the rows hold no buttons
-    expect(cell(current[0]!, 6)).toContain('current choice');
+    expect(cell(current[0]!, 8)).toContain('current choice');
     expect(screen.getByTestId('use-option').textContent).toBe('Keep Mudkip · XX:00');
     expect(document.querySelector('[data-testid=targets]')).toBeNull(); // the options come first, the targets are a second view
-    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 7)).toEqual(['Best play time', 'Shiny seeds', 'Natures', 'Best score', 'Starter', 'Clock', 'Note']);
+    expect([...document.querySelectorAll('[data-testid=alternatives] thead th')].map((th) => th.firstChild?.textContent).slice(0, 9)).toEqual(['Best play time', 'Shiny seeds', 'Natures', 'Risk', 'Path risk', 'Faint risk', 'Starter', 'Clock', 'Note']);
     for (const phrase of ['(no change)', '(nudge)', 'mash A', 'hard to set exactly']) expect(document.querySelector('[data-testid=alternatives]')!.textContent).not.toContain(phrase);
-    const torchic = alts.find((tr) => cell(tr, 4) === 'Torchic' && cell(tr, 5) === 'XX:00')!;
+    const torchic = alts.find((tr) => cell(tr, 6) === 'Torchic' && cell(tr, 7) === 'XX:00')!;
     fireEvent.click(torchic);
     expect(torchic.classList.contains('sel')).toBe(true); // clicking highlights it, and the button names it
     expect(current[0]!.classList.contains('sel')).toBe(false);
@@ -397,7 +400,7 @@ describe('a path that does not score Great', () => {
   });
 
   it('Keep shows the targets of the current choice without changing the Plan', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }), 'Mudkip', POOR().runner);
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), 'Mudkip', POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     fireEvent.click(screen.getByTestId('use-option'));
     expect(stepEl('plan').textContent).toContain('Mudkip · XX:00');
@@ -407,7 +410,7 @@ describe('a path that does not score Great', () => {
   });
 
   it('coming back to the Target step after a target was picked opens on the targets, not the options again', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }), 'Mudkip', POOR().runner);
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), 'Mudkip', POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     fireEvent.click(screen.getByTestId('use-option')); // Keep
     await waitFor(() => expect(screen.getByTestId('use-target')).toBeTruthy(), { timeout: 30_000 });
@@ -421,7 +424,7 @@ describe('a path that does not score Great', () => {
   });
 
   it('changing the starter in the Plan step after a target was picked opens on the options again when the new choice does not score Great', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }), 'Mudkip', POOR().runner);
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), 'Mudkip', POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     fireEvent.click(screen.getByTestId('use-option')); // Keep
     await waitFor(() => expect(screen.getByTestId('use-target')).toBeTruthy(), { timeout: 30_000 });
@@ -437,9 +440,9 @@ describe('a path that does not score Great', () => {
   it('keeps the options as they were while the timer runs, dims a row whose best target has passed, and Update list refreshes them', async () => {
     const start = playTimeFrames(8, 0, 0);
     const fixed = fixedPlanRunner(Array.from({ length: 20 }, (_, i) => ({ frames: start + i * 600, seeds: [0xf500], coverage: 3 }))).runner; // 3 outcomes, never Great
-    await toTarget(tech({ windowMinutes: [8, 15], minScore: 1 }), 'Mudkip', fixed);
+    await toTarget(tech({ windowMinutes: [8, 15], maxPathRisk: 'high' }), 'Mudkip', fixed);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy());
-    const grid = () => [...document.querySelectorAll('[data-testid=alternatives] tbody tr')].map((tr) => [0, 4, 5].map((i) => cell(tr, i)).join('|'));
+    const grid = () => [...document.querySelectorAll('[data-testid=alternatives] tbody tr')].map((tr) => [0, 6, 7].map((i) => cell(tr, i)).join('|'));
     const before = grid();
     expect(before.length).toBeGreaterThan(1);
     expect(screen.getByTestId('update-options').classList.contains('spacer')).toBe(true);
@@ -454,12 +457,13 @@ describe('a path that does not score Great', () => {
     expect(screen.getByTestId('update-options').classList.contains('spacer')).toBe(true);
   });
 
-  it('ranks the options by score, then clock ease, with the current choice among them', async () => {
-    await toTarget(tech({ windowMinutes: [5, 5], minScore: 1 }), 'Mudkip', POOR().runner);
+  it('ranks the options by risk, then clock ease, with the current choice among them', async () => {
+    await toTarget(tech({ windowMinutes: [5, 5], maxPathRisk: 'high' }), 'Mudkip', POOR().runner);
     await waitFor(() => expect(document.querySelector('[data-testid=alternatives]')).toBeTruthy(), { timeout: 30_000 });
     const alts = [...document.querySelectorAll('[data-testid=alternatives] tbody tr')];
-    const sc = alts.map((tr) => Number.parseInt(cell(tr, 3), 10));
-    expect(sc).toEqual([...sc].sort((a, b) => b - a)); // best score first
+    const order = ['Low', 'Medium', 'High'];
+    const risk = alts.map((tr) => order.indexOf(cell(tr, 3)));
+    expect(risk).toEqual([...risk].sort((a, b) => a - b)); // the run most likely to work first
     const shiny = ['353D', '3D60', '7236', '7360', '9359', 'A030', 'CF37', 'ECDD', 'F500'];
     for (const tr of alts) {
       const seeds = cell(tr, 1);
@@ -504,7 +508,7 @@ describe('Arm and the armed view', () => {
     expect(stepEl('target').textContent).not.toContain('Targets closer than');
     expect(stepEl('target').textContent).not.toMatch(/Elapsed/);
     cleanup();
-    await toTarget(tech({ windowMinutes: [8, 12], minScore: 1 }), 'Mudkip', R_TARGETS);
+    await toTarget(tech({ windowMinutes: [8, 12], maxPathRisk: 'high' }), 'Mudkip', R_TARGETS);
     expect(stepEl('target').textContent).toContain('(using your 8–12min window in Settings)');
   });
 

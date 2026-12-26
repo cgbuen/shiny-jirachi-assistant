@@ -1,5 +1,6 @@
-import type { Character, Clock, Starter } from './checksum';
+import type { Character, Clock, Gender, Starter } from './checksum';
 import { scoreWindow, type Progress, type ScoredTarget, type Technique } from './planner';
+import { faintByOutcome, faintChance } from './risk';
 import { SCORE_GREAT, rankByRate, withQuality, type MaskedRow, type Quality } from './score';
 
 // The path finder (SPEC 5.4a). Once the TID and SID are known, score the preferred starter and clock over
@@ -26,6 +27,10 @@ export interface Summary<T extends MaskedRow> {
   best: (T & Quality) | null;
   /** The best target's score (0 to 100), or 0 with no target. */
   score: number;
+  /** The chance (0 to 1) the run works with the best target: reaching a shiny and not fainting. 0 with no target. */
+  success: number;
+  /** The chance (0 to 1) of fainting during the run with this starter, or 0 when the gender is not given. */
+  faint: number;
   /** True when the best target scores Great, so no other starter or clock needs offering. */
   great: boolean;
 }
@@ -35,10 +40,14 @@ export type PathOption = Summary<ScoredTarget>;
  * Summarise the scored play times of one combination: only play times at or after `notBefore` count as
  * reachable, and a re-aim can only go to one of them. Pure, so the Run screen re-evaluates it as the stopwatch moves without re-scoring.
  */
-export function summarize<T extends MaskedRow>(starter: Starter, clock: Clock, scored: readonly T[], notBefore: number): Summary<T> {
-  const best = rankByRate(withQuality(scored.filter((r) => r.frames >= notBefore), null, notBefore))[0] ?? null;
+export function summarize<T extends MaskedRow>(starter: Starter, clock: Clock, scored: readonly T[], notBefore: number, gender?: Gender): Summary<T> {
+  const faint = gender === undefined ? undefined : faintByOutcome(gender, starter);
+  const best = rankByRate(withQuality(scored.filter((r) => r.frames >= notBefore), null, notBefore, faint))[0] ?? null;
   const score = best?.score ?? 0;
-  return { starter, clock, rival: RIVAL_STARTER[starter], hardClock: clock === '00:00', best, score, great: score >= SCORE_GREAT };
+  return {
+    starter, clock, rival: RIVAL_STARTER[starter], hardClock: clock === '00:00', best, score, success: best?.success ?? 0,
+    faint: gender === undefined ? 0 : faintChance(gender, starter), great: score >= SCORE_GREAT,
+  };
 }
 
 export interface PathResult {
@@ -61,12 +70,12 @@ export interface PathWindow {
 export function* scoreCombo(c: Character, starter: Starter, clock: Clock, w: PathWindow): Generator<Progress, PathOption> {
   const variant: Character = { ...c, starter, clock };
   const scored = yield* scoreWindow(variant, Math.max(w.lo, w.notBefore), w.hi);
-  return summarize(starter, clock, scored, w.notBefore);
+  return summarize(starter, clock, scored, w.notBefore, c.gender);
 }
 
-/** Alternatives order: score high (as shown, whole numbers), clock easier, then the earlier best target. */
+/** Alternatives order: the run most likely to work (whole percents), clock easier, then the earlier best target. */
 export function rankOptions<T extends MaskedRow>(options: readonly Summary<T>[]): Summary<T>[] {
-  const shown = (o: Summary<T>) => Math.floor(o.score + 1e-9);
+  const shown = (o: Summary<T>) => Math.floor(o.success * 100 + 1e-9);
   return [...options].sort((a, b) =>
     shown(b) - shown(a) || CLOCK_EASE[a.clock] - CLOCK_EASE[b.clock]
     || (a.best?.frames ?? Infinity) - (b.best?.frames ?? Infinity)

@@ -41,7 +41,7 @@ export function About() {
               <li>You can clear data using Up + Select + B at the title screen to enter the Clear Data menu.</li>
               <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
               <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely and is untested.</li>
-              <li>Torchic may be an easier starter to mash A through, but Mudkip may be a better choice by virtue of base stats, as it could be easier to defeat the rival.</li>
+              <li>Mudkip is the safest starter. In the tool's estimate it faints in about 12% of runs against either rival, compared with roughly 23% to 46% for Treecko and 26% to 32% for Torchic. Torchic may be easier to mash A through. See "How the risk level is worked out" below.</li>
             </ul>
             <strong class="group-title">During the run</strong>
             <ul class="notes">
@@ -60,7 +60,7 @@ export function About() {
               <li>Only straight minimal runs (no detours) have been tested working.
                 <span class="mute small aside-line">Not tested, since runs are meant to skip or avoid them: starter nickname, wild encounter catches/defeats, blacking out, Pokemon Center healing, Poke Mart purchases, potions, straying off onto other routes, etc.</span>
               </li>
-              <li>Not every minimal run reaches a shiny frame, because the wild encounters vary. The Score column in the Run tab's Target step estimates the chance a run ends on a shiny, counting how likely each encounter combination is and whether a re-aim can still reach it.</li>
+              <li>Not every minimal run reaches a shiny frame, because the wild encounters vary, and your starter can faint in the rival battle or a wild battle. A faint, a blackout, or a count of battles other than 3 changes the game's timing and ends the run. The risk level in the Run tab's Target step estimates both. See "How the risk level is worked out" below.</li>
             </ul>
           </Card>
           <Card title="Assistant notes">
@@ -76,6 +76,36 @@ export function About() {
       </div>
       <div class="two even">
         <div>
+          <Card title="How the risk level is worked out">
+            <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. It does not include how hard it is to land the save on the right frame.</p>
+            <strong class="group-title">Path risk</strong>
+            <ul class="notes">
+              <li>Each play time is checked against all 8 combinations of Zigzagoon, Wurmple and Wingull you might meet. A combination counts by how likely it is, so the rare ones with Wingull count for little.</li>
+              <li>A combination a play time does not reach still counts as covered when a nearby play time in your window does. That is a re-aim, and the Re-aims column says how many a play time needs and how far the worst one moves it.</li>
+              <li>Low means the covered combinations make up at least 95% of runs, Medium at least 80%, and High less than that.</li>
+              <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45%, Wurmple 45%. Route 103: Poochyena 30%, Zigzagoon 60%, Wingull 10%. Each of the 2 big grass patches on a route is assumed to give a battle 60% of the time, and any battles missing from the 3 needed are added on Route 101. The 60% is an estimate checked against logged runs, not a number from the game.</li>
+            </ul>
+            <strong class="group-title">Faint risk</strong>
+            <ul class="notes">
+              <li>Your starter does not heal between the rival battle and the wild battles, and a faint ends the run. The tool simulates both many times, with your starter at level 5 and random IVs and nature, attacking every turn in the rival battle and trying to run in the wild battles.</li>
+              <li>A boy meets May and a girl meets Brendan. The rival's starter is the one that beats yours. Its IVs are all 0, and its nature is fixed by the rival's name, its species and your gender.</li>
+              <li>The rival picks moves by a score. It often uses Leer while your HP is above 70%, which lowers your Defense. It rarely uses Growl. It always takes a move that would knock you out.</li>
+              <li>In a wild battle you leave at once if your Speed is at least the wild Pokemon's. Otherwise the chance to leave starts low, rises a little with each failed try, and each failed try gives it a free attack. Wingull is the one Torchic often cannot outrun, which is why Wingull adds to Torchic's risk and barely to Mudkip's or Treecko's.</li>
+              <li>The faint chance over a whole run is about 12% for Mudkip with either rival. For Torchic it is about 32% against May and 26% against Brendan, and for Treecko about 23% against May and 46% against Brendan. Low is under 15%, Medium under 35%, and High above.</li>
+            </ul>
+            <strong class="group-title">Putting them together</strong>
+            <ul class="notes">
+              <li>For each combination of encounters, the run works if the path covers it and your starter does not faint. The tool adds these up by how likely each combination is. Risk is the chance left over: Low is under 15%, Medium under 35%, and High above.</li>
+              <li>The Risk column in the starter and clock table uses this. The Path risk column on each play time and the Faint risk column in that table show the two parts on their own.</li>
+            </ul>
+            <strong class="group-title">What the estimate leaves out</strong>
+            <ul class="notes">
+              <li>Your own play can differ: misses and critical hits are part of the estimate, but healing, extra battles and other detours are not.</li>
+            </ul>
+            <p class="mute small">Sources: pret/pokeruby (the rival's party, AI flags and nature code, the AI's random roll, how a wild Pokemon picks its move, and the Route 103 script), Bulbapedia (grass encounter rates and levels on Routes 101 and 103, and the escape formula), and Serebii (base stats, level-up moves and the rival matchup).</p>
+          </Card>
+        </div>
+        <div>
           <Card title="Sources">
             <ul>
               <li><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a> · ginzaru</li>
@@ -86,8 +116,6 @@ export function About() {
               <li><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled Bonus Disc binary post</a> · DRayX17</li>
             </ul>
           </Card>
-        </div>
-        <div>
           <Card title="License">
             <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
             <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
