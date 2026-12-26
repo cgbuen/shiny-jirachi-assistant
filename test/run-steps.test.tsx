@@ -310,6 +310,18 @@ describe('Calculator link', () => {
     expect((calc().getByLabelText('TID') as HTMLInputElement).value).toBe('555');
   });
 
+  it('Load from Run keeps the calculator name while the Run has none, and says what was kept until an edit', () => {
+    render(<App store={memoryStore()} />);
+    openCalc();
+    typeName('ＡＢ', calc());
+    fireEvent.click(calc().getByText('Load from Run'));
+    expect(calc().getByLabelText('Name: ＡＢ')).toBeTruthy();
+    const note = 'Loaded from the Run. No name, TID, SID or play time there yet, so yours were kept.';
+    expect(calc().getByText(note)).toBeTruthy();
+    fireEvent.click(calc().getByLabelText('Treecko'));
+    expect(calc().queryByText(note)).toBeNull();
+  });
+
   it('Use in Run copies name, gender, starter and clock into the plan', () => {
     render(<App store={memoryStore()} />);
     openCalc();

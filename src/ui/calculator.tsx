@@ -19,6 +19,9 @@ import type { PlanConstants } from '../core/flowplan';
 const SECTION = 'calculator';
 const opts = <T extends string>(...pairs: [T, string?][]) => pairs.map(([value, label]) => ({ value, label: label ?? value }));
 
+/** "name, TID, SID or play time". */
+const orList = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} or ${x[x.length - 1]}` : x.join(''));
+
 const shortTime = (j: number) =>
   `${Math.floor(j / 3600)}m${String(Math.floor(j / 60) % 60).padStart(2, '0')}s${String(j % 60).padStart(2, '0')}f`;
 
@@ -50,6 +53,24 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
   const [used, setUsed] = useState<string | null>(null);
   const usedShown = used !== null && props.run !== undefined && used === planKey(c) && used === planKey(props.run.character);
 
+  // What "Load from Run" said, shown until the working copy is edited.
+  const copyKey = (x: CalculatorState) => JSON.stringify([x.character, x.idFrame, x.minutes, x.seconds, x.frames]);
+  const [loaded, setLoaded] = useState<{ key: string; text: string } | null>(null);
+  const note = usedShown ? 'Copied to the Run plan.' : loaded !== null && loaded.key === copyKey(state) ? loaded.text : '';
+  const loadFromRun = (r: RunLink) => {
+    // The TID and SID are only the Run's once a frame has been picked, and a Run with no name yet must not blank this one.
+    const { name, tid, sid, ...rest } = r.character;
+    const next: CalculatorState = {
+      ...state, character: { ...state.character, ...rest, ...(name === '' ? {} : { name }), ...(r.idFrame === null ? {} : { tid, sid }) }, idFrame: r.idFrame ?? state.idFrame,
+      ...(r.aimFrames === null ? {} : { minutes: Math.floor(r.aimFrames / 3600), seconds: Math.floor(r.aimFrames / 60) % 60, frames: r.aimFrames % 60 }),
+    };
+    const kept = [...(name === '' ? ['name'] : []), ...(r.idFrame === null ? ['TID', 'SID'] : []), ...(r.aimFrames === null ? ['play time'] : [])];
+    const text = kept.length === 0 ? 'Loaded from the Run.' : `Loaded from the Run. No ${orList(kept)} there yet, so yours ${kept.length === 1 ? 'was' : 'were'} kept.`;
+    setState(next);
+    setUsed(null);
+    setLoaded({ key: copyKey(next), text });
+  };
+
   const frames = playTimeFrames(state.minutes, state.seconds, state.frames);
   const seed = useMemo(() => checksumAt(c, frames), [c, frames]);
   const checksum = hex4(seed);
@@ -68,19 +89,11 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
           <div class="notice working-copy">
             <span class="wc-label"><b>Working copy</b> (separate from the character on the Run tab)</span>
             <div class="wc-actions">
-              <button type="button" class="btn" onClick={() => {
-                const r = props.run!;
-                // The TID and SID are only the Run's once a frame has been picked.
-                const { tid, sid, ...rest } = r.character;
-                setState((s) => ({
-                  ...s, character: { ...s.character, ...rest, ...(r.idFrame === null ? {} : { tid, sid }) }, idFrame: r.idFrame ?? s.idFrame,
-                  ...(r.aimFrames === null ? {} : { minutes: Math.floor(r.aimFrames / 3600), seconds: Math.floor(r.aimFrames / 60) % 60, frames: r.aimFrames % 60 }),
-                }));
-              }}>Load from Run</button>
+              <button type="button" class="btn" onClick={() => loadFromRun(props.run!)}>Load from Run</button>
               <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter, and clock to the Run plan'}
-                onClick={() => { props.run!.onUse(c); setUsed(planKey(c)); }}>Use in Run</button>
+                onClick={() => { props.run!.onUse(c); setUsed(planKey(c)); setLoaded(null); }}>Use in Run</button>
             </div>
-            <small class="mute" role="status">{usedShown ? 'Copied to the Run plan.' : ''}</small>
+            <small class="mute" role="status">{note}</small>
             {props.run.useBlocked ? <small class="mute">{props.run.useBlocked}</small> : null}
           </div>
         ) : null}
