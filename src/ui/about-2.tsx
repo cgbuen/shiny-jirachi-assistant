@@ -1,0 +1,156 @@
+import hero from '../assets/hero.png';
+import { Card } from './controls';
+import { SeedTable } from './seed-table';
+import { RIVAL_STARTER, STARTERS } from '../core/pathfinder';
+import { faintChance } from '../core/risk';
+
+/** Background text for the About tab, written by the owner. Edit the copy here. The shiny seeds table is its own component. */
+export function About() {
+  return (
+    <>
+      <div class="flow-cols">
+        <Card title="Overview">
+          <img class="hero side" src={hero} alt="" width="200" height="160" />
+          <p>This tool finds paths from a new game on a dead-battery cartridge to a save frame that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. After all necessary inputs and adjustments, you'll see a countdown timer to that save frame.</p>
+          <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two 1/60th of a second frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one (though the second frame-perfect input is still necessary).</p>
+        </Card>
+        <Card title="Required hardware">
+          <ul class="notes">
+            <li>GameCube or Wii (a model that can play GameCube games)</li>
+            <li>Game Boy Advance</li>
+            <li>GameCube to Game Boy Advance link cable</li>
+            <li>Pokemon Colosseum Bonus Disc (US)</li>
+            <li>Pokemon Ruby or Sapphire with a dead battery</li>
+          </ul>
+          <details>
+            <summary><strong class="group-title">Consider an advanced setup</strong></summary>
+            <p class="mute small">Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side.</p>
+            <ul class="notes">
+              <li>A second GameCube with a Game Boy Player and original start-up disc (or Game Boy Interface, if modded)</li>
+              <li>Carby, GCHD MK-II, or other means to play GameCube(s)/Wii over HDMI (one per console)</li>
+              <li>A capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
+              <li>OBS software</li>
+            </ul>
+          </details>
+        </Card>
+        <Card title="Before you start">
+          <ul class="notes">
+            <li>Each save file can only receive one Jirachi, so you have to clear existing save data and start a new save file if you did not reach your desired Jirachi seed.</li>
+            <li>You can clear data using Up + Select + B at the title screen to enter the "Clear Data" menu.</li>
+            <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
+            <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely and is untested.</li>
+            <li>Mudkip is the safest starter, fainting in about 12% of runs in the tool's estimate. Treecko and Torchic faint more often, though Torchic may be easier to mash A through. See the <a href="#how">How it works</a> tab.</li>
+          </ul>
+        </Card>
+        <Card title="During the run">
+          <ul class="notes">
+            <li>You are only able to receive the Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
+            <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay value (9726) was calibrated to 3, and a different count may shift timing.
+              <ul>
+                <li>If you have fewer than 3, trigger more encounters before going back to the lab.</li>
+                <li>If you hit 4, restart the whole process.</li>
+              </ul>
+            </li>
+            <li>Back at the lab, check off the species you met in this tool's "Game Options" panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+            <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
+          </ul>
+          <div class="notice quiet" role="note">
+            <strong class="group-title">Known limits</strong>
+            <p>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.</p>
+          </div>
+        </Card>
+        <Card title="Assistant notes">
+          <ul class="notes">
+            <li>Keep the browser page/tab for this tool in front and visible (as your timing may otherwise be throttled).</li>
+            <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
+            <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
+            <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. A local copy keeps its own separate log.</li>
+            <li>Use "Export JSON" to save a backup of your log, and "Import JSON" to restore it or move entries between browsers and copies.</li>
+          </ul>
+        </Card>
+      </div>
+      <div class="two even">
+        <Card title="License">
+          <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
+          <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
+          <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
+        </Card>
+        <Card title="Support my work">
+          <p>This tool is free to use, and if it helped you, consider supporting me by looking through my <a href="#" target="_blank" rel="noopener noreferrer">web store</a>.</p>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/** The faint chance over a whole run for each starter, by the player's gender (so the rival), computed from the model so it cannot drift from it. */
+function FaintTable() {
+  const pct = (g: 'Boy' | 'Girl', st: (typeof STARTERS)[number]) => `${Math.round(faintChance(g, st) * 100)}%`;
+  return (
+    <div class="table-wrap short" tabIndex={0} role="region" aria-label="Faint risk by starter">
+      <table>
+        <thead>
+          <tr><th>Starter</th><th>Rival's Pokemon</th><th>Boy (rival May)</th><th>Girl (rival Brendan)</th></tr>
+        </thead>
+        <tbody>
+          {[...STARTERS].reverse().map((st) => (
+            <tr key={st}><td>{st}</td><td>{RIVAL_STARTER[st]}</td><td class="m">{pct('Boy', st)}</td><td class="m">{pct('Girl', st)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The How it works tab: how the risk level is worked out, and the sources. */
+export function HowItWorks() {
+  return (
+    <div class="flow-cols">
+        <Card title="How a run is planned">
+          <p>After the TID and SID are generated, the plan is to land on a play time to save on and the game options to set. The options you need depend on the wild encounters you meet, so the "Game Options" panel updates as you check off the species you saw. The countdown target only moves to a different play time when no combination of option changes reaches a shiny seed frame.</p>
+        </Card>
+        <SeedTable />
+        <Card title="What the risk level means">
+          <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. (It does not include how hard it is to land the save on the right frame.)</p>
+          <p>The tool works this out for each combination of encounters and adds the results up by how likely each combination is. The line between Low and Medium is 15%, and the line between Medium and High is 35%.</p>
+          <p>The "Overall risk" column in the "Other starters and clocks" table and the "Risk" column on the "Targets" table use this. The individual path and faint risk levels are described in the banner above the tables.</p>
+        </Card>
+        <Card title="Path risk">
+          <ul class="notes">
+            <li>Each play time is checked against all 8 combinations of Zigzagoon, Wurmple and Wingull you might meet in the wild grass. A combination counts by how likely it is, so the rare ones with Wingull count for little.</li>
+            <li>A combination that a play time does not reach still counts as covered when a nearby play time in your window does. That is defined as a time shift, and the "Time shifts" column says how many a play time needs and how far the worst one moves it.</li>
+            <li>The line between a Low and Medium "Path risk" is 95%, and the line between Medium and High is 80%.</li>
+            <li>The encounter odds for Route 101 are: Poochyena 10%, Zigzagoon 45%, and Wurmple 45%. For Route 103: Poochyena 30%, Zigzagoon 60%, and Wingull 10%. Each of the 2 big grass patches on each route is assumed to give a battle 60% of the time, and any battles missing from the 3 needed are added on Route 101. The 60% is an estimate checked against logged runs, not a number from the game.</li>
+          </ul>
+        </Card>
+        <Card title="Faint risk">
+          <ul class="notes">
+            <li>Survivability is an important factor in a successful run. Fainting ends the run, but you are also not intended to heal at any point, nor to catch any other Pokemon, as these all add RNG advances not accounted for by the minimal run plan.</li>
+            <li>The IVs of the rival's starter are all 0, and the game is written in a way that its nature is determined by the rival's name and gender.</li>
+            <li>The rival's battle strategy picks moves by a score. Treecko specifically often uses Leer while your HP is above 70%, which lowers your Defense. Torchic and Mudkip rarely use Growl. Each starter always prioritize a move that would knock you out.</li>
+            <li>In a wild encounter battle, you are intended to always run, which is always successful if your Speed stat is equal to the opposing Pokemon. Otherwise, the chance to escape starts low and rises a little with each failed try. Each failed try gives the opposing Pokemon a free attack. Torchic often cannot outspeed Wingull, resulting in added risk to Torchic that Mudkip or Treecko do not have.</li>
+            <li>In over 200,000 simulated runs where the strategy is to never heal, only use attacking moves in the rival battle (as a brute force run of only mashing A), and run from every wild counter, the chance of surviving an entire run are distributed as in the following table:</li>
+          </ul>
+          <FaintTable />
+        </Card>
+        <Card title="What the estimate leaves out">
+          <ul class="notes">
+            <li>Your own play can differ: misses and critical hits are part of the estimate, but healing, a blackout, extra battles and other detours are not. They change the game's timing and end the run.</li>
+          </ul>
+        </Card>
+        <Card title="Sources">
+          <ul>
+            <li><a href="https://web.archive.org/web/20190331004129/http://www.geocities.jp/ginzaru_xd/">rschecksum</a> · ginzaru</li>
+            <li><a href="https://github.com/Admiral-Fish/RNGReporter">RNG Reporter</a> · Admiral-Fish & more contributors</li>
+            <li><a href="https://github.com/stringflow/FlowTimer-Java">FlowTimer</a> · stringflow</li>
+            <li><a href="https://www.youtube.com/watch?v=ZyXQyMUs8S8">YouTube guide</a> · Professor Rex</li>
+            <li><a href="https://www.youtube.com/watch?v=mCVlYlHl4TI">YouTube guide</a> · Papa Jefe</li>
+            <li><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled Bonus Disc binary post</a> · DRayX17</li>
+            <li><a href="https://github.com/pret/pokeruby">pokeruby</a> · pret & more contributors</li>
+            <li><a href="https://bulbapedia.bulbagarden.net/">Bulbapedia</a></li>
+            <li><a href="https://www.serebii.net/">Serebii</a></li>
+          </ul>
+        </Card>
+    </div>
+  );
+}

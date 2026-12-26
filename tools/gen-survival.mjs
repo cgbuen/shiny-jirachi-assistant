@@ -49,7 +49,9 @@ const eff = (mv, defTypes) => defTypes.reduce((m, t) => m * ((EFF[mv[4]] || {})[
 const R101 = [['Poochyena', 0.10], ['Zigzagoon', 0.45], ['Wurmple', 0.45]];
 const R103 = [['Poochyena', 0.30], ['Zigzagoon', 0.60], ['Wingull', 0.10]];
 const LEVELS = { 101: [2, 3], 103: [2, 4] };
-const PATCH = 0.6, REQUIRED = 3;
+// The grass model, the same as src/core/score.ts: 10 grass tiles on Route 101 and 11 on Route 103, an entry step at 60% of the
+// per-step chance (320/2880), the rest at the per-step chance. A shortfall below REQUIRED battles is topped up on Route 101.
+const TILES = { 101: 10, 103: 11 }, ENTRY = 0.6, STEP = 320 / 2880, REQUIRED = 3;
 const OUTCOME_KEYS = ['ZW', 'Z', 'W', 'ZG', 'ZWG', 'WG', 'G', ''];
 
 // ---------- the battle model ----------
@@ -149,8 +151,9 @@ function wildBattle(me, wild) {
 const roll = (tab) => { let r = rand(); for (const [s, p] of tab) { if ((r -= p) < 0) return s; } return tab[tab.length - 1][0]; };
 function sequence() {
   const out = [];
-  for (let i = 0; i < 2; i++) if (rand() < PATCH) out.push([roll(R101), 101]);
-  for (let i = 0; i < 2; i++) if (rand() < PATCH) out.push([roll(R103), 103]);
+  for (const route of [101, 103]) {
+    for (let i = 0; i < TILES[route]; i++) if (rand() < (i === 0 ? ENTRY * STEP : STEP)) out.push([roll(route === 101 ? R101 : R103), route]);
+  }
   while (out.length < REQUIRED) out.push([roll(R101), 101]);
   return out;
 }

@@ -16,7 +16,7 @@ const openHow = () => { render(<App store={store()} reducedMotion={false} />); f
 describe('About tab', () => {
   it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support my work']) expect(about.getByText(h)).toBeTruthy();
     expect(about.queryByText('Shiny seeds')).toBeNull(); // on the How it works tab
     expect(about.queryByText('Sources')).toBeNull(); // on the How it works tab
     expect(about.queryByRole('heading', { name: 'How the risk level is worked out' })).toBeNull();
@@ -25,7 +25,7 @@ describe('About tab', () => {
   it('lists the cards in reading order', () => {
     const about = open();
     const order = about.getAllByRole('heading').map((h) => h.textContent).filter((h) => h !== 'About'); // the tab's own heading
-    expect(order).toEqual(['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support']);
+    expect(order).toEqual(['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support my work']);
   });
 
   it('says to save twice, and that yes at the overwrite prompt is the final cue', () => {
@@ -77,10 +77,10 @@ describe('About tab', () => {
     expect(art.href).toBe('https://creativecommons.org/licenses/by-nc-nd/4.0/');
   });
 
-  it('has a Support card with the web store link, opening in a new tab', () => {
+  it('has a Support my work card with the web store link, opening in a new tab', () => {
     const about = open();
-    const card = about.getByRole('heading', { name: 'Support' }).closest('section')!;
-    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting me by visiting my web store.');
+    const card = about.getByRole('heading', { name: 'Support my work' }).closest('section')!;
+    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting me by looking through my web store.');
     const link = within(card).getByRole('link', { name: 'web store' }) as HTMLAnchorElement;
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
@@ -138,9 +138,15 @@ describe('risk level notes', () => {
     for (const title of ['How a run is planned', 'Shiny seeds', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
     const order = how.getAllByRole('heading').map((h) => h.textContent).filter((h) => h !== 'How it works');
     expect(order).toEqual(['How a run is planned', 'Shiny seeds', 'What the risk level means', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']); // reading order
-    // the faint table is computed from the model: Mudkip is about 12% for either rival, and a girl's Treecko is the riskiest
+    // the faint table is computed from the model: Mudkip is about 12% for either rival (shown to a tenth), and a girl's Treecko is the riskiest
     const rows = within(how.getByRole('region', { name: 'Faint risk by starter' })).getAllByRole('row').map((r) => r.textContent);
-    expect(rows).toEqual(["StarterRival's PokemonBoy (rival May)Girl (rival Brendan)", 'MudkipTreecko12%12%', 'TorchicMudkip32%26%', 'TreeckoTorchic23%46%']);
+    expect(rows).toEqual(["StarterRival's PokemonBoy (rival May)Girl (rival Brendan)", 'MudkipTreecko11.9%11.8%', 'TorchicMudkip31.9%25.7%', 'TreeckoTorchic23.0%45.7%']);
+    // the encounter combination table is computed from the model, one row per outcome, summing to 100%
+    const combos = within(how.getByRole('region', { name: 'Chance of each encounter combination' })).getAllByRole('row').map((r) => r.textContent);
+    expect(combos).toHaveLength(9);
+    expect(combos[0]).toBe('Species metChance');
+    expect(combos[1]).toBe('Zigzagoon + Wurmple52.2%');
+    expect(combos[8]).toMatch(/^None of the three \(Poochyena only\)0\.\d%$/);
     cleanup();
     const advice = open().getByText(/Mudkip is the safest starter/);
     expect(advice.textContent).toContain('How it works tab');

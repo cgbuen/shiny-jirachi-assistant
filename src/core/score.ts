@@ -21,13 +21,30 @@ const ROUTE_101: readonly (readonly [number, number])[] = [[0, 0.10], [ZIG, 0.45
 const ROUTE_103: readonly (readonly [number, number])[] = [[0, 0.30], [ZIG, 0.60], [WING, 0.10]];
 
 /**
- * The run: 2 big grass patches on Route 101 and 2 on Route 103 on the way out, each giving a battle with this chance. The way
- * back through 101 is optional grass and not counted. This is an estimate, tuned so a run has 0 to 4 battles and usually 2 to 3.
+ * The grass on the way out, from the owner's count of the fewest grass tiles each route needs: 10 on Route 101 and 11 on Route 103,
+ * each route one unbroken run of grass. The way back is not counted, because the ledges let the player skip the grass.
+ * The game (pokeruby `StandardWildEncounter`) checks every step onto a grass tile. Stepping onto grass from a tile that is not grass
+ * first passes a 60% roll, and then the route's rate of 20 (times 16, out of 2880) gives 320/2880 = 11.1% for the step.
+ * So the entry step is 6.7% and each further grass step is 11.1%. The player's party has no ability or item that changes the rate.
  */
-export const PATCH_BATTLE_CHANCE = 0.6;
-const PATCHES_PER_ROUTE = 2;
+export const GRASS_TILES_101 = 10;
+export const GRASS_TILES_103 = 11;
+export const ENTRY_ROLL = 0.6;
+export const STEP_ENCOUNTER_CHANCE = (20 * 16) / 2880;
 /** The run needs this many battles in total (its extra delay was calibrated on 3). A shortfall is topped up on Route 101. */
 export const REQUIRED_BATTLES = 3;
+
+/** The chance of each number of battles (index = count) over a run of `tiles` grass tiles, one entry step and the rest ordinary steps. */
+export function battleCountChances(tiles: number): number[] {
+  const steps = [ENTRY_ROLL * STEP_ENCOUNTER_CHANCE, ...Array<number>(tiles - 1).fill(STEP_ENCOUNTER_CHANCE)];
+  let dist = [1];
+  for (const p of steps) {
+    const next = new Array<number>(dist.length + 1).fill(0);
+    dist.forEach((q, k) => { next[k] = next[k]! + q * (1 - p); next[k + 1] = next[k + 1]! + q * p; });
+    dist = next;
+  }
+  return dist;
+}
 
 /** Chances of seeing each set of species (a bit mask) after `n` battles on a route, starting from `from`. */
 function afterBattles(from: ReadonlyMap<number, number>, n: number, route: readonly (readonly [number, number])[]): Map<number, number> {
@@ -40,24 +57,16 @@ function afterBattles(from: ReadonlyMap<number, number>, n: number, route: reado
   return cur;
 }
 
-const binomial = (k: number, n: number, q: number): number => {
-  let c = 1;
-  for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1);
-  return c * q ** k * (1 - q) ** (n - k);
-};
-
 /** How likely each of the 8 outcomes is, in `OUTCOMES` order. They add up to 1. */
 function outcomeWeights(): number[] {
   const bySeen = new Map<number, number>();
-  for (let k101 = 0; k101 <= PATCHES_PER_ROUTE; k101++) {
-    for (let k103 = 0; k103 <= PATCHES_PER_ROUTE; k103++) {
-      const p = binomial(k101, PATCHES_PER_ROUTE, PATCH_BATTLE_CHANCE) * binomial(k103, PATCHES_PER_ROUTE, PATCH_BATTLE_CHANCE);
-      const topUp = Math.max(0, REQUIRED_BATTLES - k101 - k103);
-      const seen101 = afterBattles(new Map([[0, 1]]), k101 + topUp, ROUTE_101);
-      const seen = afterBattles(seen101, k103, ROUTE_103);
-      for (const [mask, q] of seen) bySeen.set(mask, (bySeen.get(mask) ?? 0) + p * q);
-    }
-  }
+  const n101 = battleCountChances(GRASS_TILES_101), n103 = battleCountChances(GRASS_TILES_103);
+  n101.forEach((p101, k101) => n103.forEach((p103, k103) => {
+    const topUp = Math.max(0, REQUIRED_BATTLES - k101 - k103);
+    const seen101 = afterBattles(new Map([[0, 1]]), k101 + topUp, ROUTE_101);
+    const seen = afterBattles(seen101, k103, ROUTE_103);
+    for (const [mask, q] of seen) bySeen.set(mask, (bySeen.get(mask) ?? 0) + p101 * p103 * q);
+  }));
   return OUTCOMES.map((o) => bySeen.get((o.zigzagoon ? ZIG : 0) | (o.wurmple ? WUR : 0) | (o.wingull ? WING : 0)) ?? 0);
 }
 

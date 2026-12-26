@@ -3,6 +3,8 @@ import { Card } from './controls';
 import { SeedTable } from './seed-table';
 import { RIVAL_STARTER, STARTERS } from '../core/pathfinder';
 import { faintChance } from '../core/risk';
+import { OUTCOMES } from '../core/planner';
+import { OUTCOME_WEIGHTS } from '../core/score';
 
 /** Background text for the About tab, written by the owner. Edit the copy here. The shiny seeds table is its own component. */
 export function About() {
@@ -11,8 +13,8 @@ export function About() {
       <div class="flow-cols">
         <Card title="Overview">
           <img class="hero side" src={hero} alt="" width="200" height="160" />
-          <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths from a brand new game (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc (US) to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
-          <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
+          <p>This tool finds paths from a new game on a dead-battery cartridge to a save frame that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. After all necessary inputs and adjustments, you'll see a countdown timer to that save frame.</p>
+          <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two 1/60th of a second frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one (though the second frame-perfect input is still necessary).</p>
         </Card>
         <Card title="Required hardware">
           <ul class="notes">
@@ -36,7 +38,7 @@ export function About() {
         <Card title="Before you start">
           <ul class="notes">
             <li>Each save file can only receive one Jirachi, so you have to clear existing save data and start a new save file if you did not reach your desired Jirachi seed.</li>
-            <li>You can clear data using Up + Select + B at the title screen to enter the Clear Data menu.</li>
+            <li>You can clear data using Up + Select + B at the title screen to enter the "Clear Data" menu.</li>
             <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
             <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely and is untested.</li>
             <li>Mudkip is the safest starter, fainting in about 12% of runs in the tool's estimate. Treecko and Torchic faint more often, though Torchic may be easier to mash A through. See the <a href="#how">How it works</a> tab.</li>
@@ -51,7 +53,7 @@ export function About() {
                 <li>If you hit 4, restart the whole process.</li>
               </ul>
             </li>
-            <li>Back at the lab, check off the species you met in this tool's Game Options panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+            <li>Back at the lab, check off the species you met in this tool's "Game Options" panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
             <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
           </ul>
           <div class="notice quiet" role="note">
@@ -65,7 +67,7 @@ export function About() {
             <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
             <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
             <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. A local copy keeps its own separate log.</li>
-            <li>Use Export JSON to save a backup of your log, and Import JSON to restore it or move entries between browsers and copies.</li>
+            <li>Use "Export JSON" to save a backup of your log, and "Import JSON" to restore it or move entries between browsers and copies.</li>
           </ul>
         </Card>
       </div>
@@ -75,8 +77,8 @@ export function About() {
           <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
           <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
         </Card>
-        <Card title="Support">
-          <p>This tool is free to use, and if it helped you, consider supporting me by visiting my <a href="#" target="_blank" rel="noopener noreferrer">web store</a>.</p>
+        <Card title="Support my work">
+          <p>This tool is free to use, and if it helped you, consider supporting me by looking through my <a href="#" target="_blank" rel="noopener noreferrer">web store</a>.</p>
         </Card>
       </div>
     </>
@@ -85,7 +87,7 @@ export function About() {
 
 /** The faint chance over a whole run for each starter, by the player's gender (so the rival), computed from the model so it cannot drift from it. */
 function FaintTable() {
-  const pct = (g: 'Boy' | 'Girl', st: (typeof STARTERS)[number]) => `${Math.round(faintChance(g, st) * 100)}%`;
+  const pct = (g: 'Boy' | 'Girl', st: (typeof STARTERS)[number]) => `${(faintChance(g, st) * 100).toFixed(1)}%`;
   return (
     <div class="table-wrap short" tabIndex={0} role="region" aria-label="Faint risk by starter">
       <table>
@@ -102,41 +104,60 @@ function FaintTable() {
   );
 }
 
+/** The chance of each combination of species met over a run, computed from the model so it cannot drift from it. */
+function OutcomeTable() {
+  return (
+    <div class="table-wrap short" tabIndex={0} role="region" aria-label="Chance of each encounter combination">
+      <table>
+        <thead>
+          <tr><th>Species met</th><th>Chance</th></tr>
+        </thead>
+        <tbody>
+          {OUTCOMES.map((o, i) => (
+            <tr key={o.label}><td>{o.label === 'none' ? 'None of the three (Poochyena only)' : o.label}</td><td class="m">{(OUTCOME_WEIGHTS[i]! * 100).toFixed(1)}%</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** The How it works tab: how the risk level is worked out, and the sources. */
 export function HowItWorks() {
   return (
     <div class="flow-cols">
         <Card title="How a run is planned">
-          <p>After the TID and SID are generated, the plan is a play time to save on and the game options to set. Which options you need depends on the wild encounters you meet, so the Game Options list updates as you check off the species you saw. The countdown target only moves to a different play time when no combination of option changes reaches a shiny seed frame.</p>
+          <p>After the TID and SID are generated, the plan is to land on a play time to save on and the game options to set. The options you need depend on the wild encounters you meet, so the "Game Options" panel updates as you check off the species you saw. The countdown target only moves to a different play time when no combination of option changes reaches a shiny seed frame.</p>
         </Card>
         <SeedTable />
         <Card title="What the risk level means">
-          <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. It does not include how hard it is to land the save on the right frame.</p>
-          <p>For each combination of encounters, the run works if the path covers it and your starter does not faint. The tool adds these up by how likely each combination is, and the chance left over is the overall risk. Low is under 15%, Medium under 35%, and High above.</p>
-          <p>The Overall risk column in the starter and clock table and the Risk column on each play time use this. The banner above them names the path and faint parts on their own.</p>
+          <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. (It does not include how hard it is to land the save on the right frame.)</p>
+          <p>The tool works this out for each combination of encounters and adds the results up by how likely each combination is. The line between Low and Medium is 15%, and the line between Medium and High is 35%.</p>
+          <p>The "Overall risk" column in the "Other starters and clocks" table and the "Risk" column on the "Targets" table use this. The individual path and faint risk levels are described in the banner above the tables.</p>
         </Card>
         <Card title="Path risk">
           <ul class="notes">
             <li>Each play time is checked against all 8 combinations of Zigzagoon, Wurmple and Wingull you might meet in the wild grass. A combination counts by how likely it is, so the rare ones with Wingull count for little.</li>
-            <li>A combination a play time does not reach still counts as covered when a nearby play time in your window does. That is a time shift, and the Time shifts column says how many a play time needs and how far the worst one moves it.</li>
-            <li>Path risk is Low when the covered combinations make up at least 95% of runs, Medium at least 80%, and High less than that.</li>
-            <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45%, Wurmple 45%. Route 103: Poochyena 30%, Zigzagoon 60%, Wingull 10%. Each of the 2 big grass patches on a route is assumed to give a battle 60% of the time, and any battles missing from the 3 needed are added on Route 101. The 60% is an estimate checked against logged runs, not a number from the game.</li>
+            <li>A combination that a play time does not reach still counts as covered when a nearby play time in your window does. That is defined as a time shift, and the "Time shifts" column says how many a play time needs and how far the worst one moves it.</li>
+            <li>The line between a Low and Medium "Path risk" is 95%, and the line between Medium and High is 80%.</li>
+            <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45%, and Wurmple 45%. For Route 103: Poochyena 30%, Zigzagoon 60%, Wingull 10%. The grass on the way out is taken as the fewest tiles each route needs, 10 on Route 101 and 11 on Route 103. The game can start a battle on each step onto grass, about 11% of the time. The first step in from a path is 60% of that. That is about 2.2 battles in all. Any battles missing from the 3 needed are added on Route 101.</li>
+            <li>Over a whole run, the chance of meeting each combination of species works out to:</li>
           </ul>
+          <OutcomeTable />
         </Card>
         <Card title="Faint risk">
           <ul class="notes">
-            <li>Your starter does not heal between the rival battle and the wild battles, and a faint ends the run. The tool simulates both many times, with your starter at level 5 and random IVs and nature, attacking every turn in the rival battle and trying to run in the wild battles.</li>
-            <li>A boy meets May and a girl meets Brendan. The rival's starter is the one that beats yours. Its IVs are all 0, and its nature is fixed by the rival's name, its species and your gender.</li>
-            <li>The rival picks moves by a score. It often uses Leer while your HP is above 70%, which lowers your Defense. It rarely uses Growl. It always takes a move that would knock you out.</li>
-            <li>In a wild battle you leave at once if your Speed is at least the wild Pokemon's. Otherwise the chance to leave starts low, rises a little with each failed try, and each failed try gives it a free attack. Wingull is the one Torchic often cannot outrun, which is why Wingull adds to Torchic's risk and barely to Mudkip's or Treecko's.</li>
+            <li>Survivability is an important factor in a successful run. Fainting ends the run, but you are also not intended to heal at any point, nor to catch any other Pokemon, as these all add RNG advances not accounted for by the minimal run plan.</li>
+            <li>The IVs of the rival's starter are all 0, and the game is written in a way that its nature is determined by the rival's name and gender.</li>
+            <li>The rival's battle strategy picks moves by a score. Treecko specifically often uses Leer while your HP is above 70%, which lowers your Defense. Torchic and Mudkip rarely use Growl. Each starter always prioritize a move that would knock you out.</li>
+            <li>In a wild encounter battle, you are intended to always run, which is always successful if your Speed stat is equal to the opposing Pokemon. Otherwise, the chance to escape starts low and rises a little with each failed try. Each failed try gives the opposing Pokemon a free attack. Torchic often cannot outspeed Wingull, resulting in added risk to Torchic that Mudkip or Treecko do not have.</li>
+            <li>In over 200,000 simulated runs where the strategy is to never heal, only use attacking moves in the rival battle (as a brute force run of only mashing A), and run from every wild counter, the chance of surviving an entire run are distributed as in the following table:</li>
           </ul>
-          <p class="mute small">The chance of fainting somewhere in a whole run, by starter and gender:</p>
           <FaintTable />
         </Card>
         <Card title="What the estimate leaves out">
           <ul class="notes">
-            <li>Your own play can differ: misses and critical hits are part of the estimate, but healing, extra battles and other detours are not.</li>
-            <li>A faint, a blackout, or a count of battles other than 3 changes the game's timing and ends the run. The risk level estimates the faint and encounter parts only.</li>
+            <li>Your own play can differ: misses and critical hits are part of the estimate, but healing, a blackout, extra battles and other detours are not. They change the game's timing and end the run.</li>
           </ul>
         </Card>
         <Card title="Sources">

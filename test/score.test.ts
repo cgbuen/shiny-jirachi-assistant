@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { OUTCOMES } from '../src/core/planner';
 import {
-  ATTEMPT_OVERHEAD_FRAMES, OUTCOME_WEIGHTS, SCORE_GOOD, SCORE_GREAT, bandOf, rankByRate, rowQualities, withQuality,
+  ATTEMPT_OVERHEAD_FRAMES, GRASS_TILES_101, GRASS_TILES_103, OUTCOME_WEIGHTS, SCORE_GOOD, SCORE_GREAT, STEP_ENCOUNTER_CHANCE, battleCountChances,
+  bandOf, rankByRate, rowQualities, withQuality,
 } from '../src/core/score';
 
 const idx = (label: string) => OUTCOMES.findIndex((o) => o.label === label);
@@ -9,6 +10,25 @@ const ALL = 0b1;
 /** A row reaching one seed (bit 0) on the given outcomes. */
 const row = (frames: number, reach: readonly number[]) => ({ frames, masks: OUTCOMES.map((_, o) => (reach.includes(o) ? ALL : 0)) });
 const EVERY = OUTCOMES.map((_, o) => o);
+
+describe('grass battle model', () => {
+  const mean = (d: number[]) => d.reduce((n, p, k) => n + k * p, 0);
+  it('uses the game rate: 20 x 16 out of 2880 a step, with the entry step at 60% of that', () => {
+    expect(STEP_ENCOUNTER_CHANCE).toBeCloseTo(1 / 9, 12);
+    expect(battleCountChances(1)[1]).toBeCloseTo(0.6 / 9, 12);
+  });
+  it('gives the expected battles for the fewest grass tiles on each route', () => {
+    expect(mean(battleCountChances(GRASS_TILES_101))).toBeCloseTo(0.6 / 9 + 9 / 9, 10); // 1.067
+    expect(mean(battleCountChances(GRASS_TILES_103))).toBeCloseTo(0.6 / 9 + 10 / 9, 10); // 1.178
+  });
+  it('adds up to 1 and puts a fifth or more of runs at no battle on a route', () => {
+    for (const t of [GRASS_TILES_101, GRASS_TILES_103]) {
+      const d = battleCountChances(t);
+      expect(d.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+      expect(d[0]!).toBeGreaterThan(0.2);
+    }
+  });
+});
 
 describe('outcome weights', () => {
   it('add up to 1, in OUTCOMES order', () => {
