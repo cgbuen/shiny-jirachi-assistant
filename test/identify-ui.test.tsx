@@ -394,10 +394,16 @@ describe('Identify tab', () => {
         expect(screen.getByTestId('log-candidate').textContent).toBe('Log candidate F500');
         expect(rows().every((r) => r.querySelector('button') === null)).toBe(true); // the rows hold no buttons
         logRow();
-        expect(screen.getByTestId('log-candidate').textContent).toBe('Log candidate F500');
+        expect(screen.getByTestId('log-candidate').textContent).toBe('Added ✓');
         expect(onAddLog.mock.calls[0]![0]).toMatchObject({ picked: { seed: 0xf500, frames: P + 62, shift: 62, changes: [] } });
         fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
         expect(onAddLog.mock.calls[1]![0].picked).toBeUndefined();
+        const held = screen.getAllByRole('button', { name: 'Added ✓' }) as HTMLButtonElement[];
+        expect(held).toHaveLength(2);
+        expect(held.every((b) => b.disabled)).toBe(true);
+        const berry = f500Row().children[2]!.textContent!;
+        fireEvent.click(screen.getByLabelText(berry)); // what would be logged changed, so it can be logged again
+        await waitFor(() => expect((screen.getByTestId('log-candidate') as HTMLButtonElement).disabled).toBe(false));
       });
       it('shows Open the Log only after logging in this identification, and not again once a new Run starts', async () => {
         const { runner } = stub();

@@ -45,6 +45,11 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
 
   useEffect(() => { writeSection(store, SECTION, state); }, [state, store]);
 
+  // What "Use in Run" last copied. Its note stays only while the working copy and the Run plan both still match it.
+  const planKey = (x: Character) => JSON.stringify([x.name, x.gender, x.starter, x.clock]);
+  const [used, setUsed] = useState<string | null>(null);
+  const usedShown = used !== null && props.run !== undefined && used === planKey(c) && used === planKey(props.run.character);
+
   const frames = playTimeFrames(state.minutes, state.seconds, state.frames);
   const seed = useMemo(() => checksumAt(c, frames), [c, frames]);
   const checksum = hex4(seed);
@@ -73,8 +78,9 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
                 }));
               }}>Load from Run</button>
               <button type="button" class="btn" disabled={props.run.useBlocked !== null} title={props.run.useBlocked ?? 'Copy name, gender, starter, and clock to the Run plan'}
-                onClick={() => props.run!.onUse(c)}>Use in Run</button>
+                onClick={() => { props.run!.onUse(c); setUsed(planKey(c)); }}>Use in Run</button>
             </div>
+            <small class="mute" role="status">{usedShown ? 'Copied to the Run plan.' : ''}</small>
             {props.run.useBlocked ? <small class="mute">{props.run.useBlocked}</small> : null}
           </div>
         ) : null}

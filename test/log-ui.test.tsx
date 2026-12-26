@@ -44,7 +44,7 @@ describe('Log tab', () => {
     expect((panel('log').getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('suggests the Bias on the newest entry only, from its picked candidate, and drops the line once Settings has it', () => {
+  it('suggests the Bias on the newest entry only, from its picked candidate, and says what was set once clicked', () => {
     const picked = (shift: number) => ({ seed: 0x788c, frames: P + shift, shift, changes: [] as string[] });
     const id = (shift: number) => ({ candidates: 26, nearestSeed: 0x788c, nearestDistance: Math.abs(shift), nearestUnit: 'frames' as const, level: 5, picked: picked(shift) });
     const cues = { interval: 500, beeps: 5, flashMs: 120, latencyMs: 0, noFlash: null, mode: 'visual' as const };
@@ -57,9 +57,12 @@ describe('Log tab', () => {
     expect(line).toHaveLength(1); // not on the older entry
     expect(rows()[0]!.contains(line[0]!)).toBe(true);
     fireEvent.click(panel('log').getByRole('button', { name: 'Set Visual Bias to +15' }));
-    expect(panel('log').queryByTestId('log-bias')).toBeNull();
+    expect(panel('log').getByTestId('log-bias').textContent).toBe('Visual Bias set to +15');
     goto('Settings');
-    expect(panel('settings').getAllByLabelText(/^Bias/).map((x) => (x as HTMLInputElement).value)).toContain('15'); // the Visual Bias
+    const bias = panel('settings').getAllByLabelText(/^Bias/).find((x) => (x as HTMLInputElement).value === '15')!; // the Visual Bias
+    fireEvent.input(bias, { target: { value: '3' } });
+    goto('Log');
+    expect(panel('log').getByRole('button', { name: 'Set Visual Bias to +15' })).toBeTruthy(); // changed again, so the link is back
   });
 
   it('names the Both cue type as Audio & Visual on the Bias button, drawn as a text link', () => {
@@ -562,8 +565,18 @@ describe('hooks from Run and Identify', () => {
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((x, i) => type(id.getByLabelText(x), String([26, 15, 13, 17, 15, 15][i])));
     await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
     fireEvent.click(id.getByRole('button', { name: 'Log without a candidate' }));
+    const added = id.getByRole('button', { name: 'Added ✓' }) as HTMLButtonElement;
+    expect(added.disabled).toBe(true);
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    const entries = (store.dump().log as Attempt[]).length;
+    await act(async () => { added.click(); }); // a native click, which a disabled button ignores
+    expect(store.dump().log).toHaveLength(entries); // no duplicate
     fireEvent.click(id.getByRole('button', { name: 'Open the Log →' }));
     expect(screen.getByRole('tab', { name: 'Log' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(rows()[0]!.querySelector('.row-actions button:last-child')!); // delete
+    fireEvent.click(panel('log').getByRole('button', { name: 'confirm delete' }));
+    goto('Identify');
+    expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('an identification with the same aim attaches to that attempt, and a near result is noted on it', async () => {

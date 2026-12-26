@@ -109,8 +109,8 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       onAddLog={(found, aim, derived) => {
         const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim, ids), derived);
         log.replaceAll(r.attempts);
-        return { attached: r.attached };
-      }} />,
+        return { attached: r.attached, id: r.id };
+      }} inLog={(id) => log.attempts.some((a) => a.id === id)} />,
     log: () => <Log log={log} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} />,
     settings: () => <Settings settings={settings} cue={cue} reducedMotion={reduced} />,
     about: () => <About />,

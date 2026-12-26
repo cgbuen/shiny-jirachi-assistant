@@ -256,12 +256,17 @@ describe('TID step', () => {
     expect((within(plan).getByLabelText('Mudkip') as HTMLInputElement).checked).toBe(true);
   });
 
-  it('"change" goes back to the TID step', () => {
+  it('"change" goes back to the TID step with the TID, SID and frame still filled in', () => {
     toTid();
     setInput(TID_LABEL, '17070');
+    setInput('SID (optional)', '2128');
     fireEvent.click(run().getByText(/Use frame/));
     fireEvent.click(within(stepEl('tid')).getByText('change'));
     expect(mode('tid')).toBe('active');
+    expect((run().getByLabelText(TID_LABEL) as HTMLInputElement).value).toBe('17070');
+    expect((run().getByLabelText('SID (optional)') as HTMLInputElement).value).toBe('2128');
+    fireEvent.click(run().getByText(/^Use frame 4500/));
+    expect(mode('target')).toBe('active');
   });
 
   it('Start over unlocks the name and clears the attempt', () => {
@@ -310,7 +315,11 @@ describe('Calculator link', () => {
     openCalc();
     typeName('ＡＢ', calc());
     fireEvent.click(calc().getByLabelText('Mudkip'));
+    expect(calc().queryByText('Copied to the Run plan.')).toBeNull();
     fireEvent.click(calc().getByText('Use in Run'));
+    expect(calc().getByText('Copied to the Run plan.')).toBeTruthy();
+    fireEvent.click(calc().getByLabelText('Torchic'));
+    expect(calc().queryByText('Copied to the Run plan.')).toBeNull(); // the working copy moved on
     fireEvent.click(screen.getByRole('tab', { name: 'Run' }));
     expect(stepEl('plan').textContent).toContain('Mudkip');
     expect(run().getByLabelText('Name: ＡＢ')).toBeTruthy();

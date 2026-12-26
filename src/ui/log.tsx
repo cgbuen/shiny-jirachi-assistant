@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { MAX_NOTES, type Attempt, type Identification } from '../core/attemptlog';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { frameFor, offsetMs } from '../core/flowplan';
@@ -57,13 +57,17 @@ function Identified(props: { found: Identification; aim: Attempt['aim']; bias?: 
   );
 }
 
-/** The Bias the picked candidate's shift suggests, with a button that sets it. Only the newest entry gets it, and it goes once Settings already has that Bias. */
+/** The Bias the picked candidate's shift suggests, with a button that sets it. Only the newest entry gets it. Once clicked it says what was set, until the Bias changes again. It is not drawn when Settings already had that Bias. */
 function BiasLine(props: { attempt: Attempt; bias: BiasControl }) {
   const h = biasHintOfEntry(props.attempt);
-  if (!h || props.bias.byMode[h.mode] === h.suggested) return null;
+  const [applied, setApplied] = useState<number | null>(null);
+  const isSet = h !== null && props.bias.byMode[h.mode] === h.suggested;
+  useEffect(() => { if (!isSet) setApplied(null); }, [isSet]);
+  if (!h || (isSet && applied !== h.suggested)) return null;
   return (
-    <div data-testid="log-bias">
-      <button type="button" class="textlink" onClick={() => props.bias.apply(h.mode, h.suggested)}>{`Set ${BIAS_NAME[h.mode]} Bias to ${signed(h.suggested)}`}</button>
+    <div role="status" data-testid="log-bias">
+      {isSet ? <span class="mute">{`${BIAS_NAME[h.mode]} Bias set to ${signed(h.suggested)}`}</span>
+        : <button type="button" class="textlink" onClick={() => { setApplied(h.suggested); props.bias.apply(h.mode, h.suggested); }}>{`Set ${BIAS_NAME[h.mode]} Bias to ${signed(h.suggested)}`}</button>}
     </div>
   );
 }

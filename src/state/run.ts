@@ -19,6 +19,14 @@ export type RunStep = 'plan' | 'start' | 'tid' | 'target' | 'arm';
 
 export const DEFAULT_RUN_PLAN: RunPlan = { name: '', gender: 'Boy', starter: 'Torchic', clock: 'XX:00' };
 
+export type Dropped = 'starter' | 'clock' | 'starter and clock';
+
+/** What has been changed since the target was cleared, counting this change. */
+function droppedBy(before: Dropped | null, starter: boolean, clock: boolean): Dropped | null {
+  const s = starter || (before?.includes('starter') ?? false), c = clock || (before?.includes('clock') ?? false);
+  return s && c ? 'starter and clock' : s ? 'starter' : c ? 'clock' : null;
+}
+
 export interface RunState {
   plan: RunPlan;
   step: RunStep;
@@ -44,6 +52,8 @@ export interface RunState {
   history: Array<{ target: number }>;
   /** A target has been picked in this Run, so the starter and clock are settled: coming back to the Target step opens on the targets, not the options. */
   settled: boolean;
+  /** What was changed when a picked target was cleared, or null. The Target step says so until another is picked. */
+  dropped: Dropped | null;
   /** The armed timer has run out: the save is made, and the Run is only waiting to be logged and left. */
   finished: boolean;
 }
@@ -59,7 +69,7 @@ export const variableConfig = (offsetMs: number, fps: number, cues: RunCues = RU
   ({ fps, offsetMs, interval: cues.interval, beeps: cues.beeps });
 
 export const initialRun = (plan: RunPlan = DEFAULT_RUN_PLAN): RunState =>
-  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, want: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], settled: false, finished: false });
+  ({ plan, step: 'plan', editingPlan: false, startedAt: null, id: null, armed: false, target: null, want: null, engine: null, armError: null, seen: NOTHING_SEEN, history: [], settled: false, dropped: null, finished: false });
 
 export type RunAction =
   | { type: 'plan'; patch: Partial<RunPlan> }
@@ -98,7 +108,7 @@ export function runReducer(s: RunState, a: RunAction): RunState {
       const plan = { ...s.plan, ...patch };
       // A target was chosen for the old starter and clock, so it no longer applies.
       const moved = plan.starter !== s.plan.starter || plan.clock !== s.plan.clock;
-      if (moved && (s.step === 'arm' || s.step === 'target') && !s.armed) return { ...s, plan, target: null, armError: null, step: 'target', settled: false };
+      if (moved && (s.step === 'arm' || s.step === 'target') && !s.armed) return { ...s, plan, target: null, armError: null, step: 'target', settled: false, dropped: s.target !== null || s.dropped !== null ? droppedBy(s.dropped, plan.starter !== s.plan.starter, plan.clock !== s.plan.clock) : null };
       return { ...s, plan };
     }
     case 'confirmPlan':
@@ -113,9 +123,9 @@ export function runReducer(s: RunState, a: RunAction): RunState {
     case 'pickId':
       return s.startedAt !== null && s.step === 'tid' ? { ...s, id: a.row, step: 'target' } : s;
     case 'changeId':
-      return (s.step === 'target' || s.step === 'arm') && !s.armed ? { ...s, step: 'tid', target: null, armError: null, settled: false } : s;
+      return (s.step === 'target' || s.step === 'arm') && !s.armed ? { ...s, step: 'tid', target: null, armError: null, settled: false, dropped: null } : s;
     case 'pickTarget':
-      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, want: a.seed ?? null, armError: null, step: 'arm', settled: true } : s;
+      return s.step === 'target' && s.id !== null ? { ...s, target: a.frames, want: a.seed ?? null, armError: null, step: 'arm', settled: true, dropped: null } : s;
     case 'changeTarget':
       return s.step === 'arm' && !s.armed ? { ...s, step: 'target', armError: null } : s;
     case 'arm': {

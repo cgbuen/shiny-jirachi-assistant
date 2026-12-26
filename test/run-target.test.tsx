@@ -550,6 +550,28 @@ describe('Arm and the armed view', () => {
     expect(title()).toBe(''); // the old target is gone
   });
 
+  it('keeps the picked target selected when you go back, and says when a new starter cleared it', async () => {
+    await toArm();
+    fireEvent.click(within(stepEl('target')).getByText('change'));
+    await waitTargets();
+    fireEvent.click(targets().find((tr) => cell(tr, 0) !== '08m 02s 27F')!);
+    fireEvent.click(screen.getByTestId('use-target'));
+    const use = `Use ${formatPlayTime(R_PLAY + 600)}`;
+    fireEvent.click(within(stepEl('arm')).getByRole('button', { name: 'Pick a different target' }));
+    await waitTargets();
+    expect(screen.getByTestId('use-target').textContent).toBe(use); // not the default first row
+    fireEvent.click(screen.getByTestId('use-target'));
+    expect(screen.queryByTestId('target-dropped')).toBeNull();
+    fireEvent.click(within(stepEl('plan')).getByText('edit'));
+    fireEvent.click(within(stepEl('plan')).getByLabelText('Torchic'));
+    const said = (what: string) => `You changed the ${what}, so your picked target was cleared.`;
+    expect(screen.getByTestId('target-dropped').textContent).toBe(said('starter'));
+    expect(screen.getByTestId('announcer').textContent).toBe(said('starter'));
+    fireEvent.click(within(stepEl('plan')).getByLabelText('00:00'));
+    expect(screen.getByTestId('target-dropped').textContent).toBe(said('starter and clock'));
+    expect(screen.getByTestId('announcer').textContent).toBe(said('starter and clock'));
+  });
+
   it('says which window the play times use: the default one, or the one set in Settings', async () => {
     await toTarget(DEFAULT_TECHNIQUE, 'Mudkip', R_TARGETS);
     const [lo, hi] = DEFAULT_TECHNIQUE.windowMinutes;

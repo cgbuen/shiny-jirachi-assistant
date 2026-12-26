@@ -321,3 +321,11 @@ describe('armed nudge actions', () => {
     expect(run(s, { type: 'plan', patch: { starter: s.plan.starter } }).settled).toBe(true);
   });
 });
+
+describe('what a cleared target says was changed', () => {
+  const armStep = { ...initialRun(), step: 'arm' as const, startedAt: 0, target: 100 };
+  it('names the clock alone, and nothing when no target had been picked', () => {
+    expect(runReducer(armStep, { type: 'plan', patch: { clock: '00:00' } }).dropped).toBe('clock');
+    expect(runReducer({ ...armStep, step: 'target', target: null }, { type: 'plan', patch: { clock: '00:00' } }).dropped).toBeNull();
+  });
+});

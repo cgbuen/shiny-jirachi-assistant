@@ -10,6 +10,7 @@ import { SHINY_SEEDS } from '../core/shiny';
 import { cueSpan, earliestReachable, reachability, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
 import type { ComboRows, PlanRunner } from '../worker/plan-job';
+import { targetDropped } from './announce';
 import { InfoTip, Segmented, pickable } from './controls';
 import { Tip } from './tip';
 import { formatStopwatch } from './stopwatch';
@@ -108,8 +109,13 @@ export function TargetStep(props: {
   // spacing or view) so rows do not move or swap while the timer runs. Each row still turns "too close" or "too late" where it
   // stands. "Update list" makes the list again from the current time.
   // The nature wanted, as its shiny seed (null: any). Offered only when two or more natures each score Good or better alone.
-  const [nature, setNature] = useState<number | null>(null);
-  useEffect(() => { setNature(null); }, [prefKey, identity]);
+  const [nature, setNature] = useState<number | null>(s.want);
+  const natureFor = useRef(`${prefKey}|${identity}`); // not on the first render, which may restore the choice
+  useEffect(() => {
+    if (natureFor.current === `${prefKey}|${identity}`) return;
+    natureFor.current = `${prefKey}|${identity}`;
+    setNature(null);
+  }, [prefKey, identity]);
   const allScored = STARTERS.every((st) => CLOCKS.every((c) => rows[comboKey(st, c)] !== undefined));
   const snapKey = `${identity}|${prefKey}|${spacing}|${chosenView ?? ''}|${nature ?? ''}|${prefRows ? 'scored' : ''}|${allScored ? 'all' : ''}`;
   const [snap, setSnap] = useState<{ key: string; nb: number } | null>(null);
@@ -167,7 +173,8 @@ export function TargetStep(props: {
     const kept = rankByRate(scored.filter((r) => withinRisk(r.success, t.maxRisk)));
     return kept.length > 0 ? kept : rankByRate(scored);
   }, [prefRows, t.maxRisk, wantSeed, listNb, s.plan.gender, s.plan.starter]);
-  const [picked, setPicked] = useState<number | null>(null);
+  // Coming back with a target already picked keeps it selected, if it can still be reached.
+  const [picked, setPicked] = useState<number | null>(() => (s.target !== null && reachability(s.target, id.frame, props.elapsedMs, interval, beeps, k).ok ? s.target : null));
   const list = spacedList(ranked, listNb, spacingChoice.frames);
   // The caption compares the targets that could be used when the list was made with how many of them come first.
   const reachableTotal = ranked.filter((r) => r.frames >= listNb).length;
@@ -186,7 +193,12 @@ export function TargetStep(props: {
   const drawAll = expanded || selectedAt >= cap;
   const drawn = drawAll ? list : list.slice(0, cap);
   const drawnReachable = drawn.filter((e) => e.reachable).length;
-  useEffect(() => { setPicked(null); setExpanded(false); setAltPick(null); }, [prefKey, spacing]);
+  const pickedFor = useRef(`${prefKey}|${spacing}`);
+  useEffect(() => {
+    if (pickedFor.current === `${prefKey}|${spacing}`) return;
+    pickedFor.current = `${prefKey}|${spacing}`;
+    setPicked(null); setExpanded(false); setAltPick(null);
+  }, [prefKey, spacing]);
   // Keep the selected row in view. When the list is made or refreshed (opening the step, Update list, spacing, view, starter or clock)
   // it always may; when only the default pick moves on as rows turn grey, it does not once the player has scrolled the list by hand
   // or clicked a row. Never on the first render, and never while the box has keyboard focus (revealRow).
@@ -234,6 +246,7 @@ export function TargetStep(props: {
   return (
     <div class="stack">
       <p class="mute">Play times here are for your game save's clock (using {sameWindow ? 'the default' : 'your'} {t.windowMinutes[0]}–{t.windowMinutes[1]}min window in Settings), not time since power-on.</p>
+      {s.dropped ? <p class="notice" data-testid="target-dropped">{targetDropped(s.dropped)}</p> : null}
       {farCue ? (
         <p class="notice" role="status" data-testid="far-cue">
           The TID frame may be wrong: frame {id.frame} is <span class="mono">{formatStopwatch(frameMs)}</span> after power-on, far later than the timer reads. Use "change" on the TID step to check the TID and SID.

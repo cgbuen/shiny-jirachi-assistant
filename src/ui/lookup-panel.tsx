@@ -29,16 +29,21 @@ const mmss = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.f
  * With the Run timer (`elapsedMs`, null when it is not running), a frame later than the timer reads is flagged: a TID cannot
  * appear after the moment it is read. Those rows sort last and using one needs a second look, but is not blocked.
  */
-export function LookupPanel(props: { onPick: (row: IdRow) => void; elapsedMs?: number | null; fps?: number }) {
+export function LookupPanel(props: {
+  onPick: (row: IdRow) => void; elapsedMs?: number | null; fps?: number;
+  /** The frame already in use when the step is reopened: its TID and SID are filled in and it starts chosen. */
+  current?: IdRow | null;
+}) {
   const fps = props.fps ?? 59.7275;
   const timerFrame = props.elapsedMs == null ? null : (props.elapsedMs / 1000) * fps;
   const slack = TIMER_SLACK_S * fps;
   // The timer reading when the TID or SID was last typed: the order is worked out from it, so rows do not shuffle as it ticks.
-  const [seenAt, setSeenAt] = useState<number | null>(null);
-  const [tidText, setTid] = useState('');
-  const [sidText, setSid] = useState('');
+  const current = props.current ?? null;
+  const [seenAt, setSeenAt] = useState<number | null>(current ? timerFrame : null);
+  const [tidText, setTid] = useState(current ? String(current.tid) : '');
+  const [sidText, setSid] = useState(current ? String(current.sid) : '');
   const [nearText, setNear] = useState('');
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<number | null>(current?.frame ?? null);
   const tid = parse16(tidText), sid = parse16(sidText), near = parseFrame(nearText);
 
   const result = useMemo(() => {
@@ -59,8 +64,9 @@ export function LookupPanel(props: { onPick: (row: IdRow) => void; elapsedMs?: n
   const box = useRef<HTMLDivElement>(null);
   const firstRows = useRef(true);
   useEffect(() => {
-    if (firstRows.current) { firstRows.current = false; return; }
-    if (chosen === null) revealRow(box.current, 'tr[aria-selected="true"]');
+    const first = firstRows.current;
+    firstRows.current = false;
+    if (first ? current !== null : chosen === null) revealRow(box.current, 'tr[aria-selected="true"]');
   }, [sel?.frame, rows.length]);
   const msg = (v: number | null | 'bad', max: number) => (v === 'bad' ? `Enter a whole number from 0 to ${max}.` : null);
 

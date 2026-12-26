@@ -80,7 +80,9 @@ export function Identify(props: {
   onOpenLog?: () => void;
   /** Changes with each Run (its start), so the "Added to the log" note and Open the Log button of an earlier Run do not carry over. */
   runKey?: number | null;
-  onAddLog?: (found: Identification, aim: LastAim | null, derived: DerivedOutcome) => { attached: boolean };
+  onAddLog?: (found: Identification, aim: LastAim | null, derived: DerivedOutcome) => { attached: boolean; id?: string };
+  /** Whether the log still holds an entry by id. */
+  inLog?: (id: string) => boolean;
 }) {
   const store = props.store ?? browserStore();
   const [s, setS] = useState<IdentifyState>(() => parseIdentify(readAll(store).data[SECTION]));
@@ -89,7 +91,9 @@ export function Identify(props: {
   const setObs = (i: number, patch: ObsPatch) =>
     setS((x) => ({ ...x, observations: x.observations.map((o, j) => (j === i ? { ...o, ...(typeof patch === 'function' ? patch(o) : patch) } : o)) }));
   const [note, setNote] = useState('');
-  useEffect(() => { setNote(''); }, [props.lastAim, props.runKey]); // a new Run or a new aim starts a new identification
+  // What has been logged in this identification: the stats, berry, aim and candidate of each click, with the entry it went to.
+  const [logged, setLogged] = useState<ReadonlyMap<string, string | undefined>>(new Map());
+  useEffect(() => { setNote(''); setLogged(new Map()); }, [props.lastAim, props.runKey]); // a new Run or a new aim starts a new identification
   // The row chosen for Log candidate. Until one is clicked it is the candidate nearest the aimed time (undefined). It is not saved and
   // does not change any result.
   const [marked, setMarked] = useState<number | undefined>(undefined);
@@ -143,11 +147,23 @@ export function Identify(props: {
   const canHint = near !== null && !checking && props.bias !== undefined && aimFrames !== null && props.lastAim?.bias !== undefined;
   const hint = canHint && clickedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked }, props.lastAim) : null;
 
+  // A button that has logged just this says so and is held, so a second click cannot add the same entry again.
+  const logKey = (pickedSeed: number | null) => JSON.stringify([s.observations, s.berry, aim, pickedSeed]);
+  const isLogged = (pickedSeed: number | null) => {
+    const key = logKey(pickedSeed);
+    if (!logged.has(key)) return false;
+    const id = logged.get(key);
+    return id === undefined || props.inLog === undefined || props.inLog(id); // a deleted entry can be logged again
+  };
+  const candidateLogged = markedShown && chosenSeed !== null && isLogged(chosenSeed);
+  const countsLogged = isLogged(null);
+
   /** Logs the attempt with the clicked candidate, or with no candidate (only the counts). */
   const addToLog = (pickedSeed: number | null) => {
     if (!props.onAddLog) return;
     const { found, derived } = buildLogEntry({ listed, first: entered[0], near, pickedSeed, timesBySeed, aimFrames, berryFilter: s.berry });
     const r = props.onAddLog(found, aimFrames !== null ? props.lastAim : null, derived);
+    setLogged((m) => new Map(m).set(logKey(pickedSeed), r.id));
     setNote(r.attached ? 'Added to the attempt with this aim.' : 'Added to the log as a new entry.');
   };
 
@@ -260,12 +276,12 @@ export function Identify(props: {
             )}
             {props.onAddLog ? (
               <div class="row table-actions sticky-bar" data-testid="log-actions">
-                <button type="button" class="btn primary" data-testid="log-candidate" disabled={addBlocked !== undefined || !markedShown}
-                  title={addBlocked ?? (markedShown ? 'Add this attempt to the log with this candidate' : 'Click a candidate row first')}
+                <button type="button" class="btn primary" data-testid="log-candidate" disabled={addBlocked !== undefined || !markedShown || candidateLogged}
+                  title={addBlocked ?? (candidateLogged ? 'Already in the log' : markedShown ? 'Add this attempt to the log with this candidate' : 'Click a candidate row first')}
                   onClick={() => markedShown && chosenSeed !== null && addToLog(chosenSeed)}>
-                  {markedShown && chosenSeed !== null ? <>Log candidate <span class="mono">{hex4(chosenSeed)}</span></> : 'Log candidate'}
+                  {candidateLogged ? 'Added ✓' : markedShown && chosenSeed !== null ? <>Log candidate <span class="mono">{hex4(chosenSeed)}</span></> : 'Log candidate'}
                 </button>
-                <button type="button" class="btn" disabled={addBlocked !== undefined} title={addBlocked ?? 'Only the counts are logged'} onClick={() => addToLog(null)}>Log without a candidate</button>
+                <button type="button" class="btn" disabled={addBlocked !== undefined || countsLogged} title={addBlocked ?? (countsLogged ? 'Already in the log' : 'Only the counts are logged')} onClick={() => addToLog(null)}>{countsLogged ? 'Added ✓' : 'Log without a candidate'}</button>
                 {note ? <span class="sr-only" role="status">{note}</span> : null}
                 {note && props.onOpenLog ? <button type="button" class="btn" data-testid="open-log" onClick={props.onOpenLog}>Open the Log →</button> : null}
               </div>
