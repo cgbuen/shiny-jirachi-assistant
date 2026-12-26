@@ -58,7 +58,7 @@ export function About() {
             </ul>
             <strong class="group-title">Known limits</strong>
             <ul class="notes">
-              <li>Follow the minimal run exactly. Only straight minimal runs (no detours) have been tested working. Anything else, such as a starter nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying at a Poke Mart, using potions, or going onto other routes, adds time or random number calls that the plan does not count. If that happens, treat the run as invalid.</li>
+              <li>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.</li>
             </ul>
           </Card>
           <Card title="Assistant notes">
@@ -103,14 +103,14 @@ function FaintTable() {
 /** The How it works tab: how the risk level is worked out, and the sources. */
 export function HowItWorks() {
   return (
-    <div class="two even">
-      <div>
+    <div class="flow-cols">
         <Card title="How a run is planned">
           <p>After the TID and SID are generated, the plan is a play time to save on and the game options to set. Which options you need depends on the wild encounters you meet, so the Game Options list updates as you check off the species you saw. The countdown target only moves to a different play time when no combination of option changes reaches a shiny seed frame.</p>
         </Card>
         <Card title="What the risk level means">
           <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. It does not include how hard it is to land the save on the right frame.</p>
-          <p>Low is under 15%, Medium under 35%, and High above.</p>
+          <p>For each combination of encounters, the run works if the path covers it and your starter does not faint. The tool adds these up by how likely each combination is, and the chance left over is the overall risk. Low is under 15%, Medium under 35%, and High above.</p>
+          <p>The Overall risk column in the starter and clock table and the Risk column on each play time use this. The banner above them names the path and faint parts on their own.</p>
         </Card>
         <Card title="Path risk">
           <ul class="notes">
@@ -129,14 +129,6 @@ export function HowItWorks() {
           </ul>
           <p class="mute small">The chance of fainting somewhere in a whole run, by starter and gender:</p>
           <FaintTable />
-        </Card>
-      </div>
-      <div>
-        <Card title="Putting them together">
-          <ul class="notes">
-            <li>For each combination of encounters, the run works if the path covers it and your starter does not faint. The tool adds these up by how likely each combination is. Overall risk is the chance left over.</li>
-            <li>The Overall risk column in the starter and clock table and the Risk column on each play time use this. The banner above them names the path and faint parts on their own.</li>
-          </ul>
         </Card>
         <Card title="What the estimate leaves out">
           <ul class="notes">
@@ -157,7 +149,6 @@ export function HowItWorks() {
             <li><a href="https://www.serebii.net/">Serebii</a></li>
           </ul>
         </Card>
-      </div>
     </div>
   );
 }

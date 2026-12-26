@@ -116,7 +116,7 @@ describe('risk level notes', () => {
   it('has the tab the tooltips point to with the risk cards and the faint table, and the About starter advice points back to it', () => {
     const how = openHow();
     expect(how.getByRole('heading', { name: 'What the risk level means' })).toBeTruthy();
-    for (const title of ['How a run is planned', 'Path risk', 'Faint risk', 'Putting them together', 'What the estimate leaves out', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
+    for (const title of ['How a run is planned', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
     // the faint table is computed from the model: Mudkip is about 12% for either rival, and a girl's Treecko is the riskiest
     const rows = within(how.getByRole('region', { name: 'Faint risk by starter' })).getAllByRole('row').map((r) => r.textContent);
     expect(rows).toEqual(["StarterRival's PokemonBoy (rival May)Girl (rival Brendan)", 'MudkipTreecko12%12%', 'TorchicMudkip32%26%', 'TreeckoTorchic23%46%']);

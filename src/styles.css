@@ -90,6 +90,9 @@ main:focus { outline: none; }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); }
+/* Cards in reading order, flowed into balanced columns (two when each can be 380px wide, one below that). */
+.flow-cols { columns: 2 380px; column-gap: var(--s5); }
+.flow-cols > .card { break-inside: avoid; margin-bottom: var(--s4); }
 /* One column below 900px. minmax(0, 1fr), not 1fr, so the column can be narrower than its widest control. */
 /* Breakpoints are in em, which a media query reads from the browser's default font size, so larger text switches layouts earlier. */
 @media (max-width: 56.25em) { .two, .two.even { grid-template-columns: minmax(0, 1fr); } }
