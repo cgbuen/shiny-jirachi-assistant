@@ -16,9 +16,16 @@ const openHow = () => { render(<App store={store()} reducedMotion={false} />); f
 describe('About tab', () => {
   it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Overview', 'Required hardware', 'Game notes', 'Assistant notes', 'Shiny seeds', 'License']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support']) expect(about.getByText(h)).toBeTruthy();
+    expect(about.queryByText('Shiny seeds')).toBeNull(); // on the How it works tab
     expect(about.queryByText('Sources')).toBeNull(); // on the How it works tab
     expect(about.queryByRole('heading', { name: 'How the risk level is worked out' })).toBeNull();
+  });
+
+  it('lists the cards in reading order', () => {
+    const about = open();
+    const order = about.getAllByRole('heading').map((h) => h.textContent).filter((h) => h !== 'About'); // the tab's own heading
+    expect(order).toEqual(['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support']);
   });
 
   it('says to save twice, and that yes at the overwrite prompt is the final cue', () => {
@@ -26,8 +33,8 @@ describe('About tab', () => {
     expect(about.getByText(/you will need to save twice.*overwrite your previous save.*"Yes" there is the frame to save on\. That is the final cue/)).toBeTruthy();
   });
 
-  it('holds the nine shiny seeds table with each seed, nature, IVs and berry', () => {
-    const about = open();
+  it('holds the nine shiny seeds table with each seed, nature, IVs and berry, on the How it works tab', () => {
+    const about = openHow();
     const table = about.getByText('Shiny seeds').closest('section')!;
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(10);
@@ -70,17 +77,29 @@ describe('About tab', () => {
     expect(art.href).toBe('https://creativecommons.org/licenses/by-nc-nd/4.0/');
   });
 
-  it('groups the game notes under three headings, in order', () => {
+  it('has a Support card with the web store link, opening in a new tab', () => {
     const about = open();
-    const card = about.getByText('Game notes').closest('section')!;
-    const heads = Array.from(card.querySelectorAll('.group-title')).map((h) => h.textContent);
-    expect(heads).toEqual(['Before you start', 'During the run', 'Known limits']);
+    const card = about.getByRole('heading', { name: 'Support' }).closest('section')!;
+    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting me by visiting my web store.');
+    const link = within(card).getByRole('link', { name: 'web store' }) as HTMLAnchorElement;
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
   });
 
-  it('shows the advanced setup always, under the basic hardware list, with the OBS sentence and its own list', () => {
+  it('puts the game notes in two cards, with the known limits as a notice at the end of During the run', () => {
+    const about = open();
+    const run = about.getByRole('heading', { name: 'During the run' }).closest('section')!;
+    const notice = run.querySelector('.notice.quiet[role=note]')!;
+    expect(notice.querySelector('.group-title')!.textContent).toBe('Known limits');
+    expect(notice.textContent).toContain('Follow the steps above and nothing else');
+    expect(run.lastElementChild).toBe(notice); // after the steps it refers to
+    expect(about.getByRole('heading', { name: 'Before you start' }).closest('section')!.querySelector('.notice')).toBeNull();
+  });
+
+  it('keeps the advanced setup in a closed details under the basic hardware list, with the OBS sentence and its own list', () => {
     const about = open();
     const heading = about.getByText('Consider an advanced setup');
-    expect(heading.closest('details')).toBeNull();
+    expect((heading.closest('details') as HTMLDetailsElement).open).toBe(false);
     const card = heading.closest('section')!;
     expect(within(card).getByText(/^Using OBS/)).toBeTruthy();
     expect(within(card).getByText('OBS software')).toBeTruthy();
@@ -96,18 +115,18 @@ describe('About tab', () => {
 });
 
 describe('artwork', () => {
-  it('shows a decorative logo in the title bar and a decorative picture at the top of About', () => {
+  it('shows a decorative logo in the title bar and a decorative picture in the Overview card', () => {
     const about = open();
     const logo = document.querySelector('header.titlebar img') as HTMLImageElement;
     expect(logo.getAttribute('alt')).toBe('');
     const hero = about.getByRole('presentation', { hidden: true }) as HTMLImageElement;
     expect(hero.classList.contains('hero')).toBe(true);
-    expect(hero.compareDocumentPosition(about.getByText('Overview')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hero.closest('section')).toBe(about.getByRole('heading', { name: 'Overview' }).closest('section')); // floated beside the Overview text
   });
 });
 
 describe('risk level notes', () => {
-  it('opens the How it works tab from the link in the Game notes', async () => {
+  it('opens the How it works tab from the link in Before you start', async () => {
     const about = open();
     fireEvent.click(about.getByRole('link', { name: 'How it works' }));
     await waitFor(() => expect(screen.getByRole('tab', { name: 'How it works', selected: true })).toBeTruthy());
@@ -116,7 +135,9 @@ describe('risk level notes', () => {
   it('has the tab the tooltips point to with the risk cards and the faint table, and the About starter advice points back to it', () => {
     const how = openHow();
     expect(how.getByRole('heading', { name: 'What the risk level means' })).toBeTruthy();
-    for (const title of ['How a run is planned', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
+    for (const title of ['How a run is planned', 'Shiny seeds', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']) expect(how.getByRole('heading', { name: title })).toBeTruthy();
+    const order = how.getAllByRole('heading').map((h) => h.textContent).filter((h) => h !== 'How it works');
+    expect(order).toEqual(['How a run is planned', 'Shiny seeds', 'What the risk level means', 'Path risk', 'Faint risk', 'What the estimate leaves out', 'Sources']); // reading order
     // the faint table is computed from the model: Mudkip is about 12% for either rival, and a girl's Treecko is the riskiest
     const rows = within(how.getByRole('region', { name: 'Faint risk by starter' })).getAllByRole('row').map((r) => r.textContent);
     expect(rows).toEqual(["StarterRival's PokemonBoy (rival May)Girl (rival Brendan)", 'MudkipTreecko12%12%', 'TorchicMudkip32%26%', 'TreeckoTorchic23%46%']);

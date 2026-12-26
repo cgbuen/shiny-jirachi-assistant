@@ -8,22 +8,22 @@ import { faintChance } from '../core/risk';
 export function About() {
   return (
     <>
-      <img class="hero" src={hero} alt="" width="200" height="160" />
-      <div class="two even">
-        <div>
-          <Card title="Overview">
-            <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths from a brand new game (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc (US) to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
-            <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
-          </Card>
-          <Card title="Required hardware">
-            <ul class="notes">
-              <li>GameCube or Wii (a model that can play GameCube games)</li>
-              <li>Game Boy Advance</li>
-              <li>GameCube to Game Boy Advance link cable</li>
-              <li>Pokemon Colosseum Bonus Disc (US)</li>
-              <li>Pokemon Ruby or Sapphire with a dead battery</li>
-            </ul>
-            <strong class="group-title">Consider an advanced setup</strong>
+      <div class="flow-cols">
+        <Card title="Overview">
+          <img class="hero side" src={hero} alt="" width="200" height="160" />
+          <p>Given a dead-battery cartridge, non-default trainer name, and gender, this tool finds paths from a brand new game (choices to make and encounters to cover) to a frame to save on that would trigger the Pokemon Colosseum Bonus Disc (US) to distribute a shiny Jirachi. Given all the necessary inputs and adjustments, this tool runs a countdown timer to that save frame.</p>
+          <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one. (The second frame-perfect input is still necessary.)</p>
+        </Card>
+        <Card title="Required hardware">
+          <ul class="notes">
+            <li>GameCube or Wii (a model that can play GameCube games)</li>
+            <li>Game Boy Advance</li>
+            <li>GameCube to Game Boy Advance link cable</li>
+            <li>Pokemon Colosseum Bonus Disc (US)</li>
+            <li>Pokemon Ruby or Sapphire with a dead battery</li>
+          </ul>
+          <details>
+            <summary><strong class="group-title">Consider an advanced setup</strong></summary>
             <p class="mute small">Using OBS, you would be able to see the game, the distribution disc, and this tool all at once, side-by-side.</p>
             <ul class="notes">
               <li>A second GameCube with a Game Boy Player and original start-up disc (or Game Boy Interface, if modded)</li>
@@ -31,51 +31,53 @@ export function About() {
               <li>A capture card with two inputs, or two one-input capture cards, or an HDMI multiviewer with one capture card</li>
               <li>OBS software</li>
             </ul>
-          </Card>
-          <SeedTable />
-        </div>
-        <div>
-          <Card title="Game notes">
-            <strong class="group-title">Before you start</strong>
-            <ul class="notes">
-              <li>Each save file can only receive one Jirachi, so you have to clear existing save data and start a new save file if you did not reach your desired Jirachi seed.</li>
-              <li>You can clear data using Up + Select + B at the title screen to enter the Clear Data menu.</li>
-              <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
-              <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely and is untested.</li>
-              <li>Mudkip is the safest starter, fainting in about 12% of runs in the tool's estimate. Treecko and Torchic faint more often, though Torchic may be easier to mash A through. See the <a href="#how">How it works</a> tab.</li>
-            </ul>
-            <strong class="group-title">During the run</strong>
-            <ul class="notes">
-              <li>You are only able to receive the Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
-              <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay value (9726) was calibrated to 3, and a different count may shift timing.
-                <ul>
-                  <li>If you have fewer than 3, trigger more encounters before going back to the lab.</li>
-                  <li>If you hit 4, restart the whole process.</li>
-                </ul>
-              </li>
-              <li>Back at the lab, check off the species you met in this tool's Game Options panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
-              <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
-            </ul>
+          </details>
+        </Card>
+        <Card title="Before you start">
+          <ul class="notes">
+            <li>Each save file can only receive one Jirachi, so you have to clear existing save data and start a new save file if you did not reach your desired Jirachi seed.</li>
+            <li>You can clear data using Up + Select + B at the title screen to enter the Clear Data menu.</li>
+            <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
+            <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely and is untested.</li>
+            <li>Mudkip is the safest starter, fainting in about 12% of runs in the tool's estimate. Treecko and Torchic faint more often, though Torchic may be easier to mash A through. See the <a href="#how">How it works</a> tab.</li>
+          </ul>
+        </Card>
+        <Card title="During the run">
+          <ul class="notes">
+            <li>You are only able to receive the Jirachi distribution from the Bonus Disc once you have received the Pokedex in the lab.</li>
+            <li>Aim for 3 wild grass encounters before receiving the Pokedex. The default extra delay value (9726) was calibrated to 3, and a different count may shift timing.
+              <ul>
+                <li>If you have fewer than 3, trigger more encounters before going back to the lab.</li>
+                <li>If you hit 4, restart the whole process.</li>
+              </ul>
+            </li>
+            <li>Back at the lab, check off the species you met in this tool's Game Options panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+            <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
+          </ul>
+          <div class="notice quiet" role="note">
             <strong class="group-title">Known limits</strong>
-            <ul class="notes">
-              <li>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.</li>
-            </ul>
-          </Card>
-          <Card title="Assistant notes">
-            <ul class="notes">
-              <li>Keep the browser page/tab for this tool in front and visible (as your timing may otherwise be throttled).</li>
-              <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
-              <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
-              <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. A local copy keeps its own separate log.</li>
-              <li>Use Export JSON to save a backup of your log, and Import JSON to restore it or move entries between browsers and copies.</li>
-            </ul>
-          </Card>
-          <Card title="License">
-            <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
-            <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
-            <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
-          </Card>
-        </div>
+            <p>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.</p>
+          </div>
+        </Card>
+        <Card title="Assistant notes">
+          <ul class="notes">
+            <li>Keep the browser page/tab for this tool in front and visible (as your timing may otherwise be throttled).</li>
+            <li>For audio cues, Bluetooth has a risk of adding audio delay.</li>
+            <li>This tool will work offline. You can also build your own local copy from the <a href="https://github.com/cgbuen/shiny-jirachi-assistant">project codebase</a>.</li>
+            <li>Your log data is saved directly to your browser only. Clearing site data, using a private window, or switching browsers loses the log. A local copy keeps its own separate log.</li>
+            <li>Use Export JSON to save a backup of your log, and Import JSON to restore it or move entries between browsers and copies.</li>
+          </ul>
+        </Card>
+      </div>
+      <div class="two even">
+        <Card title="License">
+          <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
+          <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
+          <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
+        </Card>
+        <Card title="Support">
+          <p>This tool is free to use, and if it helped you, consider supporting me by visiting my <a href="#" target="_blank" rel="noopener noreferrer">web store</a>.</p>
+        </Card>
       </div>
     </>
   );
@@ -107,6 +109,7 @@ export function HowItWorks() {
         <Card title="How a run is planned">
           <p>After the TID and SID are generated, the plan is a play time to save on and the game options to set. Which options you need depends on the wild encounters you meet, so the Game Options list updates as you check off the species you saw. The countdown target only moves to a different play time when no combination of option changes reaches a shiny seed frame.</p>
         </Card>
+        <SeedTable />
         <Card title="What the risk level means">
           <p>The Run tab's Target step rates a path as Low, Medium or High risk. Risk is the chance that the run goes wrong, from two causes: no play time reaches a shiny frame for the encounters you meet, or your starter faints. It does not include how hard it is to land the save on the right frame.</p>
           <p>For each combination of encounters, the run works if the path covers it and your starter does not faint. The tool adds these up by how likely each combination is, and the chance left over is the overall risk. Low is under 15%, Medium under 35%, and High above.</p>

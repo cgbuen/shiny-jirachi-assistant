@@ -59,6 +59,9 @@ details > p + ul { margin-top: var(--s2); }
 .titlebar > h1 { min-width: 0; font-size: clamp(1.0625rem, 4.8vw, 1.5rem); line-height: 1.2; text-wrap: balance; }
 .logo { flex: none; block-size: clamp(32px, 9vw, 44px); inline-size: auto; }
 .hero { display: block; inline-size: min(200px, 100%); block-size: auto; margin: 0 auto var(--s4); }
+/* In the Overview card: beside the text on a wide screen, above it and centred on a phone. */
+.hero.side { float: right; inline-size: min(160px, 40%); margin: 0 0 var(--s2) var(--s4); }
+@media (max-width: 32.5em) { .hero.side { float: none; margin: 0 auto var(--s3); } }
 .pill { border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font: 0.8125rem var(--mono); background: var(--panel); }
 .pill.warn { color: var(--warn); border-color: var(--warn); }
 .tabs { display: flex; gap: 2px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-top: 0; overflow-x: auto; }
@@ -88,11 +91,12 @@ main:focus { outline: none; }
 .hit-row { align-items: flex-start; }
 .far td, tr.dim:not(.sel) td { color: var(--mute); }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
+.notice.quiet { background: none; border: 1px solid var(--line); } /* a standing note, not an alert: gray solid outline, normal text */
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); }
 /* Cards in reading order, flowed into balanced columns (two when each can be 380px wide, one below that). */
 .flow-cols { columns: 2 380px; column-gap: var(--s5); }
-.flow-cols > .card { break-inside: avoid; margin-bottom: var(--s4); }
+.flow-cols > .card { display: flow-root; break-inside: avoid; margin-bottom: var(--s4); } /* flow-root keeps a floated picture inside its card */
 /* One column below 900px. minmax(0, 1fr), not 1fr, so the column can be narrower than its widest control. */
 /* Breakpoints are in em, which a media query reads from the browser's default font size, so larger text switches layouts earlier. */
 @media (max-width: 56.25em) { .two, .two.even { grid-template-columns: minmax(0, 1fr); } }
