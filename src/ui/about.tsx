@@ -140,7 +140,7 @@ export function HowItWorks() {
             <li>A combination that a play time does not reach still counts as covered when a nearby play time in your window does. That is defined as a time shift, and the "Time shifts" column says how many time shifts a play time needs and how far the worst one moves it.</li>
             <li>A path is Low risk when it reaches a shiny seed in at least 95% of cases, and Medium when it reaches one in at least 80%.</li>
             <li>The encounter odds are Route 101: Poochyena 10%, Zigzagoon 45% and Wurmple 45%. Route 103: Poochyena 30%, Zigzagoon 60% and Wingull 10%. The grass on the way out is taken as the fewest tiles each route needs, 10 on Route 101 and 11 on Route 103.</li>
-            <li>The game can start a battle on each step onto grass, about 11% of the time. The first step in from a path is 60% of that. That is about 2.2 battles in all. Any battles missing from the 3 needed are added on Route 101.</li>
+            <li>The game can start a battle on each step onto grass, about 11% of the time. The first step in from a path is 60% of that. That averages to about 2.2 battles in all, so about 6 in 10 runs need extra battles. Any battles missing from the 3 needed are intended to be added on Route 101, on the way back to the lab.</li>
             <li>Over a whole run, the chance of meeting each combination of species works out to:</li>
           </ul>
           <OutcomeTable />
