@@ -84,12 +84,12 @@ export function About() {
       </div>
       <div class="two even">
         <Card title="License">
-          <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a>. Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
+          <p>Licensed under GPL-2.0-or-later. <a href="https://github.com/cgbuen/shiny-jirachi-assistant">Source code</a> (full credits are in the NOTICE file). Includes Preact (MIT). The four beep sounds are FlowTimer's files and are not covered by this license.</p>
           <p>The artwork is by cgbuen and is licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This covers the drawings only, not the Pokemon character they show.</p>
           <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
         </Card>
-        <Card title="Support my work">
-          <p>This tool is free to use, and if it helped you, consider supporting me by visiting my <a href="https://store.cgbuen.io" target="_blank" rel="noopener noreferrer">store</a>.</p>
+        <Card title="Support this project">
+          <p>This tool is free to use, and if it helped you, consider supporting the project by visiting my <a href="https://store.cgbuen.io" target="_blank" rel="noopener noreferrer">store</a>.</p>
         </Card>
       </div>
     </>

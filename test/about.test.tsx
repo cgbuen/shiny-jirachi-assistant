@@ -16,7 +16,7 @@ const openHow = () => { render(<App store={store()} reducedMotion={false} />); f
 describe('About tab', () => {
   it('has the owner\'s cards: the overview, the required hardware, the game and assistant notes, and the shiny seeds', () => {
     const about = open();
-    for (const h of ['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support my work']) expect(about.getByText(h)).toBeTruthy();
+    for (const h of ['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support this project']) expect(about.getByText(h)).toBeTruthy();
     expect(about.queryByText('Shiny seeds')).toBeNull(); // on the How it works tab
     expect(about.queryByText('Sources')).toBeNull(); // on the How it works tab
     expect(about.queryByRole('heading', { name: 'How the risk level is worked out' })).toBeNull();
@@ -25,7 +25,7 @@ describe('About tab', () => {
   it('lists the cards in reading order', () => {
     const about = open();
     const order = about.getAllByRole('heading').map((h) => h.textContent).filter((h) => h !== 'About'); // the tab's own heading
-    expect(order).toEqual(['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support my work']);
+    expect(order).toEqual(['Overview', 'Required hardware', 'Before you start', 'During the run', 'Assistant notes', 'License', 'Support this project']);
   });
 
   it('says to save twice, and that yes at the overwrite prompt is the final cue', () => {
@@ -68,6 +68,7 @@ describe('About tab', () => {
     const about = open();
     const card = about.getByText('License').closest('section')!;
     expect(card.textContent).toContain('GPL-2.0-or-later');
+    expect(card.textContent).toContain('(full credits are in the NOTICE file)');
     expect(card.textContent).toContain('Preact');
     expect(card.textContent).toContain('not affiliated');
     const link = within(card).getByRole('link', { name: 'Source code' }) as HTMLAnchorElement;
@@ -77,10 +78,10 @@ describe('About tab', () => {
     expect(art.href).toBe('https://creativecommons.org/licenses/by-nc-nd/4.0/');
   });
 
-  it('has a Support my work card with the store link, opening in a new tab', () => {
+  it('has a Support this project card with the store link, opening in a new tab', () => {
     const about = open();
-    const card = about.getByRole('heading', { name: 'Support my work' }).closest('section')!;
-    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting me by visiting my store.');
+    const card = about.getByRole('heading', { name: 'Support this project' }).closest('section')!;
+    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting the project by visiting my store.');
     const link = within(card).getByRole('link', { name: 'store' }) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('https://store.cgbuen.io');
     expect(link.getAttribute('target')).toBe('_blank');
