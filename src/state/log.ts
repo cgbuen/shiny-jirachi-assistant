@@ -9,6 +9,7 @@ import type { OptionVariant } from '../core/shiny';
 import { applyVariant } from '../core/shiny';
 import type { CueSettings } from '../cues/gating';
 import { runCharacter, type RunCues, type RunState } from './run';
+import { aimWant } from './run-aim';
 
 // Building log entries from the Run and the Identify tab, and attaching an identification to the attempt it
 // belongs to. Pure, so it can be tested without the UI.
@@ -33,7 +34,7 @@ export function attemptFromRun(run: RunState, ctx: Context): Attempt | null {
   const frames = run.target;
   const seen = { seenZigzagoon: run.seen.zigzagoon, seenWurmple: run.seen.wurmple, seenWingull: run.seen.wingull };
   const base: Character = { ...runCharacter(run), ...seen };
-  const nudge = bestNudgeAt(base, outcomeFor(run.seen), frames, run.want ?? undefined);
+  const nudge = bestNudgeAt(base, outcomeFor(run.seen), frames, aimWant(run));
   return {
     id: ctx.id ?? newAttemptId(ctx.now), at: new Date(ctx.now).toISOString(),
     character: nudge ? applyVariant(base, nudge.variant) : base,

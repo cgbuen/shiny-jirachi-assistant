@@ -6,6 +6,7 @@ import type { PlanConstants } from '../core/flowplan';
 import { earliestReachable } from '../core/scheduler';
 import { runCharacter, type RunAction, type RunCues, type RunState } from '../state/run';
 import { RIVAL_STARTER } from '../core/pathfinder';
+import { aimWant } from '../state/run-aim';
 import { Check } from './controls';
 import { plural } from './plural';
 
@@ -25,7 +26,7 @@ export function NudgePanel(props: {
   const prev = s.history[s.history.length - 1];
   const outcome = outcomeFor(s.seen);
   const character = useMemo(() => runCharacter(s), [s.plan, s.id]);
-  const want = s.want ?? undefined;
+  const want = aimWant(s);
   const nudge = useMemo(() => bestNudgeAt(character, outcome, P, want), [character, outcome, P, want]);
   const rows = nudge ? nudgeRows(nudge.variant) : [];
   // Nothing ticked can simply mean nothing met yet, so having no options then is not shown as a problem.

@@ -8,7 +8,7 @@ import { nudgeRows } from '../src/core/nudge';
 import { spreadOf } from '../src/core/jirachi';
 import { SHINY_SEEDS } from '../src/core/shiny';
 import type { OptionVariant } from '../src/core/shiny';
-import { runCharacter, initialRun } from '../src/state/run';
+import { runCharacter, initialRun, DEFAULT_RUN_PLAN } from '../src/state/run';
 import type { KeyValueStore } from '../src/state/persist';
 import { fixedPlanRunner } from './support/fixed-plan';
 
@@ -22,7 +22,7 @@ const setInput = (label: string, v: string) => fireEvent.input(run().getByLabelT
 // Some outcomes have a nudge at 8m02s27f and some do not.
 const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], maxRisk: 'high' };
 const P = playTimeFrames(8, 2, 27);
-const R = (() => { const s = initialRun({ name: 'ＺＺＺＧＧ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:00' }); return runCharacter({ ...s, id: { frame: 4500, tid: 17070, sid: 2128 } }); })();
+const R = (() => { const s = initialRun({ name: 'ＺＺＺＧＧ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:00', natures: DEFAULT_RUN_PLAN.natures }); return runCharacter({ ...s, id: { frame: 4500, tid: 17070, sid: 2128 } }); })();
 const outcomeIndex = OUTCOMES.map((_, i) => i);
 const withNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, P) !== null);
 const withoutNudge = outcomeIndex.filter((i) => bestNudgeAt(R, OUTCOMES[i]!, P) === null);

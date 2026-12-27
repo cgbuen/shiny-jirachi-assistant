@@ -8,7 +8,7 @@ const STEPS: readonly { id: RunStep; title: string }[] = [
   { id: 'plan', title: 'Plan' }, { id: 'start', title: 'Start' }, { id: 'tid', title: 'TID' }, { id: 'target', title: 'Target' }, { id: 'arm', title: 'Commit' },
 ];
 
-export const targetDropped = (what: Dropped) => `You changed the ${what}, so your picked target was cleared.`;
+export const targetDropped = (what: Dropped) => `You changed the ${what === 'natures' ? 'desired natures' : what}, so your picked target was cleared.`;
 
 /** The sentence for a change from one Run state to the next, or null when nothing worth saying changed. */
 type Announced = Pick<RunState, 'step' | 'armed' | 'finished'> & Partial<Pick<RunState, 'dropped'>>;

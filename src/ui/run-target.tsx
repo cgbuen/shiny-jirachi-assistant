@@ -6,6 +6,7 @@ import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
 import { RISK_NAME, faintByOutcome, pathRisk, riskLevel, withinRisk, type RiskLevel } from '../core/risk';
 import { SCORE_GOOD, rankByRate, rowQualities, withQuality, type Quality } from '../core/score';
 import { spreadOf } from '../core/jirachi';
+import { natureNames, wantedSeeds } from '../core/desired';
 import { SHINY_SEEDS } from '../core/shiny';
 import { cueSpan, earliestReachable, reachability, RUN_MARGIN_MS } from '../core/scheduler';
 import { runCharacter, type RunCues, type RunAction, type RunState } from '../state/run';
@@ -81,7 +82,9 @@ export function TargetStep(props: {
   const { interval, beeps } = props.cues;
   const span = cueSpan(interval, beeps);
   const win = useMemo(() => windowFor(t), [t]);
-  const identity = JSON.stringify([character, t, win.lo, win.hi]);
+  const wanted = wantedSeeds(s.plan.natures); // undefined: any nature
+  const noNatures = s.plan.natures.length === 0;
+  const identity = JSON.stringify([character, t, win.lo, win.hi, wanted ?? null]);
 
   // Scores per starter and clock, kept while the character and technique stay the same.
   const [scores, setScores] = useState<{ identity: string; rows: Record<string, ComboRows['rows']> }>({ identity, rows: {} });
@@ -126,6 +129,7 @@ export function TargetStep(props: {
   useEffect(() => { if (autoView === null && pref !== null) setAuto({ key: viewKey, view: needAll && !s.settled ? 'options' : 'targets' }); }, [pref !== null, viewKey]);
 
   const missing = STARTERS.flatMap((st) => CLOCKS.map((c) => ({ starter: st, clock: c })))
+    .filter(() => !noNatures)
     .filter((x) => (needAll || comboKey(x.starter, x.clock) === prefKey) && rows[comboKey(x.starter, x.clock)] === undefined);
   const missingKey = missing.map((x) => comboKey(x.starter, x.clock)).join(',');
 
@@ -133,7 +137,7 @@ export function TargetStep(props: {
     if (missing.length === 0) return;
     setError(null);
     setProgress({ done: 0, total: 1 });
-    const running = props.runner({ character, combos: missing, lo: win.lo, hi: win.hi }, (p) => setProgress(p));
+    const running = props.runner({ character, combos: missing, lo: win.lo, hi: win.hi, ...(wanted ? { want: wanted } : {}) }, (p) => setProgress(p));
     job.current = running;
     running.done.then(
       (result) => {
@@ -243,10 +247,18 @@ export function TargetStep(props: {
   const staleOptions = alternatives?.some(passed) ?? false;
   const sameWindow = t.windowMinutes[0] === DEFAULT_TECHNIQUE.windowMinutes[0] && t.windowMinutes[1] === DEFAULT_TECHNIQUE.windowMinutes[1];
 
+  // Every combination is scored and none has a target for the desired natures.
+  const noneDesired = wanted !== undefined && !noNatures && alternatives !== null && alternatives.every((o) => o.best === null);
+
+  // The current starter and clock have no target but another combination has. The app cannot know what is already chosen in the game.
+  const currentDead = !noNatures && pref !== null && pref.best === null && (alternatives?.some((o) => o.best !== null) ?? false);
+
   return (
     <div class="stack">
       <p class="mute">Play times here are for your game save's clock (using {sameWindow ? 'the default' : 'your'} {t.windowMinutes[0]}–{t.windowMinutes[1]}min window in Settings), not time since power-on.</p>
       {s.dropped ? <p class="notice" data-testid="target-dropped">{targetDropped(s.dropped)}</p> : null}
+      {wanted && !noNatures ? <p data-testid="desired-line">Showing targets for {natureNames(wanted)} only.</p> : null}
+      {noNatures ? <p class="notice" role="status">No desired natures are ticked. Tick at least one in the Plan step.</p> : null}
       {farCue ? (
         <p class="notice" role="status" data-testid="far-cue">
           The TID frame may be wrong: frame {id.frame} is <span class="mono">{formatStopwatch(frameMs)}</span> after power-on, far later than the timer reads. Use "change" on the TID step to check the TID and SID.
@@ -263,13 +275,21 @@ export function TargetStep(props: {
         </div>
       ) : null}
 
-      {!windowPassed && pref ? (
+      {!windowPassed && noneDesired ? (
+        <div class="notice stack" role="status" data-testid="no-desired">
+          <p>No starter and clock can reach {natureNames(wanted!)} with this TID in the time left.</p>
+          <p>Change the desired natures in the Plan step, or start over for a new TID.</p>
+          <div class="row"><button type="button" class="btn primary" onClick={() => dispatch({ type: 'reset' })}>Start over</button></div>
+        </div>
+      ) : null}
+
+      {!windowPassed && !noNatures && pref ? (
         <div class="card capped">
         <div class="path-title" data-testid="path-banner">
           <b>{s.plan.starter} · {s.plan.clock}</b>
           {pref.best === null
             ? <><span class="tag high">No target</span>
-            <span class="mute small">No reachable play time reaches a shiny in {t.windowMinutes[0]}–{t.windowMinutes[1]}min.</span></>
+            <span class="mute small">No reachable play time reaches {wanted ? 'a desired nature' : 'a shiny'} in {t.windowMinutes[0]}–{t.windowMinutes[1]}min.</span></>
             : <><span class={`tag ${RISK_TAG[riskLevel(1 - pref.success)]}`.trim()}>{RISK_NAME[riskLevel(1 - pref.success)]} risk</span><InfoTip text={RISK_TIP} />
             <span class="mute small">Path risk {RISK_NAME[pathRisk(pref.score)]}. Faint risk {RISK_NAME[riskLevel(pref.faint)]} (against {rivalName(s.plan.gender)}'s {pref.rival}).</span></>}
           {view === 'targets'
@@ -279,10 +299,19 @@ export function TargetStep(props: {
         </div>
       ) : null}
 
+      {!windowPassed && currentDead ? (
+        <div class="notice stack" role="status" data-testid="current-dead">
+          <p>{s.plan.starter} · {s.plan.clock} can't reach {wanted ? natureNames(wanted) : 'a shiny'} in the time left. Only switch if you haven't chosen these in the game yet. If you have, {wanted ? 'start over, or add more desired natures' : 'start over'}.</p>
+          <div class="row"><button type="button" class="btn" onClick={() => dispatch({ type: 'reset' })}>Start over</button></div>
+        </div>
+      ) : null}
+
       {view === 'options' && needAll && alternatives === null && !error ? <p class="mute">Scoring the other starter and clock combinations…</p> : null}
-      {view === 'options' && alternatives ? (() => {
+      {view === 'options' && alternatives && !noneDesired && !noNatures ? (() => {
         const shown = alternatives.filter((o) => o.best !== null || (o.starter === s.plan.starter && o.clock === s.plan.clock)); // a combination with no way to a shiny seed at all is no option
-        const chosen = shown.find((o) => comboKey(o.starter, o.clock) === (altPick ?? prefKey)) ?? null;
+        // With no target for the current choice, the best one that has a target (they are ranked) is picked to start with.
+        const fallback = currentDead ? shown.find((o) => o.best !== null) : undefined;
+        const chosen = shown.find((o) => comboKey(o.starter, o.clock) === (altPick ?? (fallback ? comboKey(fallback.starter, fallback.clock) : prefKey))) ?? null;
         const chosenIsCurrent = chosen !== null && chosen.starter === s.plan.starter && chosen.clock === s.plan.clock;
         return (
         <>
@@ -325,8 +354,8 @@ export function TargetStep(props: {
         );
       })() : null}
 
-      {view === 'targets' && prefRows ? (
-        list.length === 0 ? <p class="notice" role="status">No reachable play time reaches a shiny for this starter and clock in the window.</p> : (
+      {view === 'targets' && prefRows && !noneDesired && !noNatures ? (
+        list.length === 0 ? <p class="notice" role="status">No reachable play time reaches {wanted ? natureNames(wanted) : 'a shiny'} for this starter and clock in the window.</p> : (
           <div class="capped stack">
           <div class="row note-row list-head">
             <div class="list-title">

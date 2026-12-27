@@ -9,6 +9,8 @@ export interface PlanJob {
   /** Inclusive play-time window in frames. */
   lo: number;
   hi: number;
+  /** Desired shiny seeds (SPEC 5.4d). Left out: any of the nine. */
+  want?: readonly number[] | undefined;
 }
 
 /**
@@ -34,7 +36,7 @@ export function* runPlanJob(job: PlanJob): Generator<Progress, ComboRows[]> {
   const n = job.combos.length;
   for (let i = 0; i < n; i++) {
     const { starter, clock } = job.combos[i]!;
-    const g = scoreWindow({ ...job.character, starter, clock }, job.lo, job.hi);
+    const g = scoreWindow({ ...job.character, starter, clock }, job.lo, job.hi, job.want);
     let s = g.next();
     while (!s.done) { yield { done: i * 1000 + (1000 * s.value.done) / s.value.total, total: n * 1000 }; s = g.next(); }
     out.push({ starter, clock, rows: s.value.map((r) => ({

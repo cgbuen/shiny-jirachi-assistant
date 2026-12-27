@@ -4,6 +4,7 @@ import { bestNudgeAt } from '../core/planner';
 import { readAll, writeSection, type KeyValueStore } from '../state/persist';
 import { parseLastAim, type LastAim } from '../state/identify';
 import { runCharacter, type RunState } from '../state/run';
+import { aimWant } from '../state/run-aim';
 import type { CueMode } from '../cues/gating';
 
 const SECTION = 'lastAim';
@@ -22,7 +23,7 @@ export function useLastAim(store: KeyValueStore | undefined, run: RunState, used
     if (frames === null) return;
     armedSeen.current = true;
     const seen = { zigzagoon, wurmple, wingull };
-    const nudge = bestNudgeAt(runCharacter(run), outcomeFor(seen), frames, run.want ?? undefined);
+    const nudge = bestNudgeAt(runCharacter(run), outcomeFor(seen), frames, aimWant(run));
     // No nudge for what was met means this Run has no aimed seed. Keeping the last Run's would send Identify to the wrong one.
     setAim((a) => {
       if (!nudge) return null;

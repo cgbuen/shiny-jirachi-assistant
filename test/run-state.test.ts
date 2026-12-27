@@ -57,7 +57,7 @@ describe('Run steps', () => {
     const s = run(started(), { type: 'pickId', row: ROW });
     expect(identityLocked(s)).toBe(true);
     const t = run(s, { type: 'plan', patch: { name: 'ＡＡ', gender: 'Girl', starter: 'Mudkip', clock: 'XX:01-59' } });
-    expect(t.plan).toEqual({ name: 'ＺＺＺ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:01-59' });
+    expect(t.plan).toEqual({ name: 'ＺＺＺ', gender: 'Boy', starter: 'Mudkip', clock: 'XX:01-59', natures: DEFAULT_RUN_PLAN.natures });
   });
 
   it('name and gender are still editable before the TID, even after Start', () => {
@@ -241,7 +241,7 @@ describe('Run character and saved plan', () => {
 
   it('reads a saved plan field by field', () => {
     expect(parsePlan(undefined)).toEqual(DEFAULT_RUN_PLAN);
-    expect(parsePlan({ name: 'ＺＺ', gender: 'Girl', starter: 'Mudkip', clock: '00:00' })).toEqual({ name: 'ＺＺ', gender: 'Girl', starter: 'Mudkip', clock: '00:00' });
+    expect(parsePlan({ name: 'ＺＺ', gender: 'Girl', starter: 'Mudkip', clock: '00:00' })).toEqual({ name: 'ＺＺ', gender: 'Girl', starter: 'Mudkip', clock: '00:00', natures: DEFAULT_RUN_PLAN.natures });
     expect(parsePlan({ name: 'abc', gender: 'x', starter: 'Pikachu', clock: 5 })).toEqual(DEFAULT_RUN_PLAN); // not in the character table
     expect(parsePlan({ name: 'ＺＺＺＺＺＺＺＺ' }).name).toBe(''); // 8 characters
     expect(parsePlan({ name: 'ＺＺＺＺＺＺＺ' }).name).toBe('ＺＺＺＺＺＺＺ');

@@ -41,14 +41,16 @@ function toTid() {
 }
 
 describe('Plan step', () => {
-  it('is the first tab and holds only name, gender, starter and clock', () => {
+  it('is the first tab and holds only name, gender, starter, clock and desired natures', () => {
     render(<App store={memoryStore()} />);
     expect(screen.getByRole('tab', { name: 'Run', selected: true })).toBeTruthy();
     const plan = stepEl('plan');
     expect(within(plan).getByLabelText('Name characters', { selector: '[role=group]' })).toBeTruthy();
     expect(within(plan).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(
       ['Boy', 'Girl', 'XX:00', 'XX:01-59', '00:00', 'Treecko', 'Torchic', 'Mudkip']);
-    expect(plan.querySelectorAll('input[type=checkbox]').length).toBe(0);
+    // The only checkboxes are the nine desired natures (no encounters or options here).
+    expect(plan.querySelectorAll('input[type=checkbox]').length).toBe(9);
+    expect(plan.querySelectorAll('[data-testid=desired-natures] input[type=checkbox]').length).toBe(9);
     expect(plan.textContent).not.toMatch(/Frame type|Text speed/);
   });
 

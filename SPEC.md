@@ -174,12 +174,26 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
   | ECDD | Docile | 19/7/10/19/10/16 | Ganlon |
   | F500 | Careful | 10/0/10/10/26/12 | Salac |
 
-  The About tab shows this table. There is no filter by nature or IVs in version 1 (any of the nine is accepted); a per-seed "accept" tick could be added later.
+  The About tab shows this table. By default any of the nine is accepted. The player can narrow this by nature (5.4d); there is no filter by IVs.
 - Search: every `j` in `[min, max]` (inclusive, clamped to 0 and 215,999) whose `checksum(j)` is a shiny seed, for the current character. Input is whole minutes, so the range is `[minMin*3600, maxMin*3600 + 3599]`.
 - "Also change the options": repeat for all 1440 combinations of text speed (3), battle scene (2), style (2), sound (2), button mode (3), frame type (20). Each result lists the changes as text, for example `Frame type → 5`.
 - Order: earliest first, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3s on a recent laptop (the native app takes 0.7s).
 - **Worker risk:** Chrome blocks workers loaded from a `file://` URL. The plan's first task is a spike (inline Blob worker versus chunked main-thread search); the spec requires only that the UI stay responsive and the page work from `file://`.
 - A selected target can be copied into the Calculator's working copy ("Use this target": play time and options). The Run screen uses the planner's list (5.4a), not this tab.
+
+### 5.4d Desired natures
+
+For a player collecting particular Jirachi. The nine shiny seeds have nine different natures, so picking natures is picking seeds.
+
+- **Control.** On the Plan step, under Preferred starter, a closed `<details>` whose summary reads "Desired natures: any", the names ("Desired natures: Jolly, Timid") or, with three or more, "Desired natures: 6 of 9" ("none" with nothing ticked). Inside: All and None buttons and nine checkboxes, alphabetical, in three columns, each a target at least 44px tall.
+- **State.** Part of the saved plan, so it lasts across attempts and reloads. The default is all nine. A saved value that is missing or unusable reads as all nine.
+- **None ticked.** The Plan cannot be confirmed and Start is disabled; the reason is shown.
+- **Changes.** Allowed until commit (the game does not fix it). A change clears a picked target and goes back to the Target step.
+- **Effect.** Run tab only (the Calculator and Identify are unchanged). With fewer than nine ticked, every search, score, coverage, list, starter and clock alternative, Nudge, re-aim and logged aim counts only the desired seeds. No Nudge or re-aim may land on a seed that is not desired. The Target step's single-nature choice offers only desired natures.
+- **Shown.** The collapsed Plan row adds the names, or "6 natures" with three or more (nothing with all nine). The Target step says which natures its targets are for.
+- **Downsides.** A line inside the control says that fewer natures means fewer targets, so the starter or clock may need to change, the risk may be higher, or the run may need starting over.
+- **Current choice has no target.** When the current starter and clock have none but another combination does, the Target step says so: switch only if starter and clock are not yet chosen in the game (the app cannot know), otherwise start over or add natures. It offers Start over, and the options view preselects the best combination that has a target. This applies with all nine ticked too.
+- **Nothing reaches them.** When no starter and clock has a target for the desired natures, the Target step says so and offers Start over (a new TID) or changing the natures. How often this happens, from a simulation of 40 random TID and SID pairs over 7 to 10 minutes: with one desired nature, the current starter and clock had any target in 27% of cases and at least one of the nine combinations in 98%.
 
 ### 5.4a Planner, path finder and Nudge
 Built on the checksum (5.3) and the target search (5.4); pure functions in `src/core/planner.ts`.

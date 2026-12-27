@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { formatPlayTime, hex4 } from '../core/checksum';
 import { spreadOf } from '../core/jirachi';
+import { planRowNatures } from '../core/desired';
 import type { Attempt } from '../core/attemptlog';
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
@@ -58,7 +59,7 @@ export function Run(props: {
   const now = useNow(running && !s.armed, s.step === 'target' || s.step === 'arm' ? 200 : 50);
   const elapsed = s.startedAt === null ? 0 : now - s.startedAt;
   const p = s.plan;
-  const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}`;
+  const planSummary = `${Array.from(p.name).length ? p.name : 'no name'} · ${p.gender.toLowerCase()} · ${p.starter} · ${p.clock}${planRowNatures(p.natures) ? ` · ${planRowNatures(p.natures)}` : ''}`;
 
   // The shiny seeds (with natures) the chosen target can reach, for the Target row's summary once it is picked.
   const seedText = useMemo(() => {

@@ -6,6 +6,7 @@ import { CHARSET } from '../core/charset';
 import { DEFAULT_CHARACTER, MAX_NAME_LENGTH, type Character, type Clock, type Gender, type Starter } from '../core/checksum';
 import { CLOCKS, STARTERS } from '../core/pathfinder';
 import { START_OPTIONS } from '../core/planner';
+import { SHINY_SEEDS } from '../core/shiny';
 import type { IdRow } from '../core/gen3';
 import { NOTHING_SEEN, type Seen } from '../core/nudge';
 import { offsetMs, type PlanConstants } from '../core/flowplan';
@@ -14,12 +15,16 @@ import {
   type VariableConfig, type VariableState,
 } from '../core/scheduler';
 
-export interface RunPlan { name: string; gender: Gender; starter: Starter; clock: Clock }
+export interface RunPlan {
+  name: string; gender: Gender; starter: Starter; clock: Clock;
+  /** Desired natures (SPEC 5.4d), as their shiny seeds, ascending. All nine: any will do. */
+  natures: readonly number[];
+}
 export type RunStep = 'plan' | 'start' | 'tid' | 'target' | 'arm';
 
-export const DEFAULT_RUN_PLAN: RunPlan = { name: '', gender: 'Boy', starter: 'Torchic', clock: 'XX:00' };
+export const DEFAULT_RUN_PLAN: RunPlan = { name: '', gender: 'Boy', starter: 'Torchic', clock: 'XX:00', natures: SHINY_SEEDS };
 
-export type Dropped = 'starter' | 'clock' | 'starter and clock';
+export type Dropped = 'starter' | 'clock' | 'starter and clock' | 'natures';
 
 /** What has been changed since the target was cleared, counting this change. */
 function droppedBy(before: Dropped | null, starter: boolean, clock: boolean): Dropped | null {
@@ -91,24 +96,30 @@ export type RunAction =
   | { type: 'finish' }
   | { type: 'reset' };
 
-/** Name and gender are fixed in the game once the TID exists. Starter and clock stay open until arming. */
+/** Name and gender are fixed in the game once the TID exists. Starter, clock and desired natures stay open until arming. */
 export const identityLocked = (s: RunState): boolean => s.id !== null;
 export const choicesLocked = (s: RunState): boolean => s.armed;
 /** The other tabs are shut from Start (the console is running) until the armed timer ends. */
 export const tabsLocked = (s: RunState): boolean => s.startedAt !== null && !s.finished;
 
-export const planReady = (p: RunPlan): boolean => Array.from(p.name).length > 0;
+export const planReady = (p: RunPlan): boolean => Array.from(p.name).length > 0 && p.natures.length > 0;
 
 export function runReducer(s: RunState, a: RunAction): RunState {
   switch (a.type) {
     case 'plan': {
       const patch: Partial<RunPlan> = {};
       if (!identityLocked(s)) { if (a.patch.name !== undefined) patch.name = a.patch.name; if (a.patch.gender !== undefined) patch.gender = a.patch.gender; }
-      if (!choicesLocked(s)) { if (a.patch.starter !== undefined) patch.starter = a.patch.starter; if (a.patch.clock !== undefined) patch.clock = a.patch.clock; }
+      if (!choicesLocked(s)) { if (a.patch.starter !== undefined) patch.starter = a.patch.starter; if (a.patch.clock !== undefined) patch.clock = a.patch.clock; if (a.patch.natures !== undefined) patch.natures = a.patch.natures; }
       const plan = { ...s.plan, ...patch };
       // A target was chosen for the old starter and clock, so it no longer applies.
       const moved = plan.starter !== s.plan.starter || plan.clock !== s.plan.clock;
       if (moved && (s.step === 'arm' || s.step === 'target') && !s.armed) return { ...s, plan, target: null, armError: null, step: 'target', settled: false, dropped: s.target !== null || s.dropped !== null ? droppedBy(s.dropped, plan.starter !== s.plan.starter, plan.clock !== s.plan.clock) : null };
+      // Nor to other natures. A nature picked with it goes too.
+      if (plan.natures.join() !== s.plan.natures.join() && !s.armed) {
+        const next = { ...s, plan, want: null };
+        if (s.step !== 'arm' && s.step !== 'target') return next;
+        return { ...next, target: null, armError: null, step: 'target', settled: false, dropped: s.target !== null ? 'natures' : s.dropped };
+      }
       return { ...s, plan };
     }
     case 'confirmPlan':
@@ -179,6 +190,13 @@ export function runCharacter(s: RunState): Character {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** A saved empty list is the player's own choice and stays. Anything else with no known seed reads as all nine. */
+function parseNatures(raw: unknown): readonly number[] {
+  if (!Array.isArray(raw)) return SHINY_SEEDS;
+  const known = SHINY_SEEDS.filter((s) => raw.includes(s));
+  return known.length > 0 || raw.length === 0 ? known : SHINY_SEEDS;
+}
+
 /** Read a saved plan. Anything missing or unusable falls back to the default for that field. */
 export function parsePlan(raw: unknown): RunPlan {
   const d = DEFAULT_RUN_PLAN;
@@ -190,5 +208,6 @@ export function parsePlan(raw: unknown): RunPlan {
     gender: raw.gender === 'Boy' || raw.gender === 'Girl' ? raw.gender : d.gender,
     starter: STARTERS.find((x) => x === raw.starter) ?? d.starter,
     clock: CLOCKS.find((x) => x === raw.clock) ?? d.clock,
+    natures: parseNatures(raw.natures),
   };
 }
