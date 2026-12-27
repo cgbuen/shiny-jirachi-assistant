@@ -78,7 +78,7 @@ export function About() {
           <p>Unofficial fan tool, not affiliated with Nintendo, Game Freak, Creatures Inc., or The Pokemon Company.</p>
         </Card>
         <Card title="Support my work">
-          <p>This tool is free to use, and if it helped you, consider supporting me by looking through my <a href="#" target="_blank" rel="noopener noreferrer">web store</a>.</p>
+          <p>This tool is free to use, and if it helped you, consider supporting me by visiting my <a href="https://store.cgbuen.io" target="_blank" rel="noopener noreferrer">store</a>.</p>
         </Card>
       </div>
     </>
@@ -151,7 +151,7 @@ export function HowItWorks() {
             <li>The IVs of the rival's starter are all 0, and the game is written in a way that its nature is determined by the rival's name and gender.</li>
             <li>The rival's battle strategy picks moves by a score. A rival Treecko often uses Leer while your HP is above 70%, which lowers your Defense. A rival Torchic or Mudkip rarely uses Growl. The rival always prioritizes a move that would knock you out.</li>
             <li>In a wild encounter battle, you are intended to always run, which is always successful if your starter's Speed stat is equal to or higher than the opposing Pokemon's. Otherwise, the chance to escape starts low and rises a little with each failed attempt, but each failed attempt gives the opposing Pokemon a free attack. Torchic often cannot outspeed Wingull, which adds a lot of faint risk for Torchic, a little for Mudkip and none for Treecko.</li>
-            <li>The table below comes from simulating 100,000 runs for each of the 8 encounter combinations, for each starter and gender. In every simulated run you never heal, only use attacking moves in the rival battle (as in mashing A), and run from every wild encounter. Misses and critical hits are included. The results are added up by how likely each combination is:</li>
+            <li>The table below comes from simulating 100,000 runs for each of the 8 encounter combinations, for each starter and character gender. In every simulated run you never heal, only use attacking moves in the rival battle (as in mashing A), and run from every wild encounter. Misses and critical hits are included. The results are added up by how likely each combination is:</li>
           </ul>
           <FaintTable />
         </Card>

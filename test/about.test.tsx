@@ -77,11 +77,12 @@ describe('About tab', () => {
     expect(art.href).toBe('https://creativecommons.org/licenses/by-nc-nd/4.0/');
   });
 
-  it('has a Support my work card with the web store link, opening in a new tab', () => {
+  it('has a Support my work card with the store link, opening in a new tab', () => {
     const about = open();
     const card = about.getByRole('heading', { name: 'Support my work' }).closest('section')!;
-    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting me by looking through my web store.');
-    const link = within(card).getByRole('link', { name: 'web store' }) as HTMLAnchorElement;
+    expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting me by visiting my store.');
+    const link = within(card).getByRole('link', { name: 'store' }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('https://store.cgbuen.io');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
   });
