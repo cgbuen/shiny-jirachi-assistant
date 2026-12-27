@@ -69,10 +69,12 @@ function damage(att, def, mv, ai) {
   if (mv[3] !== 'p' && mv[3] !== 's') return 0;
   if (!ai && ri(100) >= mv[2]) return 0;
   const phys = mv[3] === 'p';
-  const A = Math.max(1, Math.floor((phys ? att.atk : att.spa) * (phys ? stageMul(att.aStage) : 1)));
-  const D = Math.max(1, Math.floor(phys ? def.def * stageMul(def.dStage) : def.spd));
+  // A critical hit ignores the attacker's lowered Attack and the defender's raised Defense (pokeruby src/calculate_base_damage.c).
+  const crit = !ai && ri(16) === 0;
+  const A = Math.max(1, Math.floor((phys ? att.atk : att.spa) * (phys ? stageMul(crit && att.aStage < 0 ? 0 : att.aStage) : 1)));
+  const D = Math.max(1, Math.floor(phys ? def.def * stageMul(crit && def.dStage > 0 ? 0 : def.dStage) : def.spd));
   let d = Math.floor(Math.floor(Math.floor(2 * att.level / 5 + 2) * mv[1] * A / D) / 50) + 2;
-  if (!ai && ri(16) === 0) d *= 2;
+  if (crit) d *= 2;
   if (TYPES[att.species].includes(mv[4])) d = Math.floor(d * 3 / 2);
   d = Math.floor(d * eff(mv, TYPES[def.species]));
   d = Math.floor(d * (ai ? ai : 85 + ri(16)) / 100);
@@ -154,7 +156,7 @@ function sequence() {
   for (const route of [101, 103]) {
     for (let i = 0; i < TILES[route]; i++) if (rand() < (i === 0 ? ENTRY * STEP : STEP)) out.push([roll(route === 101 ? R101 : R103), route]);
   }
-  while (out.length < REQUIRED) out.push([roll(R101), 101]);
+  while (out.length < REQUIRED) out.push([roll(R101), 101, true]); // a top-up battle, met on Route 101 on the way back
   return out;
 }
 const keyOf = (seq) => [['Zigzagoon', 'Z'], ['Wurmple', 'W'], ['Wingull', 'G']].filter(([s]) => seq.some((e) => e[0] === s)).map(([, c]) => c).join('');
@@ -167,6 +169,7 @@ while ([...pool.values()].some((v) => v.length < SAMPLES)) {
   if (v.length < SAMPLES) v.push(seq);
 }
 
+// The player's starter starts the run at full HP: the game heals it after the opening battle against Poochyena, before any wild grass.
 const table = {};
 for (const gender of ['Boy', 'Girl']) {
   table[gender] = {};
@@ -176,11 +179,14 @@ for (const gender of ['Boy', 'Girl']) {
       for (const seq of pool.get(k)) {
         const me = mon(starter, 5);
         const rival = mon(RIVAL[starter], 5, RIVAL_NATURE[gender][RIVAL[starter]]);
-        let ok = rivalBattle(me, rival);
-        for (let i = 0; ok && i < seq.length; i++) {
-          const [sp, route] = seq[i], [lo, hi] = LEVELS[route];
-          ok = wildBattle(me, mon(sp, lo + ri(hi - lo + 1)));
-        }
+        // The real order: the grass on the way out (Route 101, then 103), the rival at the north end of Route 103, then any top-up
+        // battles on Route 101 on the way back. The starter is not healed between them. Stat stages reset when a battle ends.
+        const wild = ([sp, route]) => { const [lo, hi] = LEVELS[route]; return wildBattle(me, mon(sp, lo + ri(hi - lo + 1))); };
+        let ok = true;
+        for (const e of seq) if (ok && !e[2]) ok = wild(e);
+        me.aStage = 0; me.dStage = 0;
+        if (ok) ok = rivalBattle(me, rival);
+        for (const e of seq) if (ok && e[2]) ok = wild(e);
         if (!ok) faint++;
       }
       return Math.round(faint / SAMPLES * 10000) / 10000;

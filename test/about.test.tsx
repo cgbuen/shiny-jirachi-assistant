@@ -87,13 +87,16 @@ describe('About tab', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
   });
 
-  it('puts the game notes in two cards, with the known limits as a notice at the end of During the run', () => {
+  it('puts the game notes in two cards, with the known limits as a plain subheading and paragraph at the end of During the run', () => {
     const about = open();
     const run = about.getByRole('heading', { name: 'During the run' }).closest('section')!;
-    const notice = run.querySelector('.notice.quiet[role=note]')!;
-    expect(notice.querySelector('.group-title')!.textContent).toBe('Known limits');
-    expect(notice.textContent).toContain('Follow the steps above and nothing else');
-    expect(run.lastElementChild).toBe(notice); // after the steps it refers to
+    const title = [...run.querySelectorAll('.group-title')].find((e) => e.textContent === 'Known limits')!;
+    expect(title).toBeTruthy();
+    const para = title.nextElementSibling!;
+    expect(para.textContent).toContain('Follow the steps above and nothing else');
+    expect(run.lastElementChild).toBe(para); // after the steps it refers to
+    expect(run.querySelector('.notice')).toBeNull(); // no box around it
+    expect(para.querySelector('.info')!.getAttribute('aria-label')).toContain('once every frame'); // why a detour shifts the timing
     expect(about.getByRole('heading', { name: 'Before you start' }).closest('section')!.querySelector('.notice')).toBeNull();
   });
 
@@ -141,7 +144,14 @@ describe('risk level notes', () => {
     expect(order).toEqual(['How a run is planned', 'What the risk level means', 'Path risk', 'Faint risk', 'Shiny seeds', 'Sources']); // reading order
     // the faint table is computed from the model: Mudkip is about 12% for either rival (shown to a tenth), and a girl's Treecko is the riskiest
     const rows = within(how.getByRole('region', { name: 'Faint risk by starter' })).getAllByRole('row').map((r) => r.textContent);
-    expect(rows).toEqual(["StarterRival's PokemonBoy (vs May)Girl (vs Brendan)", 'MudkipTreecko11.9%11.8%', 'TorchicMudkip31.9%25.7%', 'TreeckoTorchic23.0%45.7%']);
+    expect(rows).toEqual(["StarterRival's PokemonBoy (vs May)Girl (vs Brendan)", 'MudkipTreecko12.0%11.8%', 'TorchicMudkip31.7%25.6%', 'TreeckoTorchic22.9%45.6%']);
+    // two tooltips hold the decomp detail next to the bullets they explain
+    const tips = how.getAllByRole('note').map((n) => n.getAttribute('aria-label') ?? '');
+    expect(tips.some((t) => t.includes('0x78 for May or 0x88 for Brendan') && t.includes('remainder of that number divided by 25'))).toBe(true);
+    expect(tips.some((t) => t.includes('320 out of 2880') && t.includes('6.7%'))).toBe(true);
+    expect(tips.some((t) => t.includes('Speed times 128 divided by its Speed') && t.includes('battle_main.c (TryRunFromBattle)'))).toBe(true);
+    expect(tips.some((t) => t.includes("score that starts at 100") && t.includes('battle_ai_scripts.s'))).toBe(true);
+    expect(tips.some((t) => t.includes('1 in 16') && t.includes('85% to 100%'))).toBe(true);
     // the encounter combination table is computed from the model, one row per outcome, summing to 100%
     const combos = within(how.getByRole('region', { name: 'Chance of each encounter combination' })).getAllByRole('row').map((r) => r.textContent);
     expect(combos).toHaveLength(9);
