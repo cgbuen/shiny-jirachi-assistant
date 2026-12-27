@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import logo from './assets/logo.png';
 import { About, HowItWorks } from './ui/about';
 import { Calculator } from './ui/calculator';
+import { NewHere } from './ui/new-here';
 import { Run } from './ui/run';
 import { useRun } from './ui/use-run';
 import { useRunAnnouncement } from './ui/announce';
@@ -99,8 +100,11 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
     ...(lastAim ? { ...lastAim.options, seenZigzagoon: lastAim.seen.zigzagoon, seenWurmple: lastAim.seen.wurmple, seenWingull: lastAim.seen.wingull } : {}),
   };
   const panels: Record<TabId, () => ComponentChildren> = {
-    run: () => <Run state={run} dispatch={dispatch} onLog={log.add} inLog={(id) => log.attempts.some((a) => a.id === id)} onIdentify={() => setTab('identify')} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
-      {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />,
+    run: () => <>
+      {!tabsLocked(run) && <NewHere store={store} onOpenAbout={() => setTab('about')} />}
+      <Run state={run} dispatch={dispatch} onLog={log.add} inLog={(id) => log.attempts.some((a) => a.id === id)} onIdentify={() => setTab('identify')} cue={runCue} plan={settings.plan} cues={settings.runCues} technique={technique}
+      {...(props.planRunner ? { runner: props.planRunner } : {})} {...optional} />
+    </>,
     calculator: () => <Calculator store={store} plan={settings.plan} runner={props.runner ?? workerRunner} run={{
       character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),

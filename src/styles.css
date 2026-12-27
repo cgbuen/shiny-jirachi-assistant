@@ -94,6 +94,8 @@ main:focus { outline: none; }
 .table-count { max-inline-size: none; text-align: right; margin: 0 0 var(--s1); } /* the row count, just above its table */
 .hit-row { align-items: flex-start; }
 .far td, tr.dim:not(.sel) td { color: var(--mute); }
+.new-here { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
+.new-here p { margin: 0; flex: 1 1 16em; }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); row-gap: var(--s4); } /* stacked cards are one card gap apart, as in the columns above */
