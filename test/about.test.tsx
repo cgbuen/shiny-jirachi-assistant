@@ -82,6 +82,11 @@ describe('About tab', () => {
     const about = open();
     const card = about.getByRole('heading', { name: 'Support this project' }).closest('section')!;
     expect(card.textContent).toContain('This tool is free to use, and if it helped you, consider supporting the project by visiting my store.');
+    expect(card.textContent).toContain("For feedback or suggestions, DM me on Discord at cgbuen or file an issue on GitHub, and at the very least I'll respond in my head.");
+    const issues = within(card).getByRole('link', { name: 'file an issue' }) as HTMLAnchorElement;
+    expect(issues.href).toBe('https://github.com/cgbuen/shiny-jirachi-assistant/issues');
+    expect(issues.target).toBe('_blank');
+    expect(issues.rel).toContain('noopener');
     const link = within(card).getByRole('link', { name: 'store' }) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('https://store.cgbuen.io');
     expect(link.getAttribute('target')).toBe('_blank');

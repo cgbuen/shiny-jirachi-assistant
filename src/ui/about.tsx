@@ -90,6 +90,7 @@ export function About() {
         </Card>
         <Card title="Support this project">
           <p>This tool is free to use, and if it helped you, consider supporting the project by visiting my <a href="https://store.cgbuen.io" target="_blank" rel="noopener noreferrer">store</a>.</p>
+          <p>For feedback or suggestions, DM me on Discord at cgbuen or <a href="https://github.com/cgbuen/shiny-jirachi-assistant/issues" target="_blank" rel="noopener noreferrer">file an issue</a> on GitHub, and at the very least I'll respond in my head.</p>
         </Card>
       </div>
     </>
