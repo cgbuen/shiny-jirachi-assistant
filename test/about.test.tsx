@@ -54,7 +54,7 @@ describe('About tab', () => {
       'FlowTimer · stringflow',
       'YouTube guide · Professor Rex',
       'YouTube guide · Papa Jefe',
-      'Dissembled Bonus Disc binary post · DRayX17',
+      'Disassembled Bonus Disc binary post · DRayX17',
       'pokeruby · pret & more contributors',
       'Bulbapedia',
       'Serebii',

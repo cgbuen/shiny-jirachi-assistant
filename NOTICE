@@ -59,6 +59,26 @@ Jirachi_Search, Jirachi_Identifier and Jirachi_Spreads.txt
   not confirmed. No code from them is included. Their results were used to check
   the Identify tab.
 
+pokeruby (pret), https://github.com/pret/pokeruby
+  A disassembly of Pokemon Ruby and Sapphire. It has no license file. The wild
+  encounter rule, the rival's party and nature, the escape rule, the battle AI
+  scoring and the damage formula were read from it and written again as a new
+  implementation (src/core/score.ts and tools/gen-survival.mjs). No file or code
+  of pokeruby is included.
+
+Serebii and Bulbapedia
+  Base stats, moves and encounter odds were checked against these sites. No text
+  from them is included.
+
+YouTube guide by Professor Rex, https://www.youtube.com/watch?v=ZyXQyMUs8S8
+  A video guide to the method. It is credited as a source. No text, code or
+  footage from it is included.
+
+Disassembled Bonus Disc binary post by DRayX17,
+https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/
+  A post about the disassembled Bonus Disc binary. It is credited as a source.
+  No text or code from it is included.
+
 --------------------------------------------------------------------------------
 Third party software included in the built page
 --------------------------------------------------------------------------------

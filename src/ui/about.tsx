@@ -182,7 +182,7 @@ export function HowItWorks() {
             <li><a href="https://github.com/stringflow/FlowTimer-Java">FlowTimer</a> · stringflow</li>
             <li><a href="https://www.youtube.com/watch?v=ZyXQyMUs8S8">YouTube guide</a> · Professor Rex</li>
             <li><a href="https://www.youtube.com/watch?v=mCVlYlHl4TI">YouTube guide</a> · Papa Jefe</li>
-            <li><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Dissembled Bonus Disc binary post</a> · DRayX17</li>
+            <li><a href="https://www.reddit.com/r/pokemonrng/comments/fk7fve/wishmkr_jirachi_rng/">Disassembled Bonus Disc binary post</a> · DRayX17</li>
             <li><a href="https://github.com/pret/pokeruby">pokeruby</a> · pret & more contributors</li>
             <li><a href="https://bulbapedia.bulbagarden.net/">Bulbapedia</a></li>
             <li><a href="https://www.serebii.net/">Serebii</a></li>
