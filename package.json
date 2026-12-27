@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "GPL-2.0-or-later",
+  "author": "cgbuen",
   "type": "module",
   "description": "Web app (with an optional single-file offline build) for the dead-battery Ruby/Sapphire shiny WISHMKR Jirachi workflow.",
   "scripts": {
