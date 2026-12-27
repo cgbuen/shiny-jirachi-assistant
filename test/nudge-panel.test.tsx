@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { App } from '../src/app';
 import { playTimeFrames } from '../src/core/checksum';
-import { DEFAULT_TECHNIQUE, bestNudgeAt, OUTCOMES, type Technique } from '../src/core/planner';
+import { DEFAULT_TECHNIQUE, bestNudgeAt, nearestNudgeTime, OUTCOMES, type Technique } from '../src/core/planner';
 import { nudgeRows } from '../src/core/nudge';
 import { spreadOf } from '../src/core/jirachi';
 import { SHINY_SEEDS } from '../src/core/shiny';
@@ -85,6 +85,7 @@ describe('Nudge panel with a nature asked for', () => {
 });
 
 describe('Nudge panel', () => {
+  const reachedAtP = SHINY_SEEDS.find((sd) => OUTCOMES.some((o) => bestNudgeAt(R, o, P, sd) !== null))!;
   it('shows the starter, the rival starter and Poochyena as ticked and disabled, then the three encounters you tick, in one grid', async () => {
     await armed();
     const panel = screen.getByTestId('nudge-panel');
@@ -172,6 +173,34 @@ describe('Nudge panel', () => {
     expect(document.querySelectorAll('[data-testid=nudge-panel] table input').length).toBe(0);
   });
 
+  // A seed no option combination reaches at P with only the required battles (or with Zigzagoon too), but one does later.
+  const laterOnly = (z: boolean, sd: number) => {
+    const o = OUTCOMES.find((x) => x.zigzagoon === z && !x.wurmple && !x.wingull)!;
+    return bestNudgeAt(R, o, P, sd) === null && nearestNudgeTime(R, o, P, P + 1, 20_000, sd) !== null;
+  };
+  const unreachable = SHINY_SEEDS.find((sd) => laterOnly(false, sd) && laterOnly(true, sd))!;
+  const armedUnreachable = () => armed({ runner: fixedPlanRunner([{ frames: P, seeds: [reachedAtP, unreachable] }]).runner, nature: unreachable });
+
+  it('with no nudge and nothing ticked, stays calm: no warning, no table, a plain Move target button', async () => {
+    await armedUnreachable();
+    const panel = screen.getByTestId('nudge-panel');
+    expect(panel.classList.contains('bad')).toBe(false);
+    expect(panel.textContent).toContain('No options to set yet. Check off Pokemon as you meet them and this will update.');
+    expect(screen.getByTestId('reaim-row').textContent).toMatch(/^Meet none of these three\? Move your target \d+ frames? (later|earlier), to .+, and set: /);
+    expect(panel.querySelector('table')).toBeNull();
+    expect(run().getByRole('button', { name: 'Move target' }).classList.contains('primary')).toBe(false);
+  });
+
+  it('with no nudge and a species ticked, warns and names the new play time on the button', async () => {
+    await armedUnreachable();
+    tick('Zigzagoon');
+    const panel = screen.getByTestId('nudge-panel');
+    expect(noNudge()).toBe(true);
+    expect(panel.classList.contains('bad')).toBe(true);
+    expect(panel.textContent).toContain("This play time won't work with the Pokemon you met.");
+    expect(run().getByRole('button', { name: /^Move target to \d+m / }).classList.contains('primary')).toBe(true);
+  });
+
   it('with no nudge, offers the nearest play time and re-submits it, and Undo restores the old one', async () => {
     await armed();
     const a = asFor(withoutNudge[0]!);
@@ -183,7 +212,7 @@ describe('Nudge panel', () => {
     expect(screen.getByTestId('nudge-panel').textContent).not.toContain('Only offered');
     const before = screen.getByTestId('armed-target').textContent;
     expect(run().queryByRole('button', { name: 'Undo' })).toBeNull(); // nothing to undo yet
-    fireEvent.click(run().getByRole('button', { name: /Re-submit for/ }));
+    fireEvent.click(run().getByRole('button', { name: /^Move target/ }));
     expect(screen.getByTestId('undo-row').textContent).toContain('The aim was moved from');
     expect(screen.getByTestId('undo-row').querySelectorAll('button')).toHaveLength(1); // after a move the nearest time is gone: Undo alone on the row
     expect(screen.getByTestId('armed-target').textContent).not.toBe(before);
