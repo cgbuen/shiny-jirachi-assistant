@@ -29,10 +29,12 @@ const fileName = () => `jirachi-attempts-${new Date().toISOString().slice(0, 10)
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 /** The Bias the entry was run with, in frames. */
 const biasText = (a: Attempt) => `Bias ${signed(a.constants.biasFrames)}`;
+/** False for an entry made with no TID known, which stores 0 and 0 and no TID frame. */
+const hasIds = (a: Attempt) => a.idFrame !== null || a.character.tid !== 0 || a.character.sid !== 0;
 /** The Bias of each cue type and a way to set one, for the suggestion on the newest entry. */
 type BiasControl = { byMode: Record<CueMode, number>; apply: (mode: CueMode, frames: number) => void };
 /** "(+9 frames, late)": a positive shift is a play time after the aimed time. */
-const shiftText = (n: number) => `(${signed(n)} ${plural(n, 'frame')}${n === 0 ? '' : n > 0 ? ', late' : ', early'})`;
+const shiftText = (n: number) => (n === 0 ? '(exact frame)' : `(${signed(n)} ${plural(n, 'frame')}, ${n > 0 ? 'late' : 'early'})`);
 
 /**
  * The Identified cell: the candidate the player picked, or the one nearest the aim, with its play time and how many
@@ -48,7 +50,7 @@ function Identified(props: { found: Identification; aim: Attempt['aim']; bias?: 
   const more = [shown.berry, `${f.candidates} ${plural(f.candidates, 'candidate')}`, ...shown.changes].filter((x) => x !== null && x !== undefined);
   return (
     <>
-      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span></>}{props.aim && props.aim.seed === shown.seed ? <>{' '}<span class="tag ok">hit</span></> : null}</div>
+      <div>{`${f.picked ? 'picked' : 'nearest'} ${hex4(shown.seed)}`}{shown.frames === null ? null : <>{' · '}<span class="nw">{formatPlayTime(shown.frames)}</span></>}</div>
       {shown.frames === null || shown.shift === null ? null : <div><span class="nw">{shiftText(shown.shift)}</span></div>}
       {away === null ? null : <div><span class="nw">{`${away} ${plural(away, 'seed step')} away`}</span></div>}
       <div class="mute">{more.map((x, i) => <Fragment key={i}>{i > 0 ? ' · ' : null}<span class="nw">{x}</span></Fragment>)}</div>
@@ -147,7 +149,7 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
           <p class="mute small table-count" data-testid="log-count">{`${log.attempts.length} ${plural(log.attempts.length, 'attempt')}`}</p>
           <div class="table-wrap" tabIndex={0} role="region" aria-label="Attempts">
             <table data-testid="log-table">
-              <thead><tr><th>When</th><th>Character</th><th>Target</th><th>Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th><span class="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>When</th><th>Character</th><th>Starter / Clock</th><th>Target</th><th>Timing</th><th>Result</th><th>Identified<InfoTip text={SHIFT_TIP} /></th><th><span class="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {sorted.map((a, row) => {
                   const r = toResult(a.outcome.shiny);
@@ -155,7 +157,8 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
                     <Fragment key={a.id}>
                       <tr data-testid="log-row">
                         <td class="mute"><div>{whenDate(a.at)}</div><div>{whenTime(a.at)}</div></td>
-                        <td>{a.character.name || '(no name)'}<div class="mute small nw">{a.character.starter}</div><div class="mute small nw">{a.character.clock}</div></td>
+                        <td>{a.character.name || '(no name)'}{hasIds(a) ? <><div class="mute small nw">{`TID ${a.character.tid}`}</div><div class="mute small nw">{`SID ${a.character.sid}`}</div></> : null}</td>
+                        <td><div class="nw">{a.character.starter}</div><div class="nw">{a.character.clock}</div></td>
                         <td class="m">{a.aim ? <><div class="nw">{formatPlayTime(a.aim.frames)}</div><div class="nw">{`Seed ${hex4(a.aim.seed)}`}</div></> : '-'}</td>
                         <td class="m">{a.aim && a.idFrame !== null ? <><div class="nw">{`Frame ${frameFor(a.idFrame, a.constants)}`}</div><div class="nw">{`Offset ${offsetMs(a.aim.frames, a.constants)}`}</div><div class="nw">{biasText(a)}</div></> : '-'}</td>
                         <td><span class={r === 'shiny' ? 'tag ok' : 'tag'}>{RESULT_TEXT[r]}</span>{a.outcome.notes ? <div class="small notes log-notes">{a.outcome.notes}</div> : null}</td>
@@ -179,7 +182,7 @@ export function Log(props: { log: AttemptLog; bias?: BiasControl }) {
 
                       </tr>
                       {editing === a.id ? (
-                        <tr key={`${a.id}-edit`}><td colSpan={7}>
+                        <tr key={`${a.id}-edit`}><td colSpan={8}>
                           <Editor attempt={a} onCancel={() => setEditing(null)}
                             onSave={(outcome) => { log.update(a.id, (x) => ({ ...x, outcome })); setEditing(null); }} />
                         </td></tr>

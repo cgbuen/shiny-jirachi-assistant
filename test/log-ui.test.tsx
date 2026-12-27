@@ -106,9 +106,9 @@ describe('Log tab', () => {
     mount(withLog([entry()]));
     goto('Log');
     const heads = panel('log').getAllByRole('columnheader').map((h) => h.textContent!);
-    expect(heads).toHaveLength(7);
+    expect(heads).toHaveLength(8);
     expect(heads.every((t) => t.trim() !== '')).toBe(true);
-    expect(heads[6]).toBe('Actions');
+    expect(heads[7]).toBe('Actions');
   });
 
   it('keeps each play time, pair and tag in one piece so a narrow window wraps between them, not inside them', () => {
@@ -174,15 +174,13 @@ describe('Log tab', () => {
     ]));
     goto('Log');
     const hit = rows()[1]!.textContent!; // newest first
-    expect(hit).toContain(`nearest F500 · ${formatPlayTime(P + 4)} hit(+4 frames, late)`);
+    expect(hit).toContain(`nearest F500 · ${formatPlayTime(P + 4)}(+4 frames, late)`);
     expect(hit).toContain('Ganlon');
     expect(hit).not.toContain('away'); // the offset in frames is shown, so no seed distance as well
     expect(hit).toContain('32 candidates');
-    expect(hit).toContain('hit');
     const miss = rows()[0]!.textContent!;
     expect(miss).toContain('nearest 7338');
     expect(miss).toContain('Frame type → 5');
-    expect(miss).not.toMatch(/\bhit\b/);
   });
 
   it('puts the date, time, starter, clock, target and seed, and frame and offset each on their own line, and says nothing early or late for an exact hit', () => {
@@ -192,12 +190,24 @@ describe('Log tab', () => {
     const cells = [...rows()[0]!.children] as HTMLElement[];
     const lines = (c: HTMLElement) => [...c.querySelectorAll(':scope > div')].map((d) => d.textContent);
     expect(lines(cells[0]!)).toHaveLength(2);
-    expect(lines(cells[1]!)).toEqual(['Mudkip', 'XX:00']);
-    expect(lines(cells[2]!)).toEqual(['08m 02s 27F', 'Seed F500']);
-    expect(lines(cells[3]!)).toEqual([`Frame ${frameFor(4500, DEFAULT_PLAN)}`, `Offset ${offsetMs(P, DEFAULT_PLAN)}`, expect.stringMatching(/Bias -?\d+$/)]);
-    expect(cells[4]!.querySelector('.notes')!.textContent).toBe('Lv 5, Mild\n26/15/13/17/15/15');
-    expect(cells[5]!.textContent).toContain('(0 frames)');
-    expect(cells[5]!.textContent).not.toMatch(/early|late/);
+    expect(lines(cells[1]!)).toEqual(['TID 17070', 'SID 2128']);
+    expect(lines(cells[2]!)).toEqual(['Mudkip', 'XX:00']);
+    expect(lines(cells[3]!)).toEqual(['08m 02s 27F', 'Seed F500']);
+    expect(lines(cells[4]!)).toEqual([`Frame ${frameFor(4500, DEFAULT_PLAN)}`, `Offset ${offsetMs(P, DEFAULT_PLAN)}`, expect.stringMatching(/Bias -?\d+$/)]);
+    expect(cells[5]!.querySelector('.notes')!.textContent).toBe('Lv 5, Mild\n26/15/13/17/15/15');
+    expect(cells[6]!.textContent).toContain('(exact frame)');
+    expect(cells[6]!.textContent).not.toMatch(/early|late/);
+  });
+
+  it('leaves out the TID and SID line only for an entry made with no TID known', () => {
+    const none = { ...R, tid: 0, sid: 0 };
+    mount(withLog([
+      entry({ id: 'a', at: '2026-01-02T00:00:00.000Z', character: none, idFrame: null }),
+      entry({ id: 'b', at: '2026-01-01T00:00:00.000Z', character: none }), // a real TID of 0 has its frame
+    ]));
+    goto('Log');
+    expect(rows()[0]!.textContent).not.toMatch(/TID|SID/);
+    expect(rows()[1]!.textContent).toContain('TID 0SID 0');
   });
 
   it('shows the Bias the entry was run with, with no cue type name', () => {
@@ -208,7 +218,7 @@ describe('Log tab', () => {
       entry({ id: 'c', at: '2026-01-01T00:00:00.000Z', constants: { ...DEFAULT_PLAN, biasFrames: 0 }, cues }),
     ]));
     goto('Log');
-    const timing = rows().map((r) => (r.children[3] as HTMLElement).textContent ?? '');
+    const timing = rows().map((r) => (r.children[4] as HTMLElement).textContent ?? '');
     expect(timing[0]).toMatch(/Offset \d+Bias \+3$/);
     expect(timing[1]).toMatch(/Offset \d+Bias -2$/);
     expect(timing[2]).toMatch(/Offset \d+Bias 0$/);
@@ -227,7 +237,7 @@ describe('Log tab', () => {
   it('shows no timing when the idFrame was not known', () => {
     mount(withLog([entry({ idFrame: null })]));
     goto('Log');
-    expect(rows()[0]!.children[3]!.textContent).toBe('-');
+    expect(rows()[0]!.children[4]!.textContent).toBe('-');
   });
 
   it('editing the result to Shiny and back saves each change', () => {
@@ -603,8 +613,7 @@ describe('hooks from Run and Identify', () => {
     expect(log[0]!.identification).toMatchObject({ nearestSeed: aim.seed, nearestDistance: 0, nearestUnit: 'frames', level: 50 });
     goto('Log');
     expect(rows()[0]!.textContent).toContain('nearest F500');
-    expect(rows()[0]!.textContent).toContain('(0 frames)');
-    expect(rows()[0]!.textContent).toContain('hit');
+    expect(rows()[0]!.textContent).toContain('(exact frame)');
     // The identified Jirachi is the aimed shiny seed, so the result is filled in and the notes say what was entered.
     expect(log[0]!.outcome.shiny).toBe(true);
     expect(log[0]!.outcome.notes).toMatch(/^Lv 50, /);
