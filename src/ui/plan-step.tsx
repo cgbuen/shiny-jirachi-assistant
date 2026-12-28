@@ -20,8 +20,8 @@ function DesiredNatures(props: { natures: readonly number[]; onChange: (natures:
       <div class="stack tight">
         <p class="mute small">Fewer natures means fewer targets. You may have to switch starter or clock, accept more risk, or start over.</p>
         <div class="row">
-          <button type="button" class="btn" onClick={() => props.onChange(SHINY_SEEDS)}>All</button>
-          <button type="button" class="btn" onClick={() => props.onChange([])}>None</button>
+          <button type="button" class="btn link" onClick={() => props.onChange(SHINY_SEEDS)}>All</button>
+          <button type="button" class="btn link" onClick={() => props.onChange([])}>None</button>
         </div>
         <div class="nature-grid" role="group" aria-label="Desired natures">
           {SEEDS_BY_NATURE.map((seed) => <Check key={seed} label={natureOf(seed)} checked={props.natures.includes(seed)} onChange={(on) => toggle(seed, on)} />)}

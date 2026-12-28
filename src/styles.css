@@ -296,7 +296,16 @@ details[open] > summary + * { margin-top: var(--s2); }
 /* Desired natures (Plan step): three columns on every screen, so each nature keeps its place. */
 .nature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 8rem)); gap: 0 var(--s2); }
 .nature-grid .check { min-block-size: 2.75rem; align-items: center; }
-.desired .stack > p + .row { margin-top: var(--s3); } /* the note stands apart from the buttons */
+/* With a mouse the rows close up, so the open section does not push Continue below the keypad beside it. */
+@media (pointer: fine) { .nature-grid .check { min-block-size: 1.75rem; } }
+/* All and None sit midway between the note's text and the first checkbox. The space seen includes the note's line height
+   and each row's padding above its box, so the margins differ by row height. */
+.desired .stack > p + .row { margin-top: var(--s3); }
+.desired .stack > .row + .nature-grid { margin-top: 0; }
+@media (pointer: fine) {
+  .desired .stack > p + .row { margin-top: var(--s2); }
+  .desired .stack > .row + .nature-grid { margin-top: var(--s1); }
+}
 
 /* Nudge, Identify, Settings */
 .nudge-line { display: inline-block; }

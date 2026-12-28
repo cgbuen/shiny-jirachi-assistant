@@ -185,7 +185,7 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
 
 For a player collecting particular Jirachi. The nine shiny seeds have nine different natures, so picking natures is picking seeds.
 
-- **Control.** On the Plan step, under Preferred starter, a closed `<details>` whose summary reads "Desired natures: any", the names ("Desired natures: Jolly, Timid") or, with three or more, "Desired natures: 6 of 9" ("none" with nothing ticked). Inside: All and None buttons and nine checkboxes, alphabetical, in three columns, each a target at least 44px tall.
+- **Control.** On the Plan step, under Preferred starter, a closed `<details>` whose summary reads "Desired natures: any", the names ("Desired natures: Jolly, Timid") or, with three or more, "Desired natures: 6 of 9" ("none" with nothing ticked). Inside: All and None buttons and nine checkboxes, alphabetical, in three columns, each a target at least 44px tall on touch screens and 28px with a mouse, so the open section does not push Continue below the keypad beside it. All and None are small buttons.
 - **State.** Part of the saved plan, so it lasts across attempts and reloads. The default is all nine. A saved value that is missing or unusable reads as all nine.
 - **None ticked.** The Plan cannot be confirmed and Start is disabled; the reason is shown.
 - **Changes.** Allowed until commit (the game does not fix it). A change clears a picked target and goes back to the Target step.
