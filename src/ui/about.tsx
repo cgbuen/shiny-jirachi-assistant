@@ -70,7 +70,7 @@ export function About() {
               <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
             </ul>
             <p class="group-title">Known limits</p>
-            <p>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else, like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, opening the Pokedex or other menus the steps above do not mention, or going onto other routes, may add RNG advances that the plan does not account for. Such runs should be treated as invalid.<InfoTip text={RNG_TIP} /></p>
+            <p>Follow the steps above and nothing else. Only the straight route (new game, clock, starter, Routes 101 and 103 encounters, back to the lab, then the save) has been tested working. Anything else (like giving your starter a nickname, catching or defeating wild Pokemon, blacking out, healing at a Pokemon Center, buying items at a Poke Mart, opening the Pokedex or other menus the steps above do not mention, or going onto other routes) may add RNG advances that the plan does not account for. Such runs should be treated as invalid.<InfoTip text={RNG_TIP} /></p>
           </Card>
           <Card title="Assistant notes">
             <ul class="notes">
