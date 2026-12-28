@@ -59,6 +59,7 @@ describe('Log tab', () => {
     fireEvent.click(panel('log').getByRole('button', { name: 'Set Visual Bias to +15' }));
     expect(panel('log').getByTestId('log-bias').textContent).toBe('Visual Bias set to +15');
     goto('Settings');
+    fireEvent.click(panel('settings').getByLabelText('Visual')); // the Bias field shows the current cue type's
     const bias = panel('settings').getAllByLabelText(/^Bias/).find((x) => (x as HTMLInputElement).value === '15')!; // the Visual Bias
     fireEvent.input(bias, { target: { value: '3' } });
     goto('Log');
@@ -558,7 +559,7 @@ describe('hooks from Run and Identify', () => {
     expect(rows()[0]!.textContent).toContain('pending');
     expect(rows()[0]!.textContent).toContain(`Frame ${frameFor(4500, DEFAULT_PLAN)}Offset ${offsetMs(P, DEFAULT_PLAN)}`);
     const saved = (store.dump().log as Attempt[])[0]!;
-    expect(saved).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 }, cues: { interval: 500, beeps: 5 } });
+    expect(saved).toMatchObject({ idFrame: 4500, character: { tid: 17070, sid: 2128 }, cues: { interval: 500, beeps: 8 } });
   });
 
   it('offers the Identify tab on the Done card only once the attempt is logged, and the Log tab once the identification is', async () => {

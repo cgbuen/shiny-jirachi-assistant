@@ -181,16 +181,16 @@ describe('Target step', () => {
     expect(targets().every((tr) => !tr.className.includes('grey'))).toBe(true);
     // Move the clock to just after the earliest play time of the window: those targets are now behind us.
     const first = Math.min(...targets().map((tr) => targetForPlay(playTimeFrames(Number(cell(tr, 0).slice(0, 2)), Number(cell(tr, 0).slice(4, 6)), Number(cell(tr, 0).slice(8, 10))), 4500, DEFAULT_PLAN)));
-    clock = 1000 + first - 2000; // 2s before the earliest target: inside the 5s it needs
+    clock = 1000 + first - 2000; // 2s before the earliest target: inside the 6.5s it needs
     await waitFor(() => expect(targets().some((tr) => tr.className.includes('grey'))).toBe(true), { timeout: 5000 });
     const grey = targets().find((tr) => tr.className.includes('grey'))!;
     expect(grey.textContent).toContain('too close');
     fireEvent.focus(grey.querySelector('.tip')!);
-    expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 5.0s (span 2.0s + 3.0s)');
+    expect(document.getElementById('app-tooltip')!.textContent).toContain('needs 6.5s (span 3.5s + 3.0s)');
     expect([...document.querySelectorAll('[data-testid=targets] thead th')].map((th) => th.textContent)).not.toContain('Status');
     fireEvent.click(grey);
     expect((screen.getByTestId('use-target') as HTMLButtonElement).disabled).toBe(true); // a too close row can be selected but not used
-    expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 5\.0s needed/);
+    expect(stepEl('target').textContent).toMatch(/Too close: .* short of the 6\.5s needed/);
   });
 
   it('keeps the rows where they are while the timer runs, calls a passed cue "too late", and Update list makes the list again', async () => {
@@ -243,7 +243,7 @@ describe('Target step', () => {
     const cue0 = targetForPlay(start, 4500, DEFAULT_PLAN);
     const shown = () => screen.getByTestId('stopwatch').textContent;
     const was = shown();
-    clock = 1000 + cue0 - 7000; // the first target is 7s away: usable (5s needed) but inside the 10s lead
+    clock = 1000 + cue0 - 7000; // the first target is 7s away: usable (6.5s needed) but inside the 10s lead
     await waitFor(() => expect(shown()).not.toBe(was), { timeout: 5000 });
     fireEvent.click(run().getByLabelText('20s')); // makes the list again at this time
     const first = targets().find((tr) => cell(tr, 0) === formatPlayTime(start))!;
@@ -633,9 +633,9 @@ describe('Arm and the armed view', () => {
 
   it('Arm is disabled with the reason when the target is too close', async () => {
     await toArm();
-    clock = 1000 + T_MS - 4000; // 4s before the target: needs 5s
+    clock = 1000 + T_MS - 4000; // 4s before the target: needs 6.5s
     await waitFor(() => expect((run().getByRole('button', { name: 'Commit to target' }) as HTMLButtonElement).disabled).toBe(true), { timeout: 5000 });
-    expect(stepEl('arm').textContent).toContain('Too close to commit: 1.0s short of the 5.0s needed');
+    expect(stepEl('arm').textContent).toContain('Too close to commit: 2.5s short of the 6.5s needed');
   });
 
   it('says too late, not too close, once the cue time has passed', async () => {

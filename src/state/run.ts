@@ -65,7 +65,7 @@ export interface RunState {
 
 /** The cue group of a Run: interval between beeps and the number of beeps (editable in Settings). */
 export interface RunCues { interval: number; beeps: number }
-export const RUN_CUES: RunCues = { interval: 500, beeps: 5 };
+export const RUN_CUES: RunCues = { interval: 500, beeps: 8 };
 
 /** The engine settings for a play-time target. */
 export const cfgFor = (target: number, k: PlanConstants, cues: RunCues = RUN_CUES): VariableConfig => variableConfig(offsetMs(target, k), k.fps, cues);

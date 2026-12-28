@@ -34,7 +34,7 @@ describe('Cue test in Settings', () => {
   it('tests the Run\'s interval and beeps, and says so', () => {
     render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
     const text = () => screen.getByTestId('cue-test').textContent!;
-    expect(text()).toContain('Runs one group of 5 cues 500ms apart');
+    expect(text()).toContain('Runs one group of 8 cues 500ms apart');
     type('Run interval (ms)', '250');
     type('Run beeps', '3');
     expect(text()).toContain('Runs one group of 3 cues 250ms apart');
@@ -186,6 +186,7 @@ describe('CueRunner panel', () => {
 describe('cue type controls', () => {
   it('Visual shows no sound controls, Audio and Both do, and Audio hides the flash controls', () => {
     render(<CueTestHarness store={memoryStore()} reducedMotion={false} />);
+    fireEvent.click(screen.getByLabelText('Visual'));
     expect(screen.queryByLabelText('Sound')).toBeNull();
     expect(screen.getByLabelText('Cue flash length (ms)')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Both'));

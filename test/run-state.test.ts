@@ -158,8 +158,8 @@ describe('Target and Arm', () => {
   });
 
   it('refuses to arm when the target is closer than the cue span plus 3s, and says so', () => {
-    // the limit is 5,000ms (span 2,000 plus 3,000) before the target
-    const edge = 1000 + T_MS - 5000;
+    // the limit is 6,500ms (span 3,500 plus 3,000) before the target
+    const edge = 1000 + T_MS - 6500;
     expect(run(atArm(), ARM(edge - 1)).armed).toBe(true);
     const late = run(atArm(), ARM(edge + 1));
     expect(late.armed).toBe(false);

@@ -174,7 +174,7 @@ describe('Settings tab', () => {
     const s = panel('settings');
     expect(s.queryByText(/I understand/)).toBeNull();
     type(s, 'Run interval (ms)', '250');
-    expect(store.dump().runCues).toMatchObject({ interval: 250, beeps: 5, fastOk: false });
+    expect(store.dump().runCues).toMatchObject({ interval: 250, beeps: 8, fastOk: false });
     expect(s.getByRole('alert').textContent).toContain('more than three times a second');
     fireEvent.click(s.getByLabelText(/I understand/));
     expect(store.dump().runCues).toMatchObject({ fastOk: true });
@@ -195,7 +195,7 @@ describe('Settings tab', () => {
     expect((store.dump().constants as { extraDelayMs: number }).extraDelayMs).toBe(1000); // not yet
     fireEvent.click(s.getByRole('button', { name: 'Yes, reset them' }));
     expect(store.dump().constants).toMatchObject({ extraDelayMs: 9726 });
-    expect(store.dump().runCues).toMatchObject({ beeps: 5 });
+    expect(store.dump().runCues).toMatchObject({ beeps: 8 });
     expect(store.dump().technique).toMatchObject({ maxRisk: DEFAULT_TECHNIQUE.maxRisk });
     expect(store.dump().cues).toMatchObject({ flashMs: 300 });
   });

@@ -37,7 +37,7 @@ export interface CueSettings {
   noFlash: boolean | null;
 }
 
-export const DEFAULT_CUES: CueSettings = { mode: 'visual', sound: 'ping1', volume: 100, audioLatencyMs: 0, flashMs: 120, latencyMs: 0, noFlash: null };
+export const DEFAULT_CUES: CueSettings = { mode: 'both', sound: 'ping1', volume: 100, audioLatencyMs: 0, flashMs: 120, latencyMs: 0, noFlash: null };
 export const VOLUME_RANGE = { min: 0, max: 100 } as const;
 export const FLASH_RANGE = { min: 20, max: 1000 } as const;
 export const LATENCY_RANGE = { min: -1000, max: 1000 } as const;
@@ -58,13 +58,17 @@ const fastFlash = (minGapMs: number, s: CueSettings, reducedMotion: boolean): bo
 export const needsConfirmation = (interval: number, beeps: number, s: CueSettings, reducedMotion: boolean): boolean =>
   beeps > 1 && fastFlash(interval, s, reducedMotion);
 
-/** Read saved settings. Anything missing or out of range falls back field by field. */
-export function parseCueSettings(raw: unknown): CueSettings {
+/**
+ * Read saved settings. Anything missing or out of range falls back field by field. `legacyConstants` are the saved timing
+ * constants: only a save from before there were cue types keeps a single Bias there. It was visual, so the type stays Visual.
+ */
+export function parseCueSettings(raw: unknown, legacyConstants?: unknown): CueSettings {
+  const oldSingleBias = typeof legacyConstants === 'object' && legacyConstants !== null && 'biasFrames' in legacyConstants;
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const num = (v: unknown, d: number, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
   const pick = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all as readonly unknown[]).includes(v) ? (v as T) : d;
   return {
-    mode: pick(r.mode, CUE_MODES, DEFAULT_CUES.mode),
+    mode: pick(r.mode, CUE_MODES, oldSingleBias ? 'visual' : DEFAULT_CUES.mode),
     sound: pick(r.sound, BEEP_IDS, DEFAULT_CUES.sound),
     volume: num(r.volume, DEFAULT_CUES.volume, VOLUME_RANGE.min, VOLUME_RANGE.max),
     audioLatencyMs: num(r.audioLatencyMs, DEFAULT_CUES.audioLatencyMs, LATENCY_RANGE.min, LATENCY_RANGE.max),

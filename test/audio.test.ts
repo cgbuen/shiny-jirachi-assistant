@@ -6,14 +6,19 @@ import { outputDelayMs } from '../src/ui/audio-controls';
 import { FINAL_RATE, audioPlan, beepBytes, startAudioCues } from '../src/cues/audio';
 
 describe('cue mode settings', () => {
-  it('defaults to Visual with ping1 at full volume and no audio delay', () => {
-    expect(DEFAULT_CUES).toMatchObject({ mode: 'visual', sound: 'ping1', volume: 100, audioLatencyMs: 0 });
+  it('defaults to Both with ping1 at full volume and no audio delay', () => {
+    expect(DEFAULT_CUES).toMatchObject({ mode: 'both', sound: 'ping1', volume: 100, audioLatencyMs: 0 });
     expect(parseCueSettings(undefined)).toEqual(DEFAULT_CUES);
+  });
+  it('stays Visual for a save from before cue types, whose one Bias was visual', () => {
+    expect(parseCueSettings(undefined, { biasFrames: -4 }).mode).toBe('visual');
+    expect(parseCueSettings({ mode: 'audio' }, { biasFrames: -4 }).mode).toBe('audio');
+    expect(parseCueSettings(undefined, { extraDelayMs: 9726 }).mode).toBe('both'); // a current save
   });
   it('keeps saved settings that predate the mode, and fixes bad values field by field', () => {
     expect(parseCueSettings({ flashMs: 200, latencyMs: 5, noFlash: true })).toEqual({ ...DEFAULT_CUES, flashMs: 200, latencyMs: 5, noFlash: true });
     const p = parseCueSettings({ mode: 'loud', sound: 'nope', volume: 400, audioLatencyMs: -9999 });
-    expect(p).toMatchObject({ mode: 'visual', sound: 'ping1', volume: 100, audioLatencyMs: -1000 });
+    expect(p).toMatchObject({ mode: 'both', sound: 'ping1', volume: 100, audioLatencyMs: -1000 });
     expect(parseCueSettings({ mode: 'both', sound: 'clack', volume: 40, audioLatencyMs: 80 })).toMatchObject({ mode: 'both', sound: 'clack', volume: 40, audioLatencyMs: 80 });
   });
   it('Audio mode has no flash and no flash warning, Visual has no sound, Both has both', () => {
