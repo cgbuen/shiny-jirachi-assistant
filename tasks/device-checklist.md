@@ -8,31 +8,31 @@ Status key: `[ ]` not done, `[x]` done (write the result after the dash).
 
 The page schedules each cue to within half a display frame (about 8ms at 60Hz) by its own timestamps. That says nothing about the display and capture chain, so measure it.
 
-- [ ] **Display delay.** Timers tab, Cue test: start a test next to the console output on the capture preview and compare when the panel flashes with when the capture shows the console cue (or use a phone camera at 240fps pointed at the monitor and the capture window). Write the delay in ms here, enter it as "Display delay" in Settings (a positive number draws the flash earlier), and repeat until the flash and the reference line up.
+- [ ] **Display delay.** Settings, "Test the cues": press "Start cue test" with the console's capture preview beside it, and compare when the panel flashes with when the capture shows the console cue (or use a phone camera at 240fps pointed at the monitor and the capture window). Write the delay in ms here, enter it as "Cue display delay (ms)" in Settings (a positive number draws the flash earlier), and repeat until the flash and the reference line up.
   - Result: ____ ms (date ____)
-- [ ] **Observed error per cue.** With the delay entered, run the Cue test with 5 beeps at 500ms and read the "observed error" column.
+- [ ] **Observed error per cue.** With the delay entered, set "Run beeps" to 5 and "Run interval (ms)" to 500, run the cue test and read the "Error (ms)" column.
   - Result: worst error ____ ms
 - [ ] **Browser and display.** Browser and version, display refresh rate, wired or wireless display.
   - Result: ____
-- [ ] **Hidden tab.** Start a Manual timer, switch to another tab for 10s and come back. The page should warn that the tab was hidden. Confirm it does.
+- [ ] **Hidden tab.** Start the cue test, switch to another tab and come back. The page should warn that the tab was hidden. Confirm it does.
+  - Result: ____
+- [ ] **Audio output.** With "Cue type" on Audio and then Both, run the cue test on the speakers or headphones you will use. Set "Audio delay (ms)" if the sound is late.
   - Result: ____
 
-## 2. Practice and bias
+## 2. Bias
 
-- [ ] **Ten presses on the capture setup.** Timers tab, Practice: ten rounds with the Run's cue group, pressing Space on the final cue. Record the mean and the standard deviation.
-  - Mean: ____ ms, SD: ____ ms, suggested bias: ____ frames
-- [ ] **Apply bias and check.** Apply the bias, run ten more presses, and confirm the new mean is near zero.
-  - Result: ____
-- [ ] **Spread is small enough.** If the SD is above about 25ms (one and a half frames) the bias cannot fix it. Note it here and decide whether the input path needs work.
-  - Result: ____
+Bias is set from where real saves land, and kept separately for each cue type.
+
+- [ ] **Set it from attempts.** After an attempt, identify the Jirachi, click its row and read the Bias suggestion (the Log shows it too). One attempt is noisy, so compare several in section 6 before changing it, and ignore one-offs.
+  - Visual: ____ frames, Audio: ____ frames, Both: ____ frames (date ____)
 
 ## 3. A real Run, start to finish
 
-- [ ] **Plan to Arm.** Run tab with the reference character (name, boy, XX:00, Mudkip): Start, read the TID, pick a target, Arm. Confirm Frame and Offset match what the Windows tool gives for the same play time (reference: play time 08m 02s 27F gives Frame 4413 and Offset 494042).
+- [ ] **Plan to Commit.** Run tab with the reference character (name, boy, XX:00, Mudkip): Start, read the TID, pick a target, Commit to it. Confirm Frame and Offset (under Details on the Commit step) match what the Windows tool gives for the same play time (reference: play time 08m 02s 27F gives Frame 4413 and Offset 494042).
   - Result: ____
 - [ ] **Encounter count per run.** The default extra delay (9726ms) was calibrated on a route with 3 wild grass encounters (from the YouTube guide's note). A run with more or fewer may need a different value, and the bias cannot fix an error that changes with the count. Write down how many wild encounters each run had (the Log keeps which species were seen, not how many), and put it in the attempt's notes. After a few runs, compare the count with the distance from the aim (section 6). For example, attempt 3 was +62 frames (about 1s) late and its count was not recorded.
   - Result so far: not recorded for attempts 1 to 8. Record it from the next run.
-- [x] **Nudge on a live run.** Tick the encounters actually met, set the options the Nudge asks for, mark them done, and confirm the target and the aimed seed make sense.
+- [x] **Nudge on a live run.** Tick the encounters actually met, set the options the Game Options card asks for, and confirm the target and the aimed seed make sense.
   - Result: used on every run in section 6. With the options set as listed, the typed-name runs identified with zero option changes.
 - [x] **Save lands on the frame.** After the save, read the checksum with the Windows or macOS checksum tool (or the Calculator) and compare with the aimed seed. Read here from the Jirachi's stats with the Identify tab, not from a checksum tool.
   - Landed within 62 frames of the aim in all five typed-name runs (section 6): 7236 got 7338 (+62 frames), ECDD got ECE1 (+4), 7360 got 7288 (-20), 7236 got 7231 (-5), 353D got 3546 (+9). None was exactly on the aimed seed, so none was shiny.
@@ -45,7 +45,7 @@ The app shows no model status. The model counts as confirmed once an attempt aim
 
 - [ ] **Checksum model.** One attempt whose aim seed is one of the nine and whose Jirachi is shiny (record it in the Log with the result "shiny").
   - Result so far: no shiny yet. The model does predict where a save lands: in five typed-name runs the Jirachi's seed was 62, 4, 20, 5 and 9 frames from the aim (all non-shiny misses by timing, not by the model). Needs an exact frame.
-- [x] **Identify with real stats.** Enter the stats, nature and level of a real WISHMKR Jirachi in the Identify tab. The list should contain a seed within the near window of the aim. Record the candidates and the nearest distance.
+- [x] **Identify with real stats.** Enter the stats, nature and level of a real WISHMKR Jirachi in the Identify tab. The list should contain a seed near the aim. Record the candidates and the nearest distance.
   - Result: yes for the five typed-name runs (a candidate with zero option changes within 62 frames of the aimed time, see section 6). Not for the three preset-name runs: no zero-change candidate was near the aim (24 and 34 candidates in attempts 1 and 4, attempt 2 had no consistent candidate).
 - [ ] **Berry rule.** The Salac/Ganlon split comes from a forum post and is not checked against the game's code. Compare the berry of a real Jirachi with the berry the Identify tab gives for its seed.
   - Result so far: agrees in the 2 runs where the berry was read from the Jirachi (7338 Ganlon, ECE1 Ganlon), with no contradiction. The berry was not written down for the other runs, so read it from the summary screen next time. Keep this open until a few more are recorded.
@@ -56,7 +56,7 @@ The app shows no model status. The model counts as confirmed once an attempt aim
   - Result: ____
 - [ ] **Storage full or blocked.** In a private window (or with site data blocked) the app should show "log not saved" and keep working.
   - Result: ____
-- [ ] **No worker.** Opened from `file://` Chrome blocks workers, so the page uses its inline worker or the chunked fallback. Check that the Target list still appears and the page stays responsive while it scores.
+- [ ] **No worker.** Opened from `file://`, the page uses an inline worker, or the chunked fallback if none can be made. Check that the Target list still appears and the page stays responsive while it scores.
   - Result: ____
 
 ## 6. Hardware attempts (owner, 20 and 21 Dec 2026)
@@ -87,6 +87,5 @@ What this shows:
 ## Done so far (by the agent, not the owner)
 
 - Cue scheduling error on a 59.9Hz display from `file://`: 1.5 to 2.0ms across 5 cues (Task 10). Capture setup not measured.
-- Practice measured a press that was 40ms late as +41.3ms (Task 15). Owner's presses not measured.
 - Page makes no network requests and opens from `file://` (Task 21).
 - Multi-tab log fix checked in a real browser with two `file://` pages: an entry added in one tab survives a write from the other (21 Dec 2026). The newer Identify near-aim check by play time and the Done-state changes have unit tests but were not run in a real browser by the agent.

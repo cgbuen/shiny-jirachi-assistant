@@ -28,6 +28,8 @@ How to read the cue number (small-square run): the error was almost constant (7.
 
 ## Final decisions
 
+Since then: the chunked fallback was built after all (`src/worker/chunked-runner.ts`), and Practice was removed.
+
 1. **Target search (Tasks 5a, 6, 7a):** write each search as a generator that yields progress, and run it in an inline Blob worker. The chunked main-thread fallback is **not built now**: the owner's browser is Chrome, where the worker works. Keeping the generator shape means a fallback is a small addition if another browser is ever used.
 2. **Persistence:** namespaced, versioned `localStorage` key (`shiny-jirachi-assistant:v1`). It survives reloads, a full browser restart and moving the file, and the origin is shared by every local file. The log export stays the backup.
 3. **Cue timing:** the page's scheduling error is bounded by half a display frame (8.3ms at 60Hz) and constant within a run. The cue latency setting and Practice cover the rest (display and capture-card latency, the player's tapping bias). The full-page flash variant was later measured on this display too (largest error 7.2ms). Task 21 repeats the measurement with the capture card in use.

@@ -34,7 +34,7 @@ npm run dev
 
 Needs Node 22.12 or newer.
 
-`SPEC.md` is the specification (it also explains the golden test data in `test/golden/`) and `tasks/` holds the plan, the criteria table (`verification.md`) and the device checklist.
+`SPEC.md` is the specification (it also explains the golden test data in `test/golden/`) and `tasks/` holds the open items, the criteria table (`verification.md`), the device checklist and the archived plan.
 
 ## License
 

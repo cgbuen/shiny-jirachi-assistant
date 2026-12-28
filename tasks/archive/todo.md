@@ -1,6 +1,8 @@
 # Task List: Shiny Jirachi RNG Manipulation Assistant (web app)
 
-Plan: [`plan.md`](plan.md). Spec: [`../SPEC.md`](../SPEC.md). Reference character **R**: name `ＺＺＺＧＧ`, boy, TID 17070, SID 2128, XX:00, Mudkip, Zigzagoon seen, options Fast / scene Off / Set / Stereo / L=A / frame type 2.
+Archived on 27 Dec 2026. Open items moved to [`../open.md`](../open.md).
+
+Plan: [`plan.md`](plan.md). Spec: [`../SPEC.md`](../../SPEC.md). Reference character **R**: name `ＺＺＺＧＧ`, boy, TID 17070, SID 2128, XX:00, Mudkip, Zigzagoon seen, options Fast / scene Off / Set / Stereo / L=A / frame type 2.
 
 Every task also clears the standing bar: `npm test`, `npm run typecheck` and `npm run lint` pass; no weakened or removed tests; oracle cited in comments for formulas and constants. Sizes: S = 1-2 files, M = 3-5 files.
 

@@ -1,5 +1,7 @@
 # Mutation results (Task 21)
 
+Dated 21 Dec 2026. It predates `score.ts` and `risk.ts` and later changes to the planner and path finder, which have not been mutation tested. Some files and tests named below no longer exist.
+
 Each line breaks one thing in `src/core` and runs the whole suite (`npm test`). "Caught" means at least one test fails. Method: apply one change, run the suite, restore the file. 38 mutations. After the fixes below, none is uncaught: 2 are equivalent and 4 needed a new test.
 
 | Area | File | Result | First failing tests |

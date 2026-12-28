@@ -1,6 +1,6 @@
 # Spec: Shiny Jirachi RNG Manipulation Assistant (web app)
 
-Status: **Built, in final verification (21 Dec 2026).** All features are implemented and the criteria in section 9 are tracked in `tasks/verification.md` (31 met, 3 partly met, 0 unmet). The checksum model is not yet confirmed on hardware (no shiny yet). The wording below is the spec as it stands after the build.
+Status: **Built, in final verification (21 Dec 2026).** All features are implemented and the criteria in section 9 are tracked in `tasks/verification.md` (25 met, 4 partly met, 1 unmet: the offline build is over 500KB, checked 27 Dec 2026). The checksum model is not yet confirmed on hardware (no shiny yet). The wording below is the spec as it stands after the build.
 
 **Wording.** The screen says "Commit" (the step, the "Commit to target" button, the COMMITTED badge, "last finished target"), because "arm" meant little to a new player. The code, file names, test ids and the rest of this document still say "arm" and "armed" for the same thing: the step `arm`, the `armed` state and the armed view.
 
@@ -94,7 +94,7 @@ Regenerate golden data from the Swift apps and the original data files (macOS on
 ```
 shiny-jirachi-assistant/
   SPEC.md                  this file
-  tasks/                   plan.md, todo.md, verification.md, device checklist, mutation and spike notes
+  tasks/                   open items, verification.md, device checklist, mutation and spike notes, archive/
   design/                  wireframes
   public/                  icons (deployed site only)
   src/
@@ -549,12 +549,12 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
   - An edit made in the same moment as such an event is still written.
   - Other settings are small single values saved as they change: the tab that saved last wins, which is fine for settings but is why the log needed the merge.
 - **Delivery:** the deployed site is the normal build (`dist/`, section 5.13). The offline copy is a single `dist-offline/index.html` (`npm run build:offline`) that opens from `file://` and makes no network requests; it is the secondary target, kept for people who clone the repo. **File-origin risk:** whether `localStorage` persists across file locations and whether an inline worker runs from `file://` differ by browser; the first task is a spike in the user's browser. A local static server (for example `python3 -m http.server`) is the fallback.
-- **Service worker (added 21 Dec 2026, tasks/todo.md D2).** The deployed site registers `sw.js` so it opens offline after a first visit. It does not affect cue timing (it only changes how files load). It never runs from `file://`, in the dev server or in the offline build, and there is no install prompt or manifest. Pages come from the network first and fall back to the cache, so an online visit always gets the latest deploy. Hashed files come from the cache first. A new version installs in the background and waits until no tab uses the old one, so an open page (a running timer) is never swapped. The worker does not call `skipWaiting` or `clients.claim`, and a test checks that.
+- **Service worker (added 21 Dec 2026, tasks/archive/todo.md D2).** The deployed site registers `sw.js` so it opens offline after a first visit. It does not affect cue timing (it only changes how files load). It never runs from `file://`, in the dev server or in the offline build, and there is no install prompt or manifest. Pages come from the network first and fall back to the cache, so an online visit always gets the latest deploy. Hashed files come from the cache first. A new version installs in the background and waits until no tab uses the old one, so an open page (a running timer) is never swapped. The worker does not call `skipWaiting` or `clients.claim`, and a test checks that.
 
 ### 5.13 Deployment (added 21 Dec 2026)
 - **Hosting:** Vercel, connected to the GitHub repo (Vite preset: `npm run build`, output `dist/`). A push to `main` deploys to production; other branches and PRs get preview URLs. The custom domain on a subdomain is a CNAME in the owner's DNS to the target Vercel shows, so no DNS move is needed.
 - **Two builds, one source.** The default build is a normal site: hashed files in `dist/assets/` and the icons from `public/icons/` (favicon, 300px icon, apple-touch-icon). The offline build (`--mode offline`) inlines everything, skips `public/` and strips the icon links, so it stays one file with no dead requests.
-- **Done, tracked in tasks/todo.md:** the social share preview (Open Graph and Twitter card tags in `index.html`, D3), security headers in `vercel.json` (a Content-Security-Policy that allows this site, the Typekit stylesheet and fonts, and blob: workers, plus nosniff and a strict-origin-when-cross-origin referrer policy), cache headers in `vercel.json` (D1: one week and immutable for the hashed `/assets/*` files, one day for `/icons/*`, no-cache for `/sw.js`) and the service worker (D2, section 5.12). Nothing in the app depends on the host.
+- **Done, tracked in tasks/archive/todo.md:** the social share preview (Open Graph and Twitter card tags in `index.html`, D3), security headers in `vercel.json` (a Content-Security-Policy that allows this site, the Typekit stylesheet and fonts, and blob: workers, plus nosniff and a strict-origin-when-cross-origin referrer policy), cache headers in `vercel.json` (D1: one week and immutable for the hashed `/assets/*` files, one day for `/icons/*`, no-cache for `/sw.js`) and the service worker (D2, section 5.12). Nothing in the app depends on the host.
 
 ### 5.14 Run screen
 
@@ -828,7 +828,7 @@ Non-functional
 | Clock choices | Plan lists XX:00 / XX:01-59 / 00:00, in that order, with no notes in brackets; the path finder considers all three |
 
 ### Confirmed by the owner (second round)
-- **Hosting and PWA:** single local file for version 1; no service worker. A PWA would not add delay or variance to the cues (it only changes how files are loaded) but needs https or localhost, risks stale versions, and is unnecessary offline because the single file already works offline. Revisit when deploying; keep the code free of `file://`-only assumptions. **Update (21 Dec 2026):** deployed. The deployed app is now the main target and the single file is the optional offline copy; a service worker for the deployed site was added later that day (tasks/todo.md D2, section 5.12).
+- **Hosting and PWA:** single local file for version 1; no service worker. A PWA would not add delay or variance to the cues (it only changes how files are loaded) but needs https or localhost, risks stale versions, and is unnecessary offline because the single file already works offline. Revisit when deploying; keep the code free of `file://`-only assumptions. **Update (21 Dec 2026):** deployed. The deployed app is now the main target and the single file is the optional offline copy; a service worker for the deployed site was added later that day (tasks/archive/todo.md D2, section 5.12).
 - **Variable Offset behavior:** guided **Run** screen as the only use (plan, start, TID lookup, target, arm), countdown shown as time remaining. The native count-up advanced view is dropped.
 - **Framework:** Preact. SvelteKit is not suited to a `file://` single file; plain Svelte is equally capable, so Preact was chosen for familiarity and size. A local single file is the delivery target, and any framework can build to one.
 
@@ -838,7 +838,7 @@ Non-functional
 - **F. Log backup:** JSON export and import is the backup.
 - **G. Run screen margin:** a target counts as reachable only if it is at least the cue span plus 3s ahead of the current elapsed time.
 
-## 11. Milestones (as planned; all built, see `tasks/todo.md` for the detailed tasks and status)
+## 11. Milestones (as planned; all built, see `tasks/archive/todo.md` for the detailed tasks and status)
 
 0. Spike: single-file build opening from `file://`, worker versus chunked search, `localStorage` persistence, `requestAnimationFrame` cue test in the user's browser.
 1. Core in TypeScript plus golden data from Swift and the spreads file.
