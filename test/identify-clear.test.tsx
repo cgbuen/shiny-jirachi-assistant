@@ -9,7 +9,7 @@ import type { KeyValueStore } from '../src/state/persist';
 afterEach(cleanup);
 
 const typed = {
-  observations: [{ level: 7, stats: [26, 15, 14, 15, 15, 16], evs: [0, 0, 0, 0, 0, 4], nature: 'Hasty' }, { level: 10, stats: [33, 1, 1, 1, 1, 1], evs: [0, 0, 0, 0, 0, 0], nature: 'Hasty' }],
+  observations: [{ level: 7, stats: [26, 15, 14, 15, 15, 16], evs: [0, 0, 0, 0, 0, 4] }, { level: 10, stats: [33, 1, 1, 1, 1, 1], evs: [0, 0, 0, 0, 0, 0] }], nature: 'Hasty',
   berry: 'Salac', tune: false, range: 30, approx: '8:02', approxRange: 3,
 };
 function memoryStore() {
@@ -19,7 +19,7 @@ function memoryStore() {
 }
 const view = (store: KeyValueStore, finishedRun: number | null) =>
   <Identify store={store} character={DEFAULT_CHARACTER} hasIds={false} lastAim={null} finishedRun={finishedRun} />;
-const cleared = { observations: [{ level: 5, stats: [0, 0, 0, 0, 0, 0], evs: [0, 0, 0, 0, 0, 0], nature: '' }], berry: 'any', approx: '' };
+const cleared = { observations: [{ level: 5, stats: [0, 0, 0, 0, 0, 0], evs: [0, 0, 0, 0, 0, 0] }], nature: '', berry: 'any', approx: '' };
 const kept = { tune: false, range: 30, approxRange: 3 };
 
 describe('Identify: clearing', () => {

@@ -4,7 +4,7 @@ import {
   findCandidates, nearTarget, nearTargetByTime, validateObservation, type NearTarget, type Observation, type PlayTime,
 } from '../core/identify';
 import type { Berry, Spread } from '../core/jirachi';
-import { enteredObservations, type IdentifyState } from '../state/identify';
+import { OBS_TITLES, enteredBoxes, enteredObservations, type IdentifyState } from '../state/identify';
 import { workerTimesRunner } from '../worker/times-runner';
 import type { TimesRunner } from '../worker/times-job';
 import { TYPING_PAUSE_MS, useLingering } from './use-lingering';
@@ -21,15 +21,16 @@ export function useCandidates(s: IdentifyState) {
   enteredLatest.current = enteredNow;
   const enteredKey = JSON.stringify(enteredNow);
   const entered = useMemo(() => enteredLatest.current, [enteredKey]);
+  const boxes = enteredBoxes(s);
   const problem = useMemo(() => {
     for (const [i, o] of entered.entries()) {
       const p = validateObservation(o as Observation);
-      if (p) return `Observation ${i + 1}: ${p}`;
-      // The nature is on the Pokemon's summary screen, so it is always known and always required.
-      if (o.nature === undefined) return `Observation ${i + 1}: Choose the nature (shown on the summary screen).`;
+      if (p) return `${OBS_TITLES[boxes[i]!]}: ${p}`;
     }
+    // The nature is on the Pokemon's summary screen, so it is always known and always required.
+    if (entered.length > 0 && entered[0]!.nature === undefined) return 'Choose the nature (shown on the summary screen).';
     return null;
-  }, [entered]);
+  }, [entered, boxes.join()]);
 
   const found = useMemo(() => (problem || entered.length === 0 ? [] : findCandidates(entered)), [entered, problem]);
   // Typing a number passes through values that match nothing. The last list stays on screen through those

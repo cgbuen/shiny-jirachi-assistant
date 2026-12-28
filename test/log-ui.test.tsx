@@ -571,7 +571,7 @@ describe('hooks from Run and Identify', () => {
     expect(screen.getByRole('tab', { name: 'Identify' }).getAttribute('aria-selected')).toBe('true');
     const id = panel('identify');
     expect(id.queryByTestId('open-log')).toBeNull();
-    fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'Mild' } });
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((x, i) => type(id.getByLabelText(x), String([26, 15, 13, 17, 15, 15][i])));
     await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
@@ -602,7 +602,7 @@ describe('hooks from Run and Identify', () => {
     const s = spreadOf(aim.seed);
     goto('Identify'); // the tabs are open again once the Run is done
     const id = panel('identify');
-    fireEvent.change(id.getByLabelText('Nature'), { target: { value: s.nature } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: s.nature } });
     type(id.getByLabelText('Level'), '50');
     statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 50).forEach((v, i) => type(id.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
     // Add to log waits for the play times, which say how near each candidate is in time.
@@ -632,7 +632,7 @@ describe('hooks from Run and Identify', () => {
     const s = spreadOf(0xf500);
     goto('Identify');
     const id = panel('identify');
-    fireEvent.change(id.getByLabelText('Nature'), { target: { value: s.nature } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: s.nature } });
     type(id.getByLabelText('Level'), '50');
     statsAt(s.ivs, NO_EVS, natureIndex(s.nature), 50).forEach((v, i) => type(id.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
     await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
@@ -650,7 +650,7 @@ describe('hooks from Run and Identify', () => {
     mount(store);
     goto('Identify');
     const id = panel('identify');
-    fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'Mild' } });
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
     await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });

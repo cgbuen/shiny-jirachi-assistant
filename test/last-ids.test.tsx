@@ -34,8 +34,8 @@ const startOver = () => {
 };
 function enterF500() {
   const f = spreadOf(0xf500);
-  const o = within(screen.getByRole('group', { name: 'Observation 1' }));
-  fireEvent.change(o.getByLabelText('Nature'), { target: { value: f.nature } });
+  const o = within(screen.getByRole('group', { name: 'Stats' }));
+  fireEvent.change(screen.getByLabelText('Nature'), { target: { value: f.nature } });
   fireEvent.input(o.getByLabelText('Level'), { target: { value: '5' } });
   statsAt(f.ivs, NO_EVS, natureIndex(f.nature), 5).forEach((v, i) =>
     fireEvent.input(o.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), { target: { value: String(v) } }));

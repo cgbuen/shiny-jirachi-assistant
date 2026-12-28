@@ -18,12 +18,12 @@ export interface ObsForm {
   /** HP, Atk, Def, SpA, SpD, Spe. 0 = not entered yet. */
   stats: Six;
   evs: Six;
-  /** A nature name, or '' when unknown. */
-  nature: string;
 }
 
 export interface IdentifyState {
   observations: ObsForm[];
+  /** A nature name, or '' when not chosen yet. One for the Jirachi: a level up does not change it. */
+  nature: string;
   berry: 'any' | Berry;
   /** Also search every option combination for play times (slow). */
   tune: boolean;
@@ -47,13 +47,15 @@ export function approxFrames(text: string): number | null {
   return m === null ? null : (Number(m[1]) * 60 + Number(m[2] ?? 0)) * 60;
 }
 
-export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
+export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
-  observations: [emptyObservation()], berry: 'any', tune: false, range: DEFAULT_RANGE_S, approx: '', approxRange: DEFAULT_APPROX_RANGE_MIN,
+  observations: [emptyObservation()], nature: '', berry: 'any', tune: false, range: DEFAULT_RANGE_S, approx: '', approxRange: DEFAULT_APPROX_RANGE_MIN,
 };
 
 export const MAX_OBSERVATIONS = 2;
+/** What each box of stats is called on screen, and in the messages about it. */
+export const OBS_TITLES = ['Stats', 'Stats at another level'] as const;
 
 
 /** Ready for another Jirachi: what was read off the last one goes, the display settings stay. */
@@ -76,11 +78,18 @@ const six = (v: unknown, lo: number, hi: number): Six => {
 
 function parseObs(raw: unknown): ObsForm {
   const r = isRecord(raw) ? raw : {};
-  const nature = typeof r.nature === 'string' && natureIndex(r.nature) >= 0 ? NATURES[natureIndex(r.nature)]! : '';
   return {
     level: typeof r.level === 'number' && Number.isFinite(r.level) ? clampInt(r.level, 1, 100) : 5,
-    stats: six(r.stats, 0, 999), evs: six(r.evs, 0, 255), nature,
+    stats: six(r.stats, 0, 999), evs: six(r.evs, 0, 255),
   };
+}
+
+const parseNature = (v: unknown): string => (typeof v === 'string' && natureIndex(v) >= 0 ? NATURES[natureIndex(v)]! : '');
+
+/** The saved nature. Inputs saved before 28 Dec 2026 kept one on each observation, so the first of those stands in. */
+function savedNature(r: Record<string, unknown>): string {
+  const old = Array.isArray(r.observations) ? r.observations.map((o) => (isRecord(o) ? o.nature : undefined)) : [];
+  return [r.nature, ...old].map(parseNature).find((n) => n !== '') ?? '';
 }
 
 export function parseIdentify(raw: unknown): IdentifyState {
@@ -89,6 +98,7 @@ export function parseIdentify(raw: unknown): IdentifyState {
   const obs = Array.isArray(r.observations) ? r.observations.slice(0, MAX_OBSERVATIONS).map(parseObs) : [];
   return {
     observations: obs.length > 0 ? obs : [emptyObservation()],
+    nature: savedNature(r),
     berry: r.berry === 'Salac' || r.berry === 'Ganlon' ? r.berry : 'any',
     tune: r.tune === true,
     range: RANGE_CHOICES.find((v) => v === r.range) ?? DEFAULT_RANGE_S,
@@ -164,9 +174,12 @@ export function parseLogged(raw: unknown): ReadonlyMap<string, string | undefine
     Array.isArray(e) && typeof e[0] === 'string' ? [[e[0], typeof e[1] === 'string' ? e[1] : undefined]] : []));
 }
 
+/** The boxes that were entered (some stat > 0), by position: `enteredObservations` is in this order. */
+export const enteredBoxes = (s: IdentifyState): number[] => s.observations.flatMap((o, i) => (o.stats.some((v) => v > 0) ? [i] : []));
+
 /** What the form means: observations that were entered (some stat > 0), turned into core observations. */
 export function enteredObservations(s: IdentifyState): Observation[] {
   return s.observations.filter((o) => o.stats.some((v) => v > 0)).map((o) => ({
-    level: o.level, stats: o.stats, evs: o.evs, nature: o.nature === '' ? undefined : o.nature,
+    level: o.level, stats: o.stats, evs: o.evs, nature: s.nature === '' ? undefined : s.nature,
   }));
 }

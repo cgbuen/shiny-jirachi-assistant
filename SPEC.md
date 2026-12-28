@@ -429,9 +429,9 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 #### Inputs and generation
 
-**Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0), and optionally the displayed nature. A stat that is not typed yet shows as an empty field, not 0. A second observation (same Jirachi at another level) narrows further; all observations must match. Optional held berry (Salac, Ganlon, unknown). The aimed seed is always the last armed target's. It is shown read-only in an "Aimed seed" card ("F500, your last finished target (08m 02s 27F)."), which is absent when there is no aim. There is no field to type one (removed 28 Dec 2026).
+**Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0). A stat that is not typed yet shows as an empty field, not 0. A second observation (same Jirachi at another level) narrows further; all observations must match. The displayed nature (required) and the optional held berry (Salac, Ganlon, unknown) are asked once, in a "Nature and berry" card, because a level up does not change them. That card and the "Last target" card share one two-column row. The row below has the observations, in cards titled "Stats" and "Stats at another level" (the second is not shown until added). The aimed seed is always the last armed target's. It is shown read-only in the "Last target" card as a list ("Seed: F500", "Play time: 08m 02s 27F"), which is absent when there is no aim. There is no field to type one (removed 28 Dec 2026).
 
-**Without a TID** (this browser has never had a Run read one) a note replaces the intro line: "Without a Run, this shows which seeds, IVs, natures and berries match your Jirachi. To see save times and how close you got, start from the Run tab." The candidates are listed, and the Aimed seed card and the log buttons are not shown.
+**Without a TID** (this browser has never had a Run read one) a note replaces the intro line: "Without using the Run tab, this only shows the seeds, IVs, natures and berries that match your Jirachi. To see save times and how close you got, and to add the attempt to your Log, start from the Run tab." The candidates are listed, and the Last target card and the log buttons are not shown.
 
 **Generation from a seed** (all 65,536 seeds, no table file needed): `r1..r4` from the LCG; `pid = (r1>>>16)<<16 | (r2>>>16)`; nature index `pid mod 25`; with `v1 = r3>>>16`, `v2 = r4>>>16`: HP `v1&31`, Atk `(v1>>5)&31`, Def `(v1>>10)&31`, Spe `v2&31`, SpA `(v2>>5)&31`, SpD `(v2>>10)&31`.
 
@@ -446,7 +446,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 - Candidate list: seed (4 hex), PID, shiny?, IVs, nature, berry, count. Searches all seeds in well under 100ms.
 - **No double logging.** A button that has logged the same observations, berry and candidate stays "Added" until Identify is cleared or that log entry is deleted. Starting over, a new Run or a different aim does not re-enable it. It is saved, so a reload keeps it.
-- **Clearing.** The observations (level, stats, EVs, nature), held berry, approximate save time and picked row are cleared when a Run's timer runs out, since there may be a new Jirachi, whether or not anything was logged. Starting over or picking a different target saves nothing, so it clears nothing. A Clear button above the observations does the same by hand (for a Jirachi made without the Run tab, or after a reload). The play time range and option changes settings are kept.
+- **Clearing.** The observations (level, stats, EVs), nature, held berry, approximate save time and picked row are cleared when a Run's timer runs out, since there may be a new Jirachi, whether or not anything was logged. Starting over or picking a different target saves nothing, so it clears nothing. A Clear button above the observations does the same by hand (for a Jirachi made without the Run tab, or after a reload). The play time range and option changes settings are kept.
 
 #### Near-target check
 

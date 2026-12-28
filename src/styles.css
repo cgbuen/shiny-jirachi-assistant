@@ -99,6 +99,10 @@ main:focus { outline: none; }
 .notice { background: var(--hi); border: 1px dashed var(--warn); border-radius: 8px; padding: 8px 12px; }
 .two { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(470px, 1.2fr); gap: var(--s5); align-items: start; }
 .two.even { grid-template-columns: repeat(2, minmax(380px, 1fr)); row-gap: var(--s4); } /* stacked cards are one card gap apart, as in the columns above */
+/* A row of two single cards that end level. Stacked on a narrow screen, each keeps its own height. */
+.two.level { align-items: stretch; }
+.two.level > div { display: flex; flex-direction: column; }
+.two.level > div > .card { flex: 1; }
 /* Two columns of cards. Each column is a flex stack and each gap is one card gap, so the space between cards, between the columns' rows and below the taller column is the same. One column below 380px wide each, in reading order (left column first). */
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: var(--s4) var(--s5); align-items: start; }
 .col { display: flex; flex-direction: column; gap: var(--s4); min-inline-size: 0; }
@@ -320,8 +324,8 @@ details[open] > summary + * { margin-top: var(--s2); }
 .evs > summary + * { margin-top: var(--s2); }
 .group-title .mute { font-weight: 400; font-size: 0.75rem; margin-left: 6px; }
 .obs { min-inline-size: 0; }
-.obs .field > label { font-weight: 600; color: var(--ink); }
-.obs > h3 .btn { margin-left: var(--s2); }
+.obs .field > label, .obs .field > legend { font-weight: 600; color: var(--ink); }
+.obs > h3 .btn { margin-left: var(--s2); margin-block: -4px; } /* no taller than the title, so side by side cards line up */
 
 .label-row { display: flex; align-items: center; }
 .info { display: inline-flex; align-items: center; justify-content: center; width: .875rem; height: .875rem; margin-left: 5px; border: 1px solid var(--mute); border-radius: 50%; font-size: 0.625rem; font-style: normal; font-weight: 600; line-height: 1; vertical-align: baseline; cursor: default; position: relative; }

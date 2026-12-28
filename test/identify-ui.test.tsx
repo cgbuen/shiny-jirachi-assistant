@@ -24,12 +24,12 @@ const R: Character = {
   textSpeed: 'Fast', battleScene: 'Off', battleStyle: 'Set', sound: 'Stereo', buttonMode: 'L=A', frameType: 2,
 };
 const P_TYPED = playTimeFrames(8, 3, 0) + 62;
-const obs = (n: number) => within(screen.getByRole('group', { name: `Observation ${n}` }));
+const obs = (n: number) => within(screen.getByRole('group', { name: n === 1 ? 'Stats' : 'Stats at another level' }));
 const type = (el: HTMLElement, v: string) => fireEvent.input(el, { target: { value: v } });
 function fillFive(n = 1) {
   const o = obs(n);
   type(o.getByLabelText('Level'), '5');
-  fireEvent.change(o.getByLabelText('Nature'), { target: { value: 'Mild' } });
+  fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'Mild' } });
   ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(o.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
 }
 const rows = () => [...document.querySelectorAll('[data-testid=candidates] tbody tr')] as HTMLElement[];
@@ -48,13 +48,13 @@ describe('Identify tab', () => {
     // Fire all six stat edits back to back, with no redraw between them (as a paste or autofill can).
     const inputs = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map((s) => o.getByLabelText(s));
     inputs.forEach((el, i) => { (el as HTMLInputElement).value = String([26, 15, 13, 17, 15, 15][i]); el.dispatchEvent(new Event('input', { bubbles: true })); });
-    fireEvent.change(o.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'Mild' } });
     expect(rows()).toHaveLength(54);
   });
 
   it('starts empty and asks for the stats', () => {
     mount();
-    expect(screen.getByTestId('identify-intro').textContent).toContain('Enter the stats of the Jirachi');
+    expect(screen.getByTestId('identify-intro').textContent).toContain("Enter your Jirachi's stats");
     expect(screen.queryByTestId('candidates')).toBeNull(); // no Candidates card until there are stats
   });
 
@@ -91,13 +91,13 @@ describe('Identify tab', () => {
   it('a second observation keeps only the seeds that match both', () => {
     mount();
     fillFive();
-    fireEvent.click(screen.getByRole('button', { name: /add a second observation/ }));
+    fireEvent.click(screen.getByRole('button', { name: /add stats at another level/ }));
     const o = obs(2);
     expect((o.getByLabelText('Level') as HTMLInputElement).value).toBe('10'); // a different level from the first, to separate the seeds
     type(o.getByLabelText('Level'), '10');
     '42/26/23/30/25/26'.split('/').forEach((v, i) => type(o.getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), v));
     expect(rows().map((r) => r.children[0]!.textContent)).toEqual(['1720']);
-    fireEvent.click(within(screen.getByRole('group', { name: 'Observation 2' })).getByRole('button', { name: 'remove' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Stats at another level' })).getByRole('button', { name: 'remove' }));
     expect(rows()).toHaveLength(54);
   });
 
@@ -116,25 +116,33 @@ describe('Identify tab', () => {
   it('explains a bad entry and a result with no seed', () => {
     mount();
     type(obs(1).getByLabelText('HP'), '26');
-    expect(screen.getByRole('alert').textContent).toMatch(/Observation 1: Every stat/); // the other five are still 0
+    expect(screen.getByRole('alert').textContent).toMatch(/^Stats: Every stat/); // the other five are still 0
     ['Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s) => type(obs(1).getByLabelText(s), '1'));
-    expect(screen.getByRole('alert').textContent).toMatch(/Observation 1: Choose the nature/); // stats are fine, nature is required
+    expect(screen.getByRole('alert').textContent).toMatch(/^Choose the nature/); // stats are fine, nature is required
     expect(screen.queryByTestId('none')).toBeNull();
-    fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: 'Hardy' } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'Hardy' } });
     expect(screen.getByTestId('none').textContent).toMatch(/No seed gives these stats/);
   });
 
-  it('prefills the second observation with the first one\'s nature', () => {
+  it('names the box a message is about, even when the first one is empty', () => {
     mount();
-    fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: 'Mild' } });
-    fireEvent.click(screen.getByRole('button', { name: /add a second observation/ }));
-    expect((obs(2).getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
+    fireEvent.click(screen.getByRole('button', { name: /add stats at another level/ }));
+    type(obs(2).getByLabelText('HP'), '26');
+    expect(screen.getByRole('alert').textContent).toMatch(/^Stats at another level: Every stat/);
+  });
+
+  it('asks for the nature once, whichever observations are shown', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: /add stats at another level/ }));
+    expect(screen.getAllByLabelText('Nature')).toHaveLength(1);
+    expect(obs(1).queryByLabelText('Nature')).toBeNull();
+    expect(obs(2).queryByLabelText('Nature')).toBeNull();
   });
 
   describe('near-target check', () => {
     it('shows the last finished target, with no field to type another', () => {
       mount({ lastAim: { seed: 0xf500, frames: playTimeFrames(8, 2, 27), options: START_OPTIONS, seen: NOTHING_SEEN } });
-      expect(screen.getByTestId('aim-source').textContent).toBe('F500, your last finished target (08m 02s 27F).');
+      expect(screen.getByTestId('aim-source').textContent).toBe('Seed: F500Play time: 08m 02s 27F');
       expect(screen.queryByLabelText('Seed (hex)')).toBeNull();
     });
 
@@ -153,7 +161,7 @@ describe('Identify tab', () => {
       const P = playTimeFrames(8, 3, 0);
       const f500 = spreadOf(0xf500);
       const own = () => {
-        fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: f500.nature } });
+        fireEvent.change(screen.getByLabelText('Nature'), { target: { value: f500.nature } });
         type(obs(1).getByLabelText('Level'), '5');
         statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).forEach((v, i) => type(obs(1).getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
       };
@@ -218,7 +226,7 @@ describe('Identify tab', () => {
       const P = playTimeFrames(8, 3, 0);
       const f500 = spreadOf(0xf500);
       const own = () => {
-        fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: f500.nature } });
+        fireEvent.change(screen.getByLabelText('Nature'), { target: { value: f500.nature } });
         type(obs(1).getByLabelText('Level'), '5');
         statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).forEach((v, i) => type(obs(1).getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
       };
@@ -298,7 +306,7 @@ describe('Identify tab', () => {
   describe('play times', () => {
     const f500 = spreadOf(0xf500);
     const own = () => {
-      fireEvent.change(obs(1).getByLabelText('Nature'), { target: { value: f500.nature } });
+      fireEvent.change(screen.getByLabelText('Nature'), { target: { value: f500.nature } });
       type(obs(1).getByLabelText('Level'), '5');
       statsAt(f500.ivs, NO_EVS, natureIndex(f500.nature), 5).forEach((v, i) => type(obs(1).getByLabelText(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'][i]!), String(v)));
     };
@@ -736,7 +744,7 @@ describe('Identify tab', () => {
     a.unmount();
     mount({}, store);
     expect(rows()).toHaveLength(31);
-    expect((obs(1).getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
+    expect((screen.getByLabelText('Nature') as HTMLSelectElement).value).toBe('Mild');
   });
 });
 
@@ -781,7 +789,7 @@ describe('Identify in the app', () => {
     expect(stored(store)).toBeUndefined(); // nothing is aimed until the save can have been made
     await finishTimer(); // the other tabs work again
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
-    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`${hex4(want!)}, your last finished target`);
+    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Seed: ${hex4(want!)}`);
     expect(stored(store)).toMatchObject({ seed: want, frames: P });
     // The options the nudge asked for and the encounters ticked are kept with it, for Identify's play times.
     const n = bestNudgeAt(C, OUTCOMES[7]!, P)!;
@@ -818,10 +826,10 @@ describe('Identify in the app', () => {
     render(<App store={store} planRunner={fixedPlanRunner([playTimeFrames(8, 2, 27)]).runner} technique={TECH} reducedMotion={false} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
     const id = panel('identify');
-    fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
+    fireEvent.change(screen.getByLabelText('Nature'), { target: { value: 'Mild' } });
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
-    expect(screen.getByTestId('needs-tid').textContent).toBe('Without a Run, this shows which seeds, IVs, natures and berries match your Jirachi. To see save times and how close you got, start from the Run tab.');
+    expect(screen.getByTestId('needs-tid').textContent).toBe('Without using the Run tab, this only shows the seeds, IVs, natures and berries that match your Jirachi. To see save times and how close you got, and to add the attempt to your Log, start from the Run tab.');
     expect(document.querySelector('[data-testid=candidates] tbody tr')!.children).toHaveLength(5); // no play time column
   });
 });

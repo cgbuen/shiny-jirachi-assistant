@@ -5,7 +5,7 @@ import { type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
-  MAX_APPROX_RANGE_MIN, MAX_OBSERVATIONS, RANGE_CHOICES, approxFrames, clearedIdentify, emptyObservation, isCleared, parseIdentify, parseLogged, setSix, type IdentifyState, type LastAim, type ObsForm,
+  MAX_APPROX_RANGE_MIN, MAX_OBSERVATIONS, OBS_TITLES, RANGE_CHOICES, approxFrames, clearedIdentify, emptyObservation, isCleared, parseIdentify, parseLogged, setSix, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
@@ -42,19 +42,11 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
   // Built from the latest values, so two edits in a row (before a redraw) both stay.
   const setAt = (key: 'stats' | 'evs', i: number, v: number) => props.onChange((cur) => ({ [key]: setSix(cur[key], i, v) }));
   return (
-    <fieldset class="card obs" aria-label={`Observation ${props.n}`}>
-      <h3>Observation {props.n}{props.onRemove ? <button type="button" class="btn link" onClick={props.onRemove}>remove</button> : null}</h3>
+    <fieldset class="card obs" aria-label={OBS_TITLES[props.n - 1]}>
+      <h3>{OBS_TITLES[props.n - 1]}{props.onRemove ? <button type="button" class="btn link" onClick={props.onRemove}>remove</button> : null}{props.onAdd ? <button type="button" class="btn link" onClick={props.onAdd}>+ add stats at another level</button> : null}</h3>
       <FieldGroup id={`${id}-top`}>
         <NumberField label="Level" id={`${id}-level`} narrow value={o.level} min={1} max={100} onChange={(level) => props.onChange({ level })} />
-        <div class="field">
-          <label for={`${id}-nature`}>Nature</label>
-          <select id={`${id}-nature`} class="input" value={o.nature} onChange={(e) => props.onChange({ nature: e.currentTarget.value })}>
-            <option value="" disabled>Choose…</option>
-            {NATURES_A_Z.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </div>
       </FieldGroup>
-      <div class="group-title">Stats</div>
       <FieldGroup id={`${id}-stats`}>
         {STAT_NAMES.map((s, i) => <NumberField key={s} label={s} id={`${id}-stat-${s}`} narrow blankZero value={o.stats[i]!} min={0} max={999} onChange={(v) => setAt('stats', i, v)} />)}
       </FieldGroup>
@@ -64,7 +56,26 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
           {STAT_NAMES.map((s, i) => <NumberField key={s} label={`${s} EV`} id={`${id}-ev-${s}`} narrow value={o.evs[i]!} min={0} max={255} onChange={(v) => setAt('evs', i, v)} />)}
         </FieldGroup>
       </details>
-      {props.onAdd ? <button type="button" class="btn" onClick={props.onAdd}>+ add a second observation (same Jirachi, another level)</button> : null}
+    </fieldset>
+  );
+}
+
+/** What is the same at every level: the nature and the held berry. */
+function JirachiCard(props: { nature: string; berry: 'any' | Berry; onChange: (patch: Partial<Pick<IdentifyState, 'nature' | 'berry'>>) => void }) {
+  return (
+    <fieldset class="card obs" aria-label="Nature and berry">
+      <h3>Nature and berry</h3>
+      <FieldGroup id="id-jirachi">
+        <div class="field">
+          <label for="id-nature">Nature</label>
+          <select id="id-nature" class="input" value={props.nature} onChange={(e) => props.onChange({ nature: e.currentTarget.value })}>
+            <option value="" disabled>Choose…</option>
+            {NATURES_A_Z.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+        <Segmented<'any' | Berry> label="Held berry" name="id-berry" value={props.berry} onChange={(berry) => props.onChange({ berry })}
+          options={[{ value: 'any', label: 'Any' }, { value: 'Salac', label: 'Salac' }, { value: 'Ganlon', label: 'Ganlon' }]} />
+      </FieldGroup>
     </fieldset>
   );
 }
@@ -161,7 +172,7 @@ export function Identify(props: {
   const hint = canHint && clickedShown ? biasHint({ listed, timesBySeed, aimFrames, pickedSeed: marked }, props.lastAim) : null;
 
   // A button that has logged just this says so and is held, so a second click cannot add the same entry again.
-  const logKey = (pickedSeed: number | null) => JSON.stringify([s.observations, s.berry, pickedSeed]);
+  const logKey = (pickedSeed: number | null) => JSON.stringify([s.observations.map((o) => ({ ...o, nature: s.nature })), s.berry, pickedSeed]);
   const isLogged = (pickedSeed: number | null) => {
     const key = logKey(pickedSeed);
     if (!logged.has(key)) return false;
@@ -183,29 +194,33 @@ export function Identify(props: {
   return (
     <>
     {hasIds
-      ? <p class="mute" data-testid="identify-intro">Enter the stats of the Jirachi you got to list the seeds that could have made it, when you could have saved to get each one, and whether any is near the seed you aimed at.</p>
-      : <p class="notice" data-testid="needs-tid">Without a Run, this shows which seeds, IVs, natures and berries match your Jirachi. To see save times and how close you got, start from the Run tab.</p>}
+      ? <p class="mute" data-testid="identify-intro">Enter your Jirachi's stats to see which seeds could have made it, when you would have saved to get each one, and how close you came to your target.</p>
+      : <p class="notice" data-testid="needs-tid">Without using the Run tab, this only shows the seeds, IVs, natures and berries that match your Jirachi. To see save times and how close you got, and to add the attempt to your Log, start from the Run tab.</p>}
     <div class="row"><button type="button" class="btn" disabled={isCleared(s) && marked === undefined} onClick={clear}>Clear</button></div>
-    <div class="two even">
+    <div class="two even level">
       <div>
-        {s.observations.map((o, i) => (
-          <ObservationCard key={i} n={i + 1} value={o} onChange={(p) => setObs(i, p)}
-            {...(i > 0 ? { onRemove: () => set({ observations: s.observations.filter((_, j) => j !== i) }) } : {})}
-            {...(i === 0 && s.observations.length < MAX_OBSERVATIONS
-              ? { onAdd: () => set({ observations: [...s.observations, { ...emptyObservation(), level: SECOND_LEVEL, nature: s.observations[0]?.nature ?? '' }] }) } : {})} />
-        ))}
+        <JirachiCard nature={s.nature} berry={s.berry} onChange={set} />
       </div>
       <div>
-        <Card title="Held berry">
-          <Segmented<'any' | Berry> label="" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
-            options={[{ value: 'any', label: 'Any' }, { value: 'Salac', label: 'Salac' }, { value: 'Ganlon', label: 'Ganlon' }]} />
-        </Card>
         {hasIds && props.lastAim ? (
-          <Card title="Aimed seed">
-            <p data-testid="aim-source"><span class="mono">{hex4(props.lastAim.seed)}</span>, your last finished target (<span class="mono">{formatPlayTime(props.lastAim.frames)}</span>).</p>
+          <Card title="Last target">
+            <ul class="notes" data-testid="aim-source">
+              <li>Seed: <span class="mono">{hex4(props.lastAim.seed)}</span></li>
+              <li>Play time: <span class="mono">{formatPlayTime(props.lastAim.frames)}</span></li>
+            </ul>
           </Card>
         ) : null}
       </div>
+    </div>
+    <div class="two even">
+      {s.observations.map((o, i) => (
+        <div key={i}>
+          <ObservationCard n={i + 1} value={o} onChange={(p) => setObs(i, p)}
+            {...(i > 0 ? { onRemove: () => set({ observations: s.observations.filter((_, j) => j !== i) }) } : {})}
+            {...(i === 0 && s.observations.length < MAX_OBSERVATIONS
+              ? { onAdd: () => set({ observations: [...s.observations, { ...emptyObservation(), level: SECOND_LEVEL }] }) } : {})} />
+        </div>
+      ))}
     </div>
     {entered.length === 0 && !problemShown ? null : <div>
       <Card title="Candidates">
@@ -301,7 +316,7 @@ export function Identify(props: {
                   <Check label="Play times with option changes (a few seconds)" checked={s.tune} onChange={(tune) => set({ tune })} />
                   <p class="mute small">Play times are for the Run tab's character ({props.character.name || 'no name'}, {props.character.starter}, {props.character.clock}, TID {props.character.tid} SID {props.character.sid}).</p>
                   <ul class="mute small">
-                    {s.observations.length < MAX_OBSERVATIONS ? <li>Several seeds can share the same stats. A second observation at another level separates them.</li> : null}
+                    {s.observations.length < MAX_OBSERVATIONS ? <li>Several seeds can share the same stats. Stats at another level separate them.</li> : null}
                     <li>Candidates with no save time for this character are not listed (the count's tooltip says how many). Rows with no time near the aim are greyed and moved down.</li>
                     <li>They show when a save would give each seed, so a candidate can be compared with when the save was really made.</li>
                     <li>They use the options and encounters of the last finished target. With no finished Run they assume the usual starting options and no encounters, so tick the encounters you met in the Run tab's Game Options panel before the Run ends.</li>

@@ -39,8 +39,14 @@ describe('setSix', () => {
 
 describe('stored observation fields', () => {
   const obs = (o: object) => parseIdentify({ observations: [o] }).observations[0]!;
+  it('takes a nature saved on an observation, as it was before there was one for the Jirachi', () => {
+    expect(parseIdentify({ observations: [{ nature: 'mild' }, { nature: 'Hasty' }] }).nature).toBe('Mild');
+    expect(parseIdentify({ observations: [{ nature: '' }, { nature: 'Hasty' }] }).nature).toBe('Hasty');
+    expect(parseIdentify({ nature: 'Bold', observations: [{ nature: 'Mild' }] }).nature).toBe('Bold');
+    expect(parseIdentify({ observations: [{ nature: 'Sweet' }] }).nature).toBe('');
+  });
   it('clamps stats to 0..999 and EVs to 0..255', () => {
-    const o = obs({ level: 5, stats: [-5, 1, 2, 3, 4, 5000], evs: [300, 0, 0, 0, 0, -1], nature: '' });
+    const o = obs({ level: 5, stats: [-5, 1, 2, 3, 4, 5000], evs: [300, 0, 0, 0, 0, -1] });
     expect(o.stats).toEqual([0, 1, 2, 3, 4, 999]);
     expect(o.evs).toEqual([255, 0, 0, 0, 0, 0]);
   });
