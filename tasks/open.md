@@ -3,8 +3,8 @@
 Carried over on 27 Dec 2026 from the finished task list ([`archive/todo.md`](archive/todo.md), which has the detail under each ID). Some may already be done: tick them off or delete them. Hardware measurements are in [`device-checklist.md`](device-checklist.md).
 
 ## Found on 27 Dec 2026
-- [ ] The offline build is 514,746 bytes, over the 500KB limit (`verification.md` #27). Shrink it or change the limit.
-- [ ] SPEC section 9 is behind the app in four places (`verification.md` #5, #12, #18, #19), and has no criteria for desired natures or risk.
+- [ ] **Parked (27 Dec 2026):** the offline build is 514,746 bytes, over the 500KB limit (`verification.md` #27). Shrink it or change the limit.
+- [ ] SPEC section 9 has no criteria for desired natures or risk.
 
 ## Live site
 - [ ] **R6:** Push to `main`. Earlier pushes have happened, so check only that the latest work is there.

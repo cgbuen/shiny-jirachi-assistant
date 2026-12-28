@@ -79,7 +79,7 @@ Attempt 5 used TID 6043 / SID 11071 (Frame 3665, Offset 493640). Attempt 6 used 
 What this shows:
 - **The model works for typed names.** All five typed-name attempts (3, 5, 6, 7, 8) gave a zero-change candidate within 62, 4, 20, 5 and 9 frames of the aim.
 - **Preset names did not match.** Attempts 1, 2 and 4 used the preset name SEAN and none gave a consistent zero-change candidate near the aim. Attempt 2 also had a stray input, so it proves less. Cause not known. Both ways of choosing a name should store the same bytes, so this needs an explanation. Use typed names from now on.
-- **Both clock buckets with a hit.** XX:00 (attempts 3, 5, 6) and XX:01-59 (attempts 7 and 8, attempt 7 was the first hardware evidence for it). The 00:00 clock is still untested on hardware.
+- **Both clock buckets with a hit.** XX:00 (attempts 3, 5, 6) and XX:01-59 (attempts 7 and 8, attempt 7 was the first hardware evidence for it). None of these recorded attempts used 00:00. The owner confirmed on 27 Dec 2026 that it has been tried (those records may be incomplete or deleted).
 - **Press timing.** Distances were +62, +4, -20, -5 and +9 frames, with no consistent direction (mean about +10, or about -3 without the +62). The spread is wide, so a Bias set now would be a guess. Once a few more typed runs are in, set it to minus the average and ignore one-offs such as the +62.
 - **Berry.** Ganlon matched the in-game berry in attempts 3 and 5. Not recorded for the others.
 - **Two tabs.** The attempt logged at 11:29 PM (attempt 5) went missing because two tabs of the app were open and the second overwrote the first. Fixed on 21 Dec 2026 so the log merges on write and follows other tabs.

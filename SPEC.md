@@ -1,6 +1,6 @@
 # Spec: Shiny Jirachi RNG Manipulation Assistant (web app)
 
-Status: **Built, in final verification (21 Dec 2026).** All features are implemented and the criteria in section 9 are tracked in `tasks/verification.md` (25 met, 4 partly met, 1 unmet: the offline build is over 500KB, checked 27 Dec 2026). The checksum model is not yet confirmed on hardware (no shiny yet). The wording below is the spec as it stands after the build.
+Status: **Built, in final verification (21 Dec 2026).** All features are implemented and the criteria in section 9 are tracked in `tasks/verification.md` (26 met, 3 partly met, 1 unmet: the offline build is over 500KB, checked 27 Dec 2026). The checksum model is not yet confirmed on hardware (no shiny yet). The wording below is the spec as it stands after the build.
 
 **Wording.** The screen says "Commit" (the step, the "Commit to target" button, the COMMITTED badge, "last finished target"), because "arm" meant little to a new player. The code, file names, test ids and the rest of this document still say "arm" and "armed" for the same thing: the step `arm`, the `armed` state and the armed view.
 
@@ -23,7 +23,7 @@ Capture-card delay affects only what the user *sees* of the game on the computer
 Game facts, from the owner. Order of events in the game, with what can still be changed:
 1. Power on. **Name and gender** are chosen first, before the TID and SID exist; they are fixed in the game afterwards.
 2. The TID and SID are generated from the frame count since power-on (dead battery).
-3. The **room clock** is set just after the IDs and cannot be changed later. With a dead battery the clock starts at 10:00 and does not move. The three choices, in this order and with these labels in the app (no notes in brackets): **XX:00** (no change, just proceed; the practical choice), **XX:01-59** (a small d-pad nudge), **00:00** (hard to hit exactly, but allowed).
+3. The **room clock** is set just after the IDs and cannot be changed later. With a dead battery the clock starts at 10:00 and does not move. The three choices, in this order and with these labels in the app (no notes in brackets): **XX:00** (no change, just proceed; the practical choice), **XX:01-59** (a small d-pad nudge), **00:00** (not hard, but more tedious to set precisely, confirmed by the owner 27 Dec 2026).
 4. The **starter** is chosen next and cannot be changed. Mudkip is preferred (easier rival battle, by its base stats: type matchup does not matter, since the moves both have at this point are neutral against each other); Torchic is the default (mash A). The rival always takes the starter that beats yours (Mudkip: Treecko, Torchic: Mudkip, Treecko: Torchic).
 5. The first battle is against a Poochyena. Your starter, the rival's starter and Poochyena are therefore always seen, and a Pokedex entry cannot be un-seen.
 6. Walking through the required grass can trigger wild encounters that cannot be chosen: Route 101 grass is 45% Zigzagoon, 45% Wurmple, 10% Poochyena; Route 103 grass is 60% Zigzagoon, 30% Poochyena, 10% Wingull. The actual encounter rate per step is unknown. The only choice the player has is how long to keep encountering. Only Zigzagoon, Wurmple and Wingull change the checksum. The owner calibrated the default extra delay (9726) to **3 wild grass encounters** before the Pokedex, so a different count may shift timing: with fewer than 3 the owner triggers more before going back to the lab, and with 4 restarts the process. The app does not model the count, only which species were seen.
@@ -32,7 +32,7 @@ Game facts, from the owner. Order of events in the game, with what can still be 
 9. **Game options** (text speed, battle scene, style, sound, button mode, frame type) can be changed at any time after the TID and SID exist. They are used at the end to nudge the checksum onto a shiny seed.
 
 Workflow in the app:
-1. **Plan** (before power-on): name, gender, preferred starter, preferred clock.
+1. **Plan** (before power-on): name, gender, preferred starter, preferred clock, desired natures.
 2. Power on the console and press **Start** in the same moment. Play the intro at normal speed (no frame-perfect press).
 3. Read the TID; look up the frame and SID (**TID** step). The path finder then checks the preferred starter and clock and, if there is no good path, offers other starter and clock combinations (**Target** step).
 4. Choose a target play time **P** and **Arm** the timer (the timer is armed minutes before the save).
@@ -188,7 +188,7 @@ The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**.
 
 #### Plan step and saved state
 
-- The Plan step edits only name, gender, starter and clock (clock choices: XX:00 (no change), XX:01-59 (nudge), 00:00); the encounters (encounters) are entered in the Nudge panel and the options are set by the Nudge (a Run starts with the game's usual options, Fast, Off, Set, Stereo, L=A and frame type 10, and the planner does not depend on them).
+- The Plan step edits only name, gender, starter, clock and desired natures (5.4d) (clock choices: XX:00 (no change), XX:01-59 (nudge), 00:00); the encounters (encounters) are entered in the Nudge panel and the options are set by the Nudge (a Run starts with the game's usual options, Fast, Off, Set, Stereo, L=A and frame type 10, and the planner does not depend on them).
 - Also kept: `technique` defaults (section 5.4a); `idFrame` (from the lookup); `plan` constants (section 5.9); the selected target; the running timer.
 - Saved to `localStorage` on change; "Reset" restores defaults.
 
@@ -228,7 +228,7 @@ checksum(j)  = fold(sum of the eight words),  fold(n) = ((n >>> 16) + (n & 0xFFF
   | ECDD | Docile | 19/7/10/19/10/16 | Ganlon |
   | F500 | Careful | 10/0/10/10/26/12 | Salac |
 
-  The About tab shows this table. By default any of the nine is accepted. The player can narrow this by nature (5.4d); there is no filter by IVs.
+  The How it works tab shows this table. By default any of the nine is accepted. The player can narrow this by nature (5.4d); there is no filter by IVs.
 - Search: every `j` in `[min, max]` (inclusive, clamped to 0 and 215,999) whose `checksum(j)` is a shiny seed, for the current character. Input is whole minutes, so the range is `[minMin*3600, maxMin*3600 + 3599]`.
 - "Also change the options": repeat for all 1440 combinations of text speed (3), battle scene (2), style (2), sound (2), button mode (3), frame type (20). Each result lists the changes as text, for example `Frame type → 5`.
 - Order: earliest first, then a stable key. Show the first 500 and the total match count. The UI stays responsive and shows progress. Target: full-range tuned search under 3s on a recent laptop (the native app takes 0.7s).
@@ -278,7 +278,7 @@ The three optional species give 8 outcomes (each of Zigzagoon, Wurmple, Wingull 
 
 #### Nudge panel (armed view)
 
-Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks all six option values as a short two-column list (option, value to set). If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list, and a note says to check it again after ticking another species (there is no per-option "done" tick). The panel collapses to a one-line status when the final cue span starts.
+Species checkboxes (Zigzagoon, Wurmple, Wingull; start unticked; may be corrected), then for the current ticks all six option values as a short two-column list (option, value to set). If the ticked outcome has no nudge at P: the nearest `P'` (smallest absolute change in frames) that is at least the cue span plus 3s ahead and has a nudge for this outcome, with a button that re-submits the frame (the same Undo and Submit as the Variable Offset engine). Later ticks recompute the list, and a line below the table says the options change as Pokemon are checked off (there is no per-option "done" tick). The panel collapses to a one-line status when the final cue span starts.
 
 #### Performance
 
@@ -561,7 +561,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 #### Guided Run screen (the recommended way to use Variable Offset)
 
 One tab, a five-step stepper, the same engine underneath:
-1. **Plan**: name (keypad), gender, preferred starter, preferred clock; nothing else. Notes show what is locked in the game and when.
+1. **Plan**: name (keypad), gender, preferred starter, preferred clock, desired natures (5.4d); nothing else. Notes show what is locked in the game and when.
 2. **Start**: big button; stopwatch counts up. The app never starts by itself. When the cue type makes sound, a line says "Sound cues are on. Bluetooth audio plays late, so use wired or built-in speakers." (the last point to change it: Start locks the other tabs). The Commit step's Details name the cues by what will happen: flashes, beeps, both, or ticks on the sweep bar.
 3. **TID**: enter TID (and SID if known); the lookup panel lists matching frames; picking one sets `idFrame` and the SID. Frames later than the timer reads (plus 10s for a late Start) cannot be the TID just seen, so they sort last, are marked "later than the timer" and need "Use frame N anyway" with a notice (a soft guard, so a made-up TID still works). Without a typed Approx. frame, the rows the timer could have reached come first, nearest the timer. The frame column is headed "Time since power-on", since it is not the save's play time.
 
@@ -762,7 +762,7 @@ Calculator
 - [ ] Seen-species identities (exact, from the model): for any character, adding Zigzagoon to the seen set gives the same checksum as raising the frame type by 8 steps (for frame types up to 12), and adding Wurmple gives the same as switching Sound from Mono to Stereo. Wingull is checked only through the brute-force tests below (it equals 4 frame-type steps except at a fold carry).
 
 Shiny targets
-- [ ] The nine shiny seeds equal the list in section 5.4 (the About card is titled "Shiny seeds" and says exactly 9 of the 65,536 possible Jirachi are shiny).
+- [ ] The nine shiny seeds equal the list in section 5.4 (the How it works card is titled "Shiny seeds" and says exactly 9 of the 65,536 possible Jirachi are shiny).
 - [ ] R, current options, range 0 to 15 minutes (minute 15 included, so up to 15m59s59f): **16** matches, all F500, spaced **3599** frames, first at 0m02s35f, last at 15m02s20f, including 8m02s27f, 9m02s26f, 10m02s25f. (0 to 12 minutes gives 13.)
 - [ ] R, tuned, range 5 to 8 minutes: **1,572** matches; the first four are `05m02s30f`, `06m02s29f`, `07m02s28f`, `08m02s27f` (no changes); the next is `05m02s06f` with `Frame type → 5`.
 - [ ] R, tuned, range 0 to 59 minutes: **11,232** matches, in under 3s, UI responsive meanwhile.
@@ -771,7 +771,7 @@ Planner (section 5.4a)
 - [ ] For several characters, `coverage(P)` equals a brute-force count over all 8 outcomes and all 1440 variants; the nudge returned for (P, outcome) reproduces: applying its option changes at P gives a shiny seed.
 - [ ] The nudge for a play time and outcome does not depend on the character's starting options.
 - [ ] The ranking is shinies per minute (score over 1 minute plus expected play time with the 30s re-aim penalty), then earlier play time, then a stable key; ties are deterministic.
-- [ ] The path finder lists alternatives only when the preferred starter and clock have an overall risk above Low; the rival's starter follows the starter; all three clocks are considered and 00:00 is flagged as hard to set; name and gender are never offered.
+- [ ] The path finder lists alternatives only when the preferred starter and clock have an overall risk above Low; the rival's starter follows the starter; all three clocks are considered; name and gender are never offered.
 - [ ] `P'` search: the returned P' is the nearest play time with a nudge for the ticked outcome that is at least cue span + 3s ahead; none when none exists.
 - [ ] A 7 to 15 minute planning window search finishes in under 3s in the browser with the UI responsive.
 
@@ -781,8 +781,8 @@ Gen III
 Run
 - [ ] With `idFrame` 4500 and R at 8m02s27f (28947 frames): Frame **4413**, Offset **494042**; `73886 + 494042 = 567928`. For 9m02s26f the offset is 60,256 or 60,257ms larger.
 - [ ] In the Run screen, after Arm the remaining time counts down to the target; targets already too close are greyed with a reason; Undo (shown in the Game Options panel once the aim has been moved) works; nothing starts or arms without a click.
-- [ ] The Plan step holds only name, gender, starter and clock; name and gender lock after the TID is entered; starter and clock lock when armed; the armed view keeps the dimmed tab bar and the sweep bar is visible in every armed state.
-- [ ] In the armed view, ticking an encounter updates the Nudge list; a species ticked later changes it and the note says to check the list again.
+- [ ] The Plan step holds only name, gender, starter, clock and desired natures; name and gender lock after the TID is entered; starter and clock lock when armed; the armed view keeps the dimmed tab bar and the sweep bar is visible in every armed state.
+- [ ] In the armed view, ticking an encounter updates the Nudge list; a species ticked later changes it, and a line below the table says the options change as Pokemon are checked off.
 
 Cues
 - [ ] Visual cue scheduling error is at most half a display frame in a recorded test (from `requestAnimationFrame` timestamps), and a real-device measurement with the capture setup is recorded.
@@ -819,7 +819,7 @@ Non-functional
 | Out forever | Gen IV/V, IGT, global hotkeys, EonTimer, starter frame |
 | Navigation | Tabs; no accordion layout |
 | Run screen | Stepper inside the Run tab; sweep bar always shown; armed view keeps the tabs, dimmed |
-| Plan step | Name, gender, starter, clock only; encounters and options are not in Plan |
+| Plan step | Name, gender, starter, clock only; encounters and options are not in Plan. Desired natures were added later (5.4d) |
 | Encounters | Not assumed: every target is scored over all 8 outcomes (coverage); the player enters what was seen after the rival battle |
 | Options | Fast / scene Off / Set / Stereo / L=A / frame type 10 at the start of a Run; the nudge sets all six at the end |
 | Desktop | Desktop only for version 1 |

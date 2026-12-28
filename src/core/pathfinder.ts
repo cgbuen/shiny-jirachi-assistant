@@ -13,7 +13,7 @@ export const CLOCKS: readonly Clock[] = ['XX:00', 'XX:01-59', '00:00'];
 /** The rival takes the starter that beats yours. */
 export const RIVAL_STARTER: Record<Starter, Starter> = { Mudkip: 'Treecko', Torchic: 'Mudkip', Treecko: 'Torchic' };
 
-/** How easy the clock is to set, lower is easier (XX:00 is just proceeding, 00:00 is hard to hit exactly). */
+/** How easy the clock is to set, lower is easier (XX:00 is just proceeding, 00:00 is more tedious to set precisely). */
 const CLOCK_EASE: Record<Clock, number> = { 'XX:00': 0, 'XX:01-59': 1, '00:00': 2 };
 
 /** One starter and clock combination summarised over a window. `T` is the row type (full or light). */
@@ -21,7 +21,7 @@ export interface Summary<T extends MaskedRow> {
   starter: Starter;
   clock: Clock;
   rival: Starter;
-  /** 00:00 is hard to set exactly. */
+  /** 00:00 is more tedious to set precisely than the others. */
   hardClock: boolean;
   /** The top-ranked reachable target (the most shinies per minute of attempt, then earlier), or null when none has any nudge. */
   best: (T & Quality) | null;

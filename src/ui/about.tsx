@@ -50,7 +50,7 @@ export function About() {
               <li>Each save file can only receive one Jirachi, so you have to clear existing save data and start a new save file if you did not reach your desired Jirachi seed.</li>
               <li>You can clear data using Up + Select + B at the title screen to enter the "Clear Data" menu.</li>
               <li>Choose NEW NAME to enter a trainer name. Do not pick a preset name, since this has not been found to work.</li>
-              <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely and is untested.</li>
+              <li>XX:00 is the preferred/practical room clock choice since it's the default, and XX:01-59 has also been found to work, but 00:00 may be more tedious to set precisely.</li>
               <li>Mudkip is the safest starter, fainting in about 12% of runs in the tool's estimate. Treecko and Torchic faint more often, though Torchic may be easier to mash A through. See the <a href="#how">How it works</a> tab.</li>
             </ul>
           </Card>
