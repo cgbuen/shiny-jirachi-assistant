@@ -1,4 +1,4 @@
-// State of the guided Run screen (SPEC 5.6), steps Plan, Start and TID. A pure reducer so the lock rules
+// State of the guided Run screen (SPEC 5.14), steps Plan, Start and TID. A pure reducer so the lock rules
 // are tested without a browser. Only the plan is saved: the stopwatch and the TID pick belong to one
 // sitting (the stopwatch cannot survive a reload), so a reload starts a fresh attempt with the same plan.
 

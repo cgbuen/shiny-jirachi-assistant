@@ -14,7 +14,7 @@ import { NudgePanel } from './nudge-panel';
 import { formatStopwatch } from './stopwatch';
 
 /**
- * The armed view (SPEC 5.6): Pick a different target, time remaining, the cue panel with the sweep bar, and the Nudge
+ * The armed view (SPEC 5.14): Pick a different target, time remaining, the cue panel with the sweep bar, and the Nudge
  * panel (moving the target and Undo are there), which shrinks to one line once the final cue span is near.
  */
 export function ArmedView(props: {

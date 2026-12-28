@@ -94,29 +94,51 @@ Regenerate golden data from the Swift apps and the original data files (macOS on
 ```
 shiny-jirachi-assistant/
   SPEC.md                  this file
-  tasks/plan.md, todo.md   created in phases 2 and 3
+  tasks/                   plan.md, todo.md, verification.md, device checklist, mutation and spike notes
+  design/                  wireframes
+  public/                  icons (deployed site only)
   src/
+    main.tsx, app.tsx      entry point; the tabs and the URL hash
+    register-sw.ts         service worker registration (deployed site only)
+    styles.css
+    assets/                images
     core/                  pure logic, no DOM, no timers: the tested part
       u32.ts               wrapping 32-bit helpers
       charset.ts           76-character name table (generated, see tools/)
       checksum.ts          character -> words -> fold; results table
+      find.ts              "Find in" for the results table
       shiny.ts             Wishmaker PID/shiny seeds; target search; option variants
       gen3.ts              dead-battery frame lookup (LCG, seed 0x5A0)
-      planner.ts           outcomes, coverage, nudge, path finder (starter x clock), P' search
-      identify.ts          Jirachi from seed; stats; nature table; berry; candidate search
+      planner.ts           outcomes, coverage, nudge, P' search
+      nudge.ts             options to set for a nudge; the outcome the ticks make
+      score.ts             target score and encounter model
+      risk.ts              risk levels and faint chance
+      survival-table.ts    faint chances (generated, see tools/)
+      pathfinder.ts        starter and clock alternatives; list spacing
+      desired.ts           desired natures as a set of shiny seeds
+      natures.ts           the 25-nature table
+      jirachi.ts           Jirachi from seed; berry
+      identify.ts          stats; candidate search
       flowplan.ts          Frame / Offset numbers
       scheduler.ts         cue time computation (pure, clock injected)
       attemptlog.ts        attempt record type, (de)serialization
-    worker/targets.worker.ts
-    ui/                    Preact components: one file per tab
-    state/                 shared character, idFrame, plan constants, persistence
-    cues/                  visual cue renderer; audio engine
+    worker/                long jobs, in inline workers or in slices on the main thread
+      targets.worker.ts    Calculator target search (worker-runner.ts, chunked-runner.ts, protocol.ts)
+      plan.worker.ts       Run planning (plan-job.ts, plan-runner.ts)
+      times.worker.ts      Identify play times (times-job.ts, times-runner.ts)
+      job-runner.ts        shared runner for planning and play times
+    ui/                    Preact components, their hooks and small helpers
+    state/                 character, Run, settings, Identify, log and persistence
+    cues/                  visual cue renderer, sweep bar, audio engine, beeps, gating
   test/
     golden/*.json          expected values generated from the Swift apps / data files
-    *.test.ts
+    support/               test helpers
+    *.test.ts, *.test.tsx
   tools/
-    golden/                Swift driver + script that produce test/golden/*.json
-    gen-charset.*          builds src/core/charset.ts from the Swift table
+    golden/                Swift drivers + script that produce test/golden/*.json
+    gen-charset.mjs        builds src/core/charset.ts from the Swift table
+    gen-survival.mjs       builds src/core/survival-table.ts
+    sw-plugin.mjs, sw-template.js   write dist/sw.js at build time
 ```
 
 The native apps and data are read-only references: `RSChecksum/Sources/RSChecksumCore/` (`SeedSettings.swift`, `ShinyTargets.swift`, `GeneratedCharset.swift`), `PandoraMac/Sources/PandoraCore/Gen3.swift` and `Rng.swift`, and for the identifier `Jirachi_Spreads.txt` (all 65,536 seeds) and `Source Files/Jirachi Search.py`.
@@ -246,7 +268,7 @@ The three optional species give 8 outcomes (each of Zigzagoon, Wurmple, Wingull 
 
 #### Path finder
 
-- After the TID is known (so the SID too), score the preferred (starter, clock) over the planning window and the reachability margin (section 5.6).
+- After the TID is known (so the SID too), score the preferred (starter, clock) over the planning window and the reachability margin (section 5.14).
 - If the overall risk of the preferred starter and clock is Low (5.4c), show it as the path.
 - Otherwise (a weak path or a risky starter) show a banner (with its risk level), with a table of the alternatives: the other starters and clocks (XX:00, XX:01-59; all three clocks), each with its overall risk, best play time and a note (columns in 5.4c).
 - Alternatives are sorted by the chance the run works (whole percents, high first), ease of the clock (XX:00, then XX:01-59, then 00:00), then earliest reachable target.
@@ -359,147 +381,10 @@ For a player collecting particular Jirachi. The nine shiny seeds have nine diffe
 #### Variable Offset: what the engine does (used only by the Run screen)
 
 Use it when the first event happens at an uncertain moment. Start the timer at a known moment (power-on). When the first event has happened, the app knows *which frame it happened at* (the TID lookup); it then schedules the final cue at `frame / fps` after Start plus a fixed offset.
-- Rules: Start runs a stopwatch counting up; **Submit** (done by Arm) with a Frame (below 16,776,960) sets the target to `startTime + frame/fps*1000 + offset + adjusted` ms, `adjusted` being signed frames times `1000/fps`; Submit is allowed only while running, not already submitted, and the target is at least `interval * (beeps - 1)` ahead (the Run screen applies the larger margin below); in the armed view a move to another play time goes through the Game Options card's re-submit (5.4a), and Undo steps it back; the timer ends at the target. FPS is a plain number setting (default 59.7275).
+- Rules: Start runs a stopwatch counting up; **Submit** (done by Arm) with a Frame (below 16,776,960) sets the target to `startTime + frame/fps*1000 + offset + adjusted` ms, `adjusted` being signed frames times `1000/fps`; Submit is allowed only while running, not already submitted, and the target is at least `interval * (beeps - 1)` ahead (the Run screen applies the larger margin in section 5.14); in the armed view a move to another play time goes through the Game Options card's re-submit (5.4a), and Undo steps it back; the timer ends at the target. FPS is a plain number setting (default 59.7275).
 - **Display (confirmed):** after Arm, show **time remaining** large, elapsed small.
 
-#### Guided Run screen (the recommended way to use Variable Offset)
-
-One tab, a five-step stepper, the same engine underneath:
-1. **Plan**: name (keypad), gender, preferred starter, preferred clock; nothing else. Notes show what is locked in the game and when.
-2. **Start**: big button; stopwatch counts up. The app never starts by itself. When the cue type makes sound, a line says "Sound cues are on. Bluetooth audio plays late, so use wired or built-in speakers." (the last point to change it: Start locks the other tabs). The Commit step's Details name the cues by what will happen: flashes, beeps, both, or ticks on the sweep bar.
-3. **TID**: enter TID (and SID if known); the lookup panel lists matching frames; picking one sets `idFrame` and the SID. Frames later than the timer reads (plus 10s for a late Start) cannot be the TID just seen, so they sort last, are marked "later than the timer" and need "Use frame N anyway" with a notice (a soft guard, so a made-up TID still works). Without a typed Approx. frame, the rows the timer could have reached come first, nearest the timer. The frame column is headed "Time since power-on", since it is not the save's play time.
-
-##### Step 4
-
-**Target**: the scored list and path finder (section 5.4a).
-
-- The step has two views (a local choice, not saved).
-
-###### Views
-
-- The **targets view** is the list for the current starter and clock.
-- The **options view** is the alternatives table (section 5.4a).
-- With a Low overall risk it opens on the targets, with a higher risk on the options, but only until a target has been picked in this Run (`settled` in the run state, cleared by changing the TID row and by New attempt or Start over).
-- Changing the starter or clock (the Plan step's edit) also clears it and starts a fresh look at the new combination: it opens on the options when that combination's overall risk is not Low, on its targets otherwise (the options table's Use button still goes straight to that row's targets).
-- After that, coming back through Pick a different target or Pick a later target opens on the targets, with the banner's "Other starters and clocks" link still there.
-
-###### Changing and keeping choices
-
-- If changing starter or clock clears a picked target, the step says "You changed the starter, so your picked target was cleared." ("the clock", or "the starter and clock" when both were changed; also announced) until another is picked.
-- Coming back to the step with a target still picked ("change", or Pick a different target before committing) keeps it and its nature selected while it can still be reached.
-- "change" on the TID step reopens the lookup with the current TID and SID filled in and that frame chosen.
-- Abort and reopen also keep the species ticked in the Nudge panel, since those encounters already happened in the game.
-
-###### Options view and targets view
-
-- The options are fixed from the same snapshot as the list, so as the timer runs they do not reorder or change their best time.
-- A row whose best target has passed is dimmed and says so in the Note column, and the "Update list" link under the table makes them again from the current time.
-- The "Update list" link under the options table is always drawn and only invisible until needed.
-- In the targets view a one-line header (same height as the options header, so both tables start at the same place) has "Targets" and the count at the left, and the Update list link (its space always reserved) and "Best target per" with its label beside it at the right, so the page does not shift either way.
-- The options table has no height limit (at most 9 rows).
-- The view the step opened on is kept too (it does not flip when the timer passes the last good target).
-- In the options view clicking a row highlights it (the current choice is highlighted at first and marked "current choice" in the Note column), and one button under the table (pinned to the bottom of the window like the Target list's bar, with the explanation above the table) names it: "Keep Mudkip · XX:00" for the current row (shows its targets without a change) or "Use Torchic · XX:00" for another (changes the Plan, the rival's starter follows, and shows that row's targets).
-- The rows hold no buttons.
-- The targets view always has a "← Other starters and clocks" link at the right of the banner, which scores the other combinations on first click and opens the options.
-- The options intro reads "Click a row, then Use it to change the Plan" (there is no sentence about Keep), and the "Update list" link does not wrap.
-
-###### Nature
-
-- **Nature.**
-- A "Nature" choice (Any, or a nature) appears beside "Best target per" only when the path is Great and two or more shiny seeds each score Good or better by themselves at some play time.
-- With a nature chosen the list holds only play times that reach that seed directly, the Risk column is for that seed alone (counting every option combination, not only the best nudge, which may land on another nature, and re-aims to that seed), and the choice is kept into the Run: the Nudge panel, a re-aim and the logged aim all look for a nudge to that seed (`want` in the Run state).
-- The choice resets when the starter or clock changes, and the options table and the good-path verdict still use any shiny seed.
-
-###### Spacing and row count
-
-- Every target stays in the list, so the table keeps its height.
-- A **Best target per** choice (1m, 30s default, 20s or Off, not saved, with an (i) on its label) splits the play time into fixed buckets of that length.
-- The best row of each bucket (most shinies per minute, then the earliest) comes first in time order, then all the other rows in time order with dimmed text (no tag, and still pickable), so what is left out of the spread is still there.
-- Off dims none.
-- Buckets with no row are skipped.
-- Until "Show all N targets" (in the bar under the table), the spaced rows and the too-close rows before them are all drawn, and the other (dimmed) rows fill up to 50 in all, because a long list (thousands when there is no good path) is slow to redraw five times a second.
-- With Off every row counts as spaced, so only the 50 apply.
-- All rows are drawn when the selected row lies beyond those.
-- The table scrolls.
-- Beside the choice a caption says "N targets", "N best of M targets" when the spacing dims some, or "Showing X of M targets" when only the 50-row limit hides some (with spacing Off).
-- An (i) beside the count appears only when rows are not drawn, and says the list shows the first of them to keep the page smooth and that Show all, under the table, draws the rest.
-- The dimming is explained in the tooltip on "Best target per".
-- When no reachable target is within the "Hide targets with risk above" limit (passed play times do not count), a muted line above the table says so: "No target is within your Low risk limit, so all are listed." (with the level set).
-
-###### List timing and unreachable targets
-
-- **The list is made for 10 seconds ahead** (about the time to pick a row and press Use and Arm): a target counts as usable in it, and can be the default pick, only if it will still be usable 10 seconds from now, so a fresh list does not start with rows about to turn grey.
-- A row inside that lead still shows its real state and can be picked by hand.
-- **The list does not move while the timer runs:** which rows are listed and their order are fixed when the list is made (opening the step, or changing the starter, clock, spacing or view), and each row only changes where it stands.
-- A row turns grey with "too close" when its lead time is positive but under the cue span plus the margin, and with "too late" when the cue time has passed (negative lead), each with its own tooltip and message under the table.
-- Once a listed target has gone grey, an "Update list" link beside the count makes the list again from the current time.
-- Targets already too close to be cued (less than the cue span plus a 3s margin ahead of the current elapsed time) are greyed with the reason.
-
-###### Selecting a target and layout
-
-- Clicking a row selects (highlights) it; the first usable row is selected by default, and the rows hold no buttons.
-- The **bar under the table** has the primary button "Use 08m 37s 36F" (the time in the fixed-width font at the table's 13px, so its spaces are not too wide next to the word; it names the selected row, picks that play time and moves to Arm in one click, and is disabled when the row is too close or too late), then "Show all N targets" (when rows are not drawn), all on one line, with the reason when the selected row cannot be used on its own line below.
-- The bar is pinned to the bottom of the window while the table is on screen, so the button is never scrolled away.
-- The table is about 42% of the window tall (at least 220px, at most 400px) so the controls and the bar stay in view.
-- The controls row, the table and the bar share a width of at most 860px (left-aligned, and so does the options table, so the edge does not move between the two views), so the count and Use stay near the data on a wide window; the columns share that width in set proportions, and below 800px the table scrolls sideways.
-
-###### Window passed and late TID frame
-
-- **Window passed.**
-- When every play time in the Settings window is already behind the stopwatch (a long wait, for instance), the step shows a notice instead of the banner, the options and the list: the window has passed and its last cue time went by so long ago, the way on is Start over (a button in the notice, with no confirmation since the notice says the run is over), and to plan later play times the window is widened in Settings after starting over (the other tabs are locked while the stopwatch runs).
-- It is a different case from a path below Great, where the window is still open but no target scores 95.
-- If the TID frame is more than 30 minutes later than the timer reads the step says the TID frame may be wrong (it gives the frame's time after power-on, which does not change, says it is far later than the timer reads, and has no counting numbers, so the text does not reflow every tick).
-- The test is on the frame, not on the first cue's distance, because the first cue also includes the window's play time (a late window would trip a cue test with a good TID).
-- Numbers that change with the timer and sit inside a sentence (Elapsed in the step headers, the too close and too late messages, the late-frame message) use the fixed-width font, so the words after them do not move.
-- The window in Settings is for the save's play time, and the step says so.
-
-##### Step 5
-
-**Arm**: shows the target as a play time and the time until the final cue and the Commit to target button.
-
-- There is no frame adjustment before arming: the Bias setting covers a steady lag, and the armed view has no frame buttons: a move to another play time goes through the Nudge panel's re-submit, and Undo steps that back.
-- The Frame and Offset (section 5.9) sit in a collapsed Details section, for checking against the Windows tool, because the app uses them itself and the log keeps them.
-- Under the target line, the Commit to target button and a "Pick a different target" button (same size, secondary colour) share a row.
-- The target line reads "final cue in 802.3s" (no full stop, so the changing digits do not shift anything after them), and a second line says to commit as early as you can (the Nudge happens while the timer runs).
-- The top of the Details section says how many cues flash, how far apart, and that the last is at the target.
-- Arming switches to the **armed view**.
-
-#### Armed view
-
-Tab bar dimmed and disabled; an always-visible **Pick a different target** (a plain secondary button, same label as the Commit step's; its tooltip says it goes back to the Target step with the stopwatch running and the TID kept); time remaining large, elapsed small, the target, the **sweep bar** (always shown; ticks at each cue and a line at the final cue), a read-only one-line character summary, and the **Nudge panel** (section 5.4a). The **countdown panel** (time remaining, elapsed, target and sweep bar) flashes only during the cue span (final cue in a different color); nothing else on the page flashes. The countdown can last many minutes.
-##### After the target time
-
-- After the target time the Run is **finished**: the pill reads DONE, Pick a different target goes, and the other tabs open again (they stay shut from Start until now).
-- The card says "Done. Log this attempt" and Add to log makes a prefilled entry (section 5.11).
-- Its one way out is **New attempt**, which resets the Run (as Start over does).
-- If the attempt is not in the log yet it asks first ("This attempt isn't in the log yet. Start a new one anyway?", Yes, new attempt or Keep this attempt).
-- Until the attempt is logged, a small text link under the buttons reads "Haven't saved yet? Pick a later target".
-- It sends the `reopen` action: back to the Target step with the stopwatch (just the time of Start) and TID kept, tabs locked again, no limit on how often.
-- It is hidden once the attempt is logged, so saved and not saved are two separate paths, and its line keeps its height so nothing moves.
-- Once the attempt is logged, an "Identify the Jirachi →" button joins the row (after New attempt) and opens the Identify tab.
-- It is not shown before logging, since Identify attaches to the logged attempt.
-- The Done card stays when you visit another tab and come back.
-- The last Run's TID, SID and aim are kept separately, so Identify and the Calculator still have them.
-
-##### Text on screen
-
-- The Done card reads "Target 08m 24s 00F · 3D60 · Modest" (or says there is no aimed seed for the species ticked).
-- Under the countdown the line reads "elapsed 0:40.2 · target play time 07m 08s 45F · ECDD · Docile" and follows the species ticked.
-- On the Run screen the Target row, once a target is picked, shows the shiny seeds and natures that play time can reach, as "7360 · Serious" (the seed actually aimed at depends on the species met).
-- User-facing copy says "game options" and does not use the word Nudge.
-- Only the Start title bar carries a timer.
-- The Target title is blank until a target exists, then reads "07m 23s 05F · 7360 · Serious" (also after "change"), and is blank again after Pick a different target or Haven't saved yet.
-- The Commit title has no summary.
-- The Target step ends with "Play times here are for your game save's clock (using the default or your 7-15min window in Settings), not time since power-on."
-
-##### Game Options card
-
-- The Game Options card has one line above six equal boxes, "Check off Pokemon you encounter during the run (the first 3 are already counted by required battles):", with your starter, the rival starter and Poochyena checked and disabled, then the three usable ones, one column on phones.
-- With no nudge and none of the three ticked (which may only mean none met yet), the card has no warning border and no table: "No options to set yet. Check off Pokemon as you meet them and this will update.", then "Meet none of these three? Move your target N frames later, to (time), and set: (options)" with a plain Move target button.
-- With no nudge and any of the three ticked, the card has the warning border and reads "This play time won't work with the Pokemon you met.", then "Move your target N frames later, to (time), then set: (options)" with a primary "Move target to (time)" button.
-- When the aim has moved and no nudge exists, the Move target and Undo buttons share one row with "The aim was moved from ..." right after Undo, and no sentence about the cue span margin is shown (the nearest time is already limited to times that far ahead).
-- Disabled checkboxes use the default cursor.
-- Below the options table one paragraph says the options change as Pokemon are checked off (and that Identify uses them), to set the final options back at the lab before saving, and to save twice and choose yes at the overwrite prompt on the final cue.
+The screen that uses the engine is section 5.14.
 
 ### 5.7 Cues
 Cue times come from a pure function (`scheduler.ts`), then are rendered.
@@ -670,6 +555,147 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 - **Hosting:** Vercel, connected to the GitHub repo (Vite preset: `npm run build`, output `dist/`). A push to `main` deploys to production; other branches and PRs get preview URLs. The custom domain on a subdomain is a CNAME in the owner's DNS to the target Vercel shows, so no DNS move is needed.
 - **Two builds, one source.** The default build is a normal site: hashed files in `dist/assets/` and the icons from `public/icons/` (favicon, 300px icon, apple-touch-icon). The offline build (`--mode offline`) inlines everything, skips `public/` and strips the icon links, so it stays one file with no dead requests.
 - **Done, tracked in tasks/todo.md:** the social share preview (Open Graph and Twitter card tags in `index.html`, D3), security headers in `vercel.json` (a Content-Security-Policy that allows this site, the Typekit stylesheet and fonts, and blob: workers, plus nosniff and a strict-origin-when-cross-origin referrer policy), cache headers in `vercel.json` (D1: one week and immutable for the hashed `/assets/*` files, one day for `/icons/*`, no-cache for `/sw.js`) and the service worker (D2, section 5.12). Nothing in the app depends on the host.
+
+### 5.14 Run screen
+
+#### Guided Run screen (the recommended way to use Variable Offset)
+
+One tab, a five-step stepper, the same engine underneath:
+1. **Plan**: name (keypad), gender, preferred starter, preferred clock; nothing else. Notes show what is locked in the game and when.
+2. **Start**: big button; stopwatch counts up. The app never starts by itself. When the cue type makes sound, a line says "Sound cues are on. Bluetooth audio plays late, so use wired or built-in speakers." (the last point to change it: Start locks the other tabs). The Commit step's Details name the cues by what will happen: flashes, beeps, both, or ticks on the sweep bar.
+3. **TID**: enter TID (and SID if known); the lookup panel lists matching frames; picking one sets `idFrame` and the SID. Frames later than the timer reads (plus 10s for a late Start) cannot be the TID just seen, so they sort last, are marked "later than the timer" and need "Use frame N anyway" with a notice (a soft guard, so a made-up TID still works). Without a typed Approx. frame, the rows the timer could have reached come first, nearest the timer. The frame column is headed "Time since power-on", since it is not the save's play time.
+
+##### Step 4
+
+**Target**: the scored list and path finder (section 5.4a).
+
+- The step has two views (a local choice, not saved).
+
+###### Views
+
+- The **targets view** is the list for the current starter and clock.
+- The **options view** is the alternatives table (section 5.4a).
+- With a Low overall risk it opens on the targets, with a higher risk on the options, but only until a target has been picked in this Run (`settled` in the run state, cleared by changing the TID row and by New attempt or Start over).
+- Changing the starter or clock (the Plan step's edit) also clears it and starts a fresh look at the new combination: it opens on the options when that combination's overall risk is not Low, on its targets otherwise (the options table's Use button still goes straight to that row's targets).
+- After that, coming back through Pick a different target or Pick a later target opens on the targets, with the banner's "Other starters and clocks" link still there.
+
+###### Changing and keeping choices
+
+- If changing starter or clock clears a picked target, the step says "You changed the starter, so your picked target was cleared." ("the clock", or "the starter and clock" when both were changed; also announced) until another is picked.
+- Coming back to the step with a target still picked ("change", or Pick a different target before committing) keeps it and its nature selected while it can still be reached.
+- "change" on the TID step reopens the lookup with the current TID and SID filled in and that frame chosen.
+- Abort and reopen also keep the species ticked in the Nudge panel, since those encounters already happened in the game.
+
+###### Options view and targets view
+
+- The options are fixed from the same snapshot as the list, so as the timer runs they do not reorder or change their best time.
+- A row whose best target has passed is dimmed and says so in the Note column, and the "Update list" link under the table makes them again from the current time.
+- The "Update list" link under the options table is always drawn and only invisible until needed.
+- In the targets view a one-line header (same height as the options header, so both tables start at the same place) has "Targets" and the count at the left, and the Update list link (its space always reserved) and "Best target per" with its label beside it at the right, so the page does not shift either way.
+- The options table has no height limit (at most 9 rows).
+- The view the step opened on is kept too (it does not flip when the timer passes the last good target).
+- In the options view clicking a row highlights it (the current choice is highlighted at first and marked "current choice" in the Note column), and one button under the table (pinned to the bottom of the window like the Target list's bar, with the explanation above the table) names it: "Keep Mudkip · XX:00" for the current row (shows its targets without a change) or "Use Torchic · XX:00" for another (changes the Plan, the rival's starter follows, and shows that row's targets).
+- The rows hold no buttons.
+- The targets view always has a "← Other starters and clocks" link at the right of the banner, which scores the other combinations on first click and opens the options.
+- The options intro reads "Click a row, then Use it to change the Plan" (there is no sentence about Keep), and the "Update list" link does not wrap.
+
+###### Nature
+
+- **Nature.**
+- A "Nature" choice (Any, or a nature) appears beside "Best target per" only when the path is Great and two or more shiny seeds each score Good or better by themselves at some play time.
+- With a nature chosen the list holds only play times that reach that seed directly, the Risk column is for that seed alone (counting every option combination, not only the best nudge, which may land on another nature, and re-aims to that seed), and the choice is kept into the Run: the Nudge panel, a re-aim and the logged aim all look for a nudge to that seed (`want` in the Run state).
+- The choice resets when the starter or clock changes, and the options table and the good-path verdict still use any shiny seed.
+
+###### Spacing and row count
+
+- Every target stays in the list, so the table keeps its height.
+- A **Best target per** choice (1m, 30s default, 20s or Off, not saved, with an (i) on its label) splits the play time into fixed buckets of that length.
+- The best row of each bucket (most shinies per minute, then the earliest) comes first in time order, then all the other rows in time order with dimmed text (no tag, and still pickable), so what is left out of the spread is still there.
+- Off dims none.
+- Buckets with no row are skipped.
+- Until "Show all N targets" (in the bar under the table), the spaced rows and the too-close rows before them are all drawn, and the other (dimmed) rows fill up to 50 in all, because a long list (thousands when there is no good path) is slow to redraw five times a second.
+- With Off every row counts as spaced, so only the 50 apply.
+- All rows are drawn when the selected row lies beyond those.
+- The table scrolls.
+- Beside the choice a caption says "N targets", "N best of M targets" when the spacing dims some, or "Showing X of M targets" when only the 50-row limit hides some (with spacing Off).
+- An (i) beside the count appears only when rows are not drawn, and says the list shows the first of them to keep the page smooth and that Show all, under the table, draws the rest.
+- The dimming is explained in the tooltip on "Best target per".
+- When no reachable target is within the "Hide targets with risk above" limit (passed play times do not count), a muted line above the table says so: "No target is within your Low risk limit, so all are listed." (with the level set).
+
+###### List timing and unreachable targets
+
+- **The list is made for 10 seconds ahead** (about the time to pick a row and press Use and Arm): a target counts as usable in it, and can be the default pick, only if it will still be usable 10 seconds from now, so a fresh list does not start with rows about to turn grey.
+- A row inside that lead still shows its real state and can be picked by hand.
+- **The list does not move while the timer runs:** which rows are listed and their order are fixed when the list is made (opening the step, or changing the starter, clock, spacing or view), and each row only changes where it stands.
+- A row turns grey with "too close" when its lead time is positive but under the cue span plus the margin, and with "too late" when the cue time has passed (negative lead), each with its own tooltip and message under the table.
+- Once a listed target has gone grey, an "Update list" link beside the count makes the list again from the current time.
+- Targets already too close to be cued (less than the cue span plus a 3s margin ahead of the current elapsed time) are greyed with the reason.
+
+###### Selecting a target and layout
+
+- Clicking a row selects (highlights) it; the first usable row is selected by default, and the rows hold no buttons.
+- The **bar under the table** has the primary button "Use 08m 37s 36F" (the time in the fixed-width font at the table's 13px, so its spaces are not too wide next to the word; it names the selected row, picks that play time and moves to Arm in one click, and is disabled when the row is too close or too late), then "Show all N targets" (when rows are not drawn), all on one line, with the reason when the selected row cannot be used on its own line below.
+- The bar is pinned to the bottom of the window while the table is on screen, so the button is never scrolled away.
+- The table is about 42% of the window tall (at least 220px, at most 400px) so the controls and the bar stay in view.
+- The controls row, the table and the bar share a width of at most 860px (left-aligned, and so does the options table, so the edge does not move between the two views), so the count and Use stay near the data on a wide window; the columns share that width in set proportions, and below 800px the table scrolls sideways.
+
+###### Window passed and late TID frame
+
+- **Window passed.**
+- When every play time in the Settings window is already behind the stopwatch (a long wait, for instance), the step shows a notice instead of the banner, the options and the list: the window has passed and its last cue time went by so long ago, the way on is Start over (a button in the notice, with no confirmation since the notice says the run is over), and to plan later play times the window is widened in Settings after starting over (the other tabs are locked while the stopwatch runs).
+- It is a different case from a path below Great, where the window is still open but no target scores 95.
+- If the TID frame is more than 30 minutes later than the timer reads the step says the TID frame may be wrong (it gives the frame's time after power-on, which does not change, says it is far later than the timer reads, and has no counting numbers, so the text does not reflow every tick).
+- The test is on the frame, not on the first cue's distance, because the first cue also includes the window's play time (a late window would trip a cue test with a good TID).
+- Numbers that change with the timer and sit inside a sentence (Elapsed in the step headers, the too close and too late messages, the late-frame message) use the fixed-width font, so the words after them do not move.
+- The window in Settings is for the save's play time, and the step says so.
+
+##### Step 5
+
+**Arm**: shows the target as a play time and the time until the final cue and the Commit to target button.
+
+- There is no frame adjustment before arming: the Bias setting covers a steady lag, and the armed view has no frame buttons: a move to another play time goes through the Nudge panel's re-submit, and Undo steps that back.
+- The Frame and Offset (section 5.9) sit in a collapsed Details section, for checking against the Windows tool, because the app uses them itself and the log keeps them.
+- Under the target line, the Commit to target button and a "Pick a different target" button (same size, secondary colour) share a row.
+- The target line reads "final cue in 802.3s" (no full stop, so the changing digits do not shift anything after them), and a second line says to commit as early as you can (the Nudge happens while the timer runs).
+- The top of the Details section says how many cues flash, how far apart, and that the last is at the target.
+- Arming switches to the **armed view**.
+
+#### Armed view
+
+Tab bar dimmed and disabled; an always-visible **Pick a different target** (a plain secondary button, same label as the Commit step's; its tooltip says it goes back to the Target step with the stopwatch running and the TID kept); time remaining large, elapsed small, the target, the **sweep bar** (always shown; ticks at each cue and a line at the final cue), a read-only one-line character summary, and the **Nudge panel** (section 5.4a). The **countdown panel** (time remaining, elapsed, target and sweep bar) flashes only during the cue span (final cue in a different color); nothing else on the page flashes. The countdown can last many minutes.
+##### After the target time
+
+- After the target time the Run is **finished**: the pill reads DONE, Pick a different target goes, and the other tabs open again (they stay shut from Start until now).
+- The card says "Done. Log this attempt" and Add to log makes a prefilled entry (section 5.11).
+- Its one way out is **New attempt**, which resets the Run (as Start over does).
+- If the attempt is not in the log yet it asks first ("This attempt isn't in the log yet. Start a new one anyway?", Yes, new attempt or Keep this attempt).
+- Until the attempt is logged, a small text link under the buttons reads "Haven't saved yet? Pick a later target".
+- It sends the `reopen` action: back to the Target step with the stopwatch (just the time of Start) and TID kept, tabs locked again, no limit on how often.
+- It is hidden once the attempt is logged, so saved and not saved are two separate paths, and its line keeps its height so nothing moves.
+- Once the attempt is logged, an "Identify the Jirachi →" button joins the row (after New attempt) and opens the Identify tab.
+- It is not shown before logging, since Identify attaches to the logged attempt.
+- The Done card stays when you visit another tab and come back.
+- The last Run's TID, SID and aim are kept separately, so Identify and the Calculator still have them.
+
+##### Text on screen
+
+- The Done card reads "Target 08m 24s 00F · 3D60 · Modest" (or says there is no aimed seed for the species ticked).
+- Under the countdown the line reads "elapsed 0:40.2 · target play time 07m 08s 45F · ECDD · Docile" and follows the species ticked.
+- On the Run screen the Target row, once a target is picked, shows the shiny seeds and natures that play time can reach, as "7360 · Serious" (the seed actually aimed at depends on the species met).
+- User-facing copy says "game options" and does not use the word Nudge.
+- Only the Start title bar carries a timer.
+- The Target title is blank until a target exists, then reads "07m 23s 05F · 7360 · Serious" (also after "change"), and is blank again after Pick a different target or Haven't saved yet.
+- The Commit title has no summary.
+- The Target step ends with "Play times here are for your game save's clock (using the default or your 7-15min window in Settings), not time since power-on."
+
+##### Game Options card
+
+- The Game Options card has one line above six equal boxes, "Check off Pokemon you encounter during the run (the first 3 are already counted by required battles):", with your starter, the rival starter and Poochyena checked and disabled, then the three usable ones, one column on phones.
+- With no nudge and none of the three ticked (which may only mean none met yet), the card has no warning border and no table: "No options to set yet. Check off Pokemon as you meet them and this will update.", then "Meet none of these three? Move your target N frames later, to (time), and set: (options)" with a plain Move target button.
+- With no nudge and any of the three ticked, the card has the warning border and reads "This play time won't work with the Pokemon you met.", then "Move your target N frames later, to (time), then set: (options)" with a primary "Move target to (time)" button.
+- When the aim has moved and no nudge exists, the Move target and Undo buttons share one row with "The aim was moved from ..." right after Undo, and no sentence about the cue span margin is shown (the nearest time is already limited to times that far ahead).
+- Disabled checkboxes use the default cursor.
+- Below the options table one paragraph says the options change as Pokemon are checked off (and that Identify uses them), to set the final options back at the lab before saving, and to save twice and choose yes at the overwrite prompt on the final cue.
 
 ## 6. Code style
 
