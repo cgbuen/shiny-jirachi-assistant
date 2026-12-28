@@ -24,7 +24,7 @@ export function About() {
           <Card title="Overview">
             <img class="hero side" src={hero} alt="" width="200" height="160" />
             <p>This tool finds paths from a new game on a dead-battery cartridge to a save frame that would trigger the Pokemon Colosseum Bonus Disc to distribute a shiny Jirachi. After all necessary inputs and adjustments, you'll see a countdown timer to that save frame.</p>
-            <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two 1/60th of a second frame-perfect inputs (landing on a pre-chosen TID/SID, followed by the Jirachi checksum save approximately 8 minutes later). This tool eliminates the first one (though the second frame-perfect input is still necessary).</p>
+            <p>Existing guides to obtain shiny Jirachi from the Pokemon Colosseum Bonus Disc seem to depend on two frame-perfect inputs, each within 1/60th of a second: A) landing on a pre-chosen TID/SID, and B) the Jirachi checksum save (approximately 8 minutes later). This tool eliminates the first one (though the second frame-perfect input is still necessary).</p>
           </Card>
           <Card title="Required hardware">
             <ul class="notes">
