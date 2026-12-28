@@ -82,11 +82,12 @@ export function Calculator(props: { store?: KeyValueStore | undefined; runner?: 
 
   return (
     <>
+    <p class="notice" data-testid="calculator-note">This is an English reproduction of rschecksum, a Japanese Windows application released by ginzaru in 2014 for working out WISHMKR Jirachi seeds. Using this is not necessary for anything on the Run or Identify tabs.</p>
     <div class="two even">
       <div>
         {initial.problem ? <p class="notice" role="alert">{initial.problem} Defaults are shown.</p> : null}
         {props.run ? (
-          <div class="notice working-copy">
+          <div class="card working-copy">
             <span class="wc-label"><b>Working copy</b> (separate from the character on the Run tab)</span>
             <div class="wc-actions">
               <button type="button" class="btn" onClick={() => loadFromRun(props.run!)}>Load from Run</button>

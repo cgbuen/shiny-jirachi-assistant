@@ -5,7 +5,7 @@ import { type PlayTime } from '../core/identify';
 import type { Berry } from '../core/jirachi';
 import { NATURES } from '../core/natures';
 import {
-  MAX_APPROX_RANGE_MIN, MAX_OBSERVATIONS, RANGE_CHOICES, approxFrames, clearedIdentify, emptyObservation, isCleared, parseIdentify, parseLogged, setSix, typedAim, type IdentifyState, type LastAim, type ObsForm,
+  MAX_APPROX_RANGE_MIN, MAX_OBSERVATIONS, RANGE_CHOICES, approxFrames, clearedIdentify, emptyObservation, isCleared, parseIdentify, parseLogged, setSix, type IdentifyState, type LastAim, type ObsForm,
 } from '../state/identify';
 import type { TimesRunner } from '../worker/times-job';
 import { readAll, writeSection, browserStore, type KeyValueStore } from '../state/persist';
@@ -108,20 +108,18 @@ export function Identify(props: {
 
   const { entered, all, listed, problemShown, catchingUp } = useCandidates(s);
 
-  const aim = typedAim(s.aim) ?? props.lastAim?.seed ?? null;
-  const aimBad = /[^0-9A-F]/i.test(s.aim.trim());
-  const aimFromRun = typedAim(s.aim) === null && props.lastAim !== null;
-  // The aimed time is only known for the seed that was armed. A typed seed has none.
-  const aimFrames = props.lastAim !== null && aim === props.lastAim.seed ? props.lastAim.frames : null;
+  // The aim is the last finished target's seed, with its time.
+  const aim = props.lastAim?.seed ?? null;
+  const aimFrames = props.lastAim?.frames ?? null;
 
   // The aimed seed goes with the character and ids it was aimed for, even if a later unfinished Run has read new ones.
-  const who = aimFrames !== null ? props.lastAim?.who : undefined;
+  const who = props.lastAim?.who;
   const character = who
     ? { ...props.character, name: who.name, gender: who.gender, starter: who.starter, clock: who.clock, tid: who.tid, sid: who.sid }
     : props.character;
   const hasIds = who !== undefined || props.hasIds;
 
-  // With no aimed time (a typed seed, or no Run) an approximate save time can stand in for it: the play times nearest it come first and
+  // With no aimed time (no finished Run) an approximate save time can stand in for it: the play times nearest it come first and
   // the range keeps only those within a few minutes of it. It does not make a near-miss check, since it is only a guess.
   const approx = aimFrames === null ? approxFrames(s.approx) : null;
   const anchor = aimFrames ?? approx;
@@ -132,7 +130,7 @@ export function Identify(props: {
     character, hasIds, tune: s.tune, aimFrames: anchor, listed, runner: props.timesRunner,
   });
   const { near, checking } = useNear({ aim, aimFrames, listed, hasIds, timesError, playTimesIn, timesBySeed });
-  // Add to log needs the play times (a typed aim records them too) and a list that matches what is typed.
+  // Add to log needs the play times (they are recorded with the entry) and a list that matches what is typed.
   const scanning = hasIds && timesError === null && !playTimesIn && listed.length > 0;
   const addBlocked = catchingUp ? 'Wait a moment: the list is catching up with what you typed.'
     : checking || scanning ? 'Wait for the play times: they say how near each candidate is.' : undefined;
@@ -184,7 +182,9 @@ export function Identify(props: {
 
   return (
     <>
-    <p class="mute" data-testid="identify-intro">Enter the stats of the Jirachi you got to list the seeds that could have made it, when you could have saved to get each one, and whether any is near the seed you aimed at.</p>
+    {hasIds
+      ? <p class="mute" data-testid="identify-intro">Enter the stats of the Jirachi you got to list the seeds that could have made it, when you could have saved to get each one, and whether any is near the seed you aimed at.</p>
+      : <p class="notice" data-testid="needs-tid">Without a Run, this shows which seeds, IVs, natures and berries match your Jirachi. To see save times and how close you got, start from the Run tab.</p>}
     <div class="row"><button type="button" class="btn" disabled={isCleared(s) && marked === undefined} onClick={clear}>Clear</button></div>
     <div class="two even">
       <div>
@@ -200,18 +200,11 @@ export function Identify(props: {
           <Segmented<'any' | Berry> label="" name="id-berry" value={s.berry} onChange={(berry) => set({ berry })}
             options={[{ value: 'any', label: 'Any' }, { value: 'Salac', label: 'Salac' }, { value: 'Ganlon', label: 'Ganlon' }]} />
         </Card>
-        <Card title="Aimed seed">
-          <FieldGroup id="id-aimrow">
-            <TextField id="id-aim" label="Seed (hex)" class="narrow" maxLength={4} placeholder={props.lastAim ? hex4(props.lastAim.seed) : ''} value={s.aim}
-              error={aimBad ? 'A seed is 4 hex digits, 0 to 9 and A to F.' : null} errorLabel=""
-              onInput={(v) => set({ aim: v.toUpperCase() })} />
-          </FieldGroup>
-          <p class="mute small" data-testid="aim-source">
-            {aim === null ? 'No aimed seed yet. Commit to a target in the Run tab, or type the seed you aimed at to check for a near miss.'
-              : aimFromRun ? `Using ${hex4(aim)}, the last finished target${props.lastAim ? ` (${formatPlayTime(props.lastAim.frames)})` : ''}. Type a seed to use another.`
-                : `Using ${hex4(aim)} (typed).`}
-          </p>
-        </Card>
+        {hasIds && props.lastAim ? (
+          <Card title="Aimed seed">
+            <p data-testid="aim-source"><span class="mono">{hex4(props.lastAim.seed)}</span>, your last finished target (<span class="mono">{formatPlayTime(props.lastAim.frames)}</span>).</p>
+          </Card>
+        ) : null}
       </div>
     </div>
     {entered.length === 0 && !problemShown ? null : <div>
@@ -255,7 +248,6 @@ export function Identify(props: {
                 {timesReady && hidden > 0 ? <>{' '}<span data-testid="hidden-tip"><InfoTip text={`${hidden} more ${hidden === 1 ? 'candidate matches' : 'candidates match'} these stats, but no save time gives ${hidden === 1 ? 'it' : 'them'} for this character.`} /></span></> : null}
               </span>
             </div>
-            {!hasIds ? <p class="mute small" data-testid="needs-tid">Play times need the TID. Look it up in the Run tab first, and they appear here.</p> : null}
             {timesReady && withTimes.length === 0 ? (
               <p class="mute" data-testid="none-in-range">No save time gives any of these candidates for this character.</p>
             ) : (
@@ -290,7 +282,7 @@ export function Identify(props: {
             </div>
             </>
             )}
-            {props.onAddLog ? (
+            {props.onAddLog && hasIds ? (
               <div class="row table-actions sticky-bar" data-testid="log-actions">
                 <button type="button" class="btn primary" data-testid="log-candidate" disabled={addBlocked !== undefined || !markedShown || candidateLogged}
                   title={addBlocked ?? (candidateLogged ? 'Already in the log' : markedShown ? 'Add this attempt to the log with this candidate' : 'Click a candidate row first')}

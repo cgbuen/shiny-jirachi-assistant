@@ -182,6 +182,7 @@ The **Run** stepper has five steps: **1 Plan, 2 Start, 3 TID, 4 Target, 5 Arm**.
 
 #### Calculator's working copy
 
+- A note at the top of the tab reads "This is an English reproduction of rschecksum, a Japanese Windows application released by ginzaru in 2014 for working out WISHMKR Jirachi seeds. Using this is not necessary for anything on the Run or Identify tabs."
 - The **Calculator keeps its own working copy** of a character, so editing it can never change an armed plan; it has "Load from Run" and "Use in Run" buttons (the latter refused while armed).
 - "Load from Run" copies the Run's character, the options and encounters of the last armed target (the ones the Nudge asked for, which is what Identify uses too), the ids, and the last armed target's play time.
 - What the Run does not have yet (name, TID and SID, play time) is kept from the working copy, and a note under the buttons says so ("Loaded from the Run. No TID or SID there yet, so yours were kept.") until the working copy is edited.
@@ -259,7 +260,6 @@ The three optional species give 8 outcomes (each of Zigzagoon, Wurmple, Wingull 
 - A finished Run that is reopened with "Haven't saved yet? Pick a later target" saved nothing either, so the aim from before it comes back.
 - It also keeps who it was aimed for (name, gender, starter, clock, TID, SID and frame).
 - Identify's play times and a new log entry use those whenever that aim is the one in use, so a later unfinished Run cannot mix its TID or starter into an earlier Jirachi.
-- A typed seed that differs from it uses the current ones.
 - In this document "the last armed target" means the last one whose timer finished.
 
 ##### Coverage
@@ -429,7 +429,9 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 #### Inputs and generation
 
-**Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0), and optionally the displayed nature. A stat that is not typed yet shows as an empty field, not 0. A second observation (same Jirachi at another level) narrows further; all observations must match. Optional held berry (Salac, Ganlon, unknown). "Aimed seed" (default: the last armed target's seed).
+**Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0), and optionally the displayed nature. A stat that is not typed yet shows as an empty field, not 0. A second observation (same Jirachi at another level) narrows further; all observations must match. Optional held berry (Salac, Ganlon, unknown). The aimed seed is always the last armed target's. It is shown read-only in an "Aimed seed" card ("F500, your last finished target (08m 02s 27F)."), which is absent when there is no aim. There is no field to type one (removed 28 Dec 2026).
+
+**Without a TID** (this browser has never had a Run read one) a note replaces the intro line: "Without a Run, this shows which seeds, IVs, natures and berries match your Jirachi. To see save times and how close you got, start from the Run tab." The candidates are listed, and the Aimed seed card and the log buttons are not shown.
 
 **Generation from a seed** (all 65,536 seeds, no table file needed): `r1..r4` from the LCG; `pid = (r1>>>16)<<16 | (r2>>>16)`; nature index `pid mod 25`; with `v1 = r3>>>16`, `v2 = r4>>>16`: HP `v1&31`, Atk `(v1>>5)&31`, Def `(v1>>10)&31`, Spe `v2&31`, SpA `(v2>>5)&31`, SpD `(v2>>10)&31`.
 
@@ -444,7 +446,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 - Candidate list: seed (4 hex), PID, shiny?, IVs, nature, berry, count. Searches all seeds in well under 100ms.
 - **No double logging.** A button that has logged the same observations, berry and candidate stays "Added" until Identify is cleared or that log entry is deleted. Starting over, a new Run or a different aim does not re-enable it. It is saved, so a reload keeps it.
-- **Clearing.** The observations (level, stats, EVs, nature), held berry, typed aimed seed, approximate save time and picked row are cleared when a Run's timer runs out, since there may be a new Jirachi, whether or not anything was logged. Starting over or picking a different target saves nothing, so it clears nothing. A Clear button above the observations does the same by hand (for a Jirachi made without the Run tab, or after a reload). The play time range and option changes settings are kept.
+- **Clearing.** The observations (level, stats, EVs, nature), held berry, approximate save time and picked row are cleared when a Run's timer runs out, since there may be a new Jirachi, whether or not anything was logged. Starting over or picking a different target saves nothing, so it clears nothing. A Clear button above the observations does the same by hand (for a Jirachi made without the Run tab, or after a reload). The play time range and option changes settings are kept.
 
 #### Near-target check
 
@@ -458,11 +460,11 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
   - This is on purpose.
   - A plan that was followed needs no option changes, so a near time that needs one means the run deviated, and counting it as support would be wrong.
   - The Identify note says so.
-  - Without a TID, or for a typed seed (no aimed time), it falls back to **seed steps** (checksum distance) and says so.
+  - When the play times cannot be worked out (the search failed), it falls back to **seed steps** (checksum distance).
   - The log says which unit it used.
   - While the play times are still coming in, a muted line says "Checking play times to see how near the aimed time they are..."
   - Older exports that carry `supported` still import, and the field is dropped.
-- **Approximate save time (no aimed time).** With a TID but no aimed time (a typed seed, or no Run), an optional "Approximate save time" (minutes or minutes:seconds, such as 8 or 8:02) and a "Range (minutes either side)" (default 10, 1 to 60) stand in for it. The play time scan asks for the times nearest it, so they are not cut off at the earliest 50, and only times within the range are listed. Rows with none within it are greyed and moved down, and each row says how many times are outside. Empty means no filter. It makes no near-miss check and is not stored in the log entry (the logged candidate time is the one nearest it).
+- **Approximate save time (no aimed time).** With a TID but no aimed time (no finished Run), an optional "Approximate save time" (minutes or minutes:seconds, such as 8 or 8:02) and a "Range (minutes either side)" (default 10, 1 to 60) stand in for it. The play time scan asks for the times nearest it, so they are not cut off at the earliest 50, and only times within the range are listed. Rows with none within it are greyed and moved down, and each row says how many times are outside. Empty means no filter. It makes no near-miss check and is not stored in the log entry (the logged candidate time is the one nearest it).
 
 #### Suggested Bias
 
@@ -475,7 +477,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
   - Only the last attempt is used, not an average.
   - It shows for a picked candidate at any distance (the player chose it).
   - A shift of 0 reads "The candidate you picked was on the aimed time, so no Bias change is needed." so the line never disappears and the table never moves.
-  - Nothing is shown for a typed aim or a Run saved before the Bias was kept.
+  - Nothing is shown for a Run saved before the Bias was kept.
   - If the Bias in Settings already equals the suggestion, the line reads "The candidate you picked was 4 frames late. No Bias change needed: your Audio & Visual Bias is already -4." in the muted style (like the aimed-time line) and has no button.
   - **In the Log:** the newest entry only, with a picked candidate, a cue type and a nonzero shift, gets a "Set Visual Bias to +15" text link (small, accent, underlined) as a last line of its Identified cell, using the Bias and cue type stored on the entry.
   - It goes once Settings has that Bias.
@@ -485,16 +487,15 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 - **Controls above the table.**
   - One row holds "Show play times within" (5s default, 10s, 30s, 1m or All, saved, only with a TID and an aimed time) on the left.
-  - The Aimed seed card keeps only the seed field.
   - At the right is the count, "N candidates", where N is the candidates that have a save time for this character.
   - While "Show play times within" leaves some of them greyed it reads "3 of 14 candidates" (those in range, then the total), and with every candidate in range (All, or no aimed time) just the total.
   - With a TID and some left out, an (i) says how many more match the stats but have no save time.
   - Rows stay put when the range changes: candidates with no time within the range are greyed and moved to the bottom (they can still be picked for Log candidate, and show their nearest times), so the table never changes height.
-  - A typed seed has no aimed time, so the range does not apply.
+  - With no aimed time, the range does not apply.
   - The near check always uses every candidate and every time.
 - **Play times per candidate:** for the current character, the play times (with option variants if enabled) whose checksum equals each candidate seed, so a candidate can be compared with when the save was actually made.
   - When the aimed seed is the last armed target's, each seed's times are ordered nearest to the aimed time first (after fewest option changes), the cap keeps the nearest, and each time shows its distance in frames from the aimed time (for example `08m 04s 02F (+62)`).
-  - A typed seed has no aimed time and keeps the plain order by time.
+  - With no aimed time the order is by time.
   - The scan keeps only the best few play times of each seed as it goes (ordered by option changes, then distance from the aim, then time), not every hit, so memory stays small however many candidates there are and with all 1,440 option variants on.
   - The result is the same as sorting every hit and cutting.
 - **Option changes** a play time needs are named, not counted (for example `(+68, Sound → Stereo)`), so they can be checked against the Options screen photo.
@@ -512,7 +513,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
   - Under the table (pinned to the bottom of the window while the table is on screen, so the confirmation stays in view), "Log candidate F500" (disabled until a row is clicked, and it names the clicked one) adds the attempt to the log with that candidate, and "Log without a candidate" beside it logs only the counts (and the nearest candidate to the aim).
   - There is no Copy button.
   - After logging, the clicked button reads "Added ✓" and is disabled, and an "Open the Log →" button joins the buttons.
-  - It stays that way until the stats, berry, aimed seed or (for Log candidate) the chosen candidate differ from what was logged, the logged entry is deleted, or Identify is cleared.
+  - It stays that way until the stats, berry or (for Log candidate) the chosen candidate differ from what was logged, the logged entry is deleted, or Identify is cleared.
   - A new Run or a reload keeps it.
   - The message ("Added to the log as a new entry." or "Added to the attempt with this aim.") is only announced to screen readers, not drawn.
   - The "Open the Log →" button and the logged note belong to the identification in progress: they clear when a new Run starts or the aim changes, so an earlier Run's do not show before anything is logged.

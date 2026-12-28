@@ -13,7 +13,7 @@ export interface LogInput {
   near: NearTarget | null;
   pickedSeed: number | null;
   timesBySeed: ReadonlyMap<number, PlayTime[]>;
-  /** The aimed time in frames when the near check used it, otherwise null (a typed seed has none). */
+  /** The aimed time in frames when the near check used it, otherwise null (no finished Run has none). */
   aimFrames: number | null;
   berryFilter: 'any' | Berry;
 }

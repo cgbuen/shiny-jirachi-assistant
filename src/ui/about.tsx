@@ -66,6 +66,7 @@ export function About() {
                 </ul>
               </li>
               <li>Back at the lab, check off the species you met (the ones the game records as seen in the Pokedex) in this tool's "Game Options" panel (shown once you have committed to a target). It lists the options for you to set in your game's OPTION menu.</li>
+              <li>Some encounter combinations may not leave any shiny result at your target's play time, but the panel can suggest a nearby time: click "Move target", and the final cue moves to match. This is referred to as a "time shift".</li>
               <li>The save process: you will need to save twice. On the second save, an additional prompt asks to confirm that you want to overwrite your previous save. Choosing "Yes" there is the frame to save on. That is the final cue.</li>
             </ul>
             <p class="group-title">Known limits</p>

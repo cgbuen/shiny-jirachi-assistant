@@ -532,7 +532,7 @@ describe('hooks from Run and Identify', () => {
       fireEvent.click(run.getByRole('button', { name: 'Add to log' }));
       expect((store.dump().log as Attempt[])[0]!.aim).toMatchObject({ frames: LATER });
       goto('Identify');
-      expect((panel('identify').getByLabelText('Seed (hex)') as HTMLInputElement).placeholder).toBe('F500');
+      expect(panel('identify').getByTestId('aim-source').textContent).toContain('F500');
     }, 30_000);
     it('New attempt starts over at once when the attempt is logged', async () => {
       const store = memoryStore();
@@ -644,14 +644,16 @@ describe('hooks from Run and Identify', () => {
     expect(rows()[0]!.textContent).toContain(`Frame ${frameFor(4500, DEFAULT_PLAN)}Offset ${offsetMs(P, DEFAULT_PLAN)}`);
   });
 
-  it('an identification with no matching attempt becomes a new entry', () => {
+  it('an identification with no matching attempt becomes a new entry', async () => {
     const store = memoryStore();
+    store.setItem(STORAGE_KEY, JSON.stringify({ lastIds: { frame: 4500, tid: 17070, sid: 2128 } })); // a Run read the TID, and aimed nothing
     mount(store);
     goto('Identify');
     const id = panel('identify');
     fireEvent.change(id.getByLabelText('Nature'), { target: { value: 'Mild' } });
     type(id.getByLabelText('Level'), '5');
     ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].forEach((s, i) => type(id.getByLabelText(s), String([26, 15, 13, 17, 15, 15][i])));
+    await waitFor(() => expect((id.getByRole('button', { name: 'Log without a candidate' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
     fireEvent.click(id.getByRole('button', { name: 'Log without a candidate' }));
     expect(id.getByText(/Added to the log as a new entry/).textContent).toBe('Added to the log as a new entry.');
     const log = store.dump().log as Attempt[];

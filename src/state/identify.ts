@@ -25,8 +25,6 @@ export interface ObsForm {
 export interface IdentifyState {
   observations: ObsForm[];
   berry: 'any' | Berry;
-  /** Aimed seed typed by the user as hex, or '' to use the last armed target. */
-  aim: string;
   /** Also search every option combination for play times (slow). */
   tune: boolean;
   /** Play times shown within this many seconds of the aimed time, or 0 for all of them. */
@@ -52,7 +50,7 @@ export function approxFrames(text: string): number | null {
 export const emptyObservation = (): ObsForm => ({ level: 5, stats: NO_EVS, evs: NO_EVS, nature: '' });
 
 export const DEFAULT_IDENTIFY: IdentifyState = {
-  observations: [emptyObservation()], berry: 'any', aim: '', tune: false, range: DEFAULT_RANGE_S, approx: '', approxRange: DEFAULT_APPROX_RANGE_MIN,
+  observations: [emptyObservation()], berry: 'any', tune: false, range: DEFAULT_RANGE_S, approx: '', approxRange: DEFAULT_APPROX_RANGE_MIN,
 };
 
 export const MAX_OBSERVATIONS = 2;
@@ -92,7 +90,6 @@ export function parseIdentify(raw: unknown): IdentifyState {
   return {
     observations: obs.length > 0 ? obs : [emptyObservation()],
     berry: r.berry === 'Salac' || r.berry === 'Ganlon' ? r.berry : 'any',
-    aim: typeof r.aim === 'string' && /^[0-9a-fA-F]{0,4}$/.test(r.aim.trim()) ? r.aim.trim().toUpperCase() : d.aim,
     tune: r.tune === true,
     range: RANGE_CHOICES.find((v) => v === r.range) ?? DEFAULT_RANGE_S,
     approx: typeof r.approx === 'string' && approxFrames(r.approx) !== null ? r.approx.trim() : d.approx,
@@ -173,6 +170,3 @@ export function enteredObservations(s: IdentifyState): Observation[] {
     level: o.level, stats: o.stats, evs: o.evs, nature: o.nature === '' ? undefined : o.nature,
   }));
 }
-
-/** The typed aim as a seed, or null when empty or not a 4 digit hex number. */
-export const typedAim = (aim: string): number | null => (/^[0-9a-fA-F]{4}$/.test(aim.trim()) ? parseInt(aim.trim(), 16) : null);

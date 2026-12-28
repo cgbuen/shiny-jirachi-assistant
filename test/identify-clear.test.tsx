@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 const typed = {
   observations: [{ level: 7, stats: [26, 15, 14, 15, 15, 16], evs: [0, 0, 0, 0, 0, 4], nature: 'Hasty' }, { level: 10, stats: [33, 1, 1, 1, 1, 1], evs: [0, 0, 0, 0, 0, 0], nature: 'Hasty' }],
-  berry: 'Salac', aim: '9359', tune: false, range: 30, approx: '8:02', approxRange: 3,
+  berry: 'Salac', tune: false, range: 30, approx: '8:02', approxRange: 3,
 };
 function memoryStore() {
   let v = JSON.stringify({ identify: typed });
@@ -19,7 +19,7 @@ function memoryStore() {
 }
 const view = (store: KeyValueStore, finishedRun: number | null) =>
   <Identify store={store} character={DEFAULT_CHARACTER} hasIds={false} lastAim={null} finishedRun={finishedRun} />;
-const cleared = { observations: [{ level: 5, stats: [0, 0, 0, 0, 0, 0], evs: [0, 0, 0, 0, 0, 0], nature: '' }], berry: 'any', aim: '', approx: '' };
+const cleared = { observations: [{ level: 5, stats: [0, 0, 0, 0, 0, 0], evs: [0, 0, 0, 0, 0, 0], nature: '' }], berry: 'any', approx: '' };
 const kept = { tune: false, range: 30, approxRange: 3 };
 
 describe('Identify: clearing', () => {
@@ -27,7 +27,7 @@ describe('Identify: clearing', () => {
     const m = memoryStore();
     const r = render(view(m.store, null));
     r.rerender(view(m.store, null));
-    expect(m.saved()).toMatchObject({ aim: '9359', berry: 'Salac' });
+    expect(m.saved()).toMatchObject({ approx: '8:02', berry: 'Salac' });
   });
   it('clears the Jirachi inputs when a Run finishes, and keeps the display settings', async () => {
     const m = memoryStore();

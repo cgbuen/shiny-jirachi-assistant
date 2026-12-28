@@ -209,3 +209,10 @@ describe('frame and offset box', () => {
     expect((screen.getByLabelText(/idFrame/) as HTMLInputElement).value).toBe('4500');
   });
 });
+
+describe('Calculator note', () => {
+  it('says the tab is advanced and not needed for a run', () => {
+    render(<App store={memoryStore()} />);
+    expect(screen.getByTestId('calculator-note').textContent).toBe("This is an English reproduction of rschecksum, a Japanese Windows application released by ginzaru in 2014 for working out WISHMKR Jirachi seeds. Using this is not necessary for anything on the Run or Identify tabs.");
+  });
+});
