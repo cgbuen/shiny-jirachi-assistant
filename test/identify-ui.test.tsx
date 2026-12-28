@@ -706,6 +706,18 @@ describe('Identify tab', () => {
     });
   });
 
+  it('starts the stat fields empty, so there is no 0 to delete, and an emptied one is not an error', () => {
+    mount();
+    const hp = screen.getByLabelText('HP') as HTMLInputElement;
+    expect(hp.value).toBe('');
+    type(hp, '26');
+    expect(hp.value).toBe('26');
+    type(hp, '');
+    fireEvent.blur(hp);
+    expect(hp.value).toBe('');
+    expect(hp.getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('names bad stats in one line under the row, marks the fields, and clears when fixed', () => {
     mount();
     const o = obs(1);

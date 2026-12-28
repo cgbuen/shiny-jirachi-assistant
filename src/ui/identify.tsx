@@ -56,7 +56,7 @@ function ObservationCard(props: { n: number; value: ObsForm; onChange: (patch: O
       </FieldGroup>
       <div class="group-title">Stats</div>
       <FieldGroup id={`${id}-stats`}>
-        {STAT_NAMES.map((s, i) => <NumberField key={s} label={s} id={`${id}-stat-${s}`} narrow value={o.stats[i]!} min={0} max={999} onChange={(v) => setAt('stats', i, v)} />)}
+        {STAT_NAMES.map((s, i) => <NumberField key={s} label={s} id={`${id}-stat-${s}`} narrow blankZero value={o.stats[i]!} min={0} max={999} onChange={(v) => setAt('stats', i, v)} />)}
       </FieldGroup>
       <details class="evs" open={o.evs.some((v) => v !== 0)}>
         <summary class="group-title">EVs <span class="mute">optional, 0 if you never battled or used vitamins</span></summary>

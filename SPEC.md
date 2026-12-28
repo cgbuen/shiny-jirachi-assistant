@@ -429,7 +429,7 @@ Finds which seeds could have produced an observed Jirachi, and checks the result
 
 #### Inputs and generation
 
-**Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0), and optionally the displayed nature. A second observation (same Jirachi at another level) narrows further; all observations must match. Optional held berry (Salac, Ganlon, unknown). "Aimed seed" (default: the last armed target's seed).
+**Inputs.** One or more observations, each: level (1 to 100, default 5), six stats (HP, Atk, Def, SpA, SpD, Spe), six EVs (default 0), and optionally the displayed nature. A stat that is not typed yet shows as an empty field, not 0. A second observation (same Jirachi at another level) narrows further; all observations must match. Optional held berry (Salac, Ganlon, unknown). "Aimed seed" (default: the last armed target's seed).
 
 **Generation from a seed** (all 65,536 seeds, no table file needed): `r1..r4` from the LCG; `pid = (r1>>>16)<<16 | (r2>>>16)`; nature index `pid mod 25`; with `v1 = r3>>>16`, `v2 = r4>>>16`: HP `v1&31`, Atk `(v1>>5)&31`, Def `(v1>>10)&31`, Spe `v2&31`, SpA `(v2>>5)&31`, SpD `(v2>>10)&31`.
 

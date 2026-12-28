@@ -138,17 +138,20 @@ export function TextField(props: {
  */
 export function NumberField(props: {
   label: string; value: number; min: number; max: number; onChange: (v: number) => void; narrow?: boolean; id?: string; tip?: string;
+  /** Show 0 as an empty field, and read an emptied field as 0: for inputs where 0 means "not typed yet". */
+  blankZero?: boolean;
 }) {
   const [text, setText] = useState<string | null>(null);
   const id = props.id ?? `num-${props.label.replace(/\W+/g, '-').toLowerCase()}`;
-  const bad = text !== null && parseWhole(text, props.min, props.max) === null;
+  const parse = (t: string) => (props.blankZero && t.trim() === '' ? 0 : parseWhole(t, props.min, props.max));
+  const bad = text !== null && parse(text) === null;
   return (
     <TextField
-      id={id} label={props.label} value={text ?? String(props.value)} inputMode="numeric" {...(props.narrow ? { class: 'narrow' } : {})} {...(props.tip ? { tip: props.tip } : {})}
+      id={id} label={props.label} value={text ?? (props.blankZero && props.value === 0 ? '' : String(props.value))} inputMode="numeric" {...(props.narrow ? { class: 'narrow' } : {})} {...(props.tip ? { tip: props.tip } : {})}
       error={bad ? `Enter a whole number from ${props.min} to ${props.max}.` : null}
       onInput={(t) => {
         setText(t);
-        const n = parseWhole(t, props.min, props.max);
+        const n = parse(t);
         if (n !== null) props.onChange(n);
       }}
       onBlur={() => setText(null)}
