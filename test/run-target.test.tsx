@@ -706,3 +706,33 @@ describe('Arm and the armed view', () => {
     expect(mode('arm')).toBe('locked');
   });
 });
+
+describe('Target step: every target over the risk limit', () => {
+  const openTargets = async (maxRisk: Technique['maxRisk']) => {
+    await toTarget(tech({ windowMinutes: [5, 5], maxRisk }), 'Mudkip', POOR().runner); // Medium path risk, so the options open first
+    await waitFor(() => expect(screen.getByTestId('use-option')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('use-option'));
+    await waitTargets();
+  };
+  it('says that all are listed', async () => {
+    await openTargets('low');
+    expect(screen.getByTestId('over-risk').textContent).toBe('No target is within your Low risk limit, so all are listed.');
+    expect(targets().length).toBe(4);
+  });
+  it('does not count a passed play time as within the limit', async () => {
+    const later = poorTargets(3).map((x) => ({ ...x, frames: x.frames + 1800 }));
+    const passed = { frames: POOR_START, seeds: [0xf500], coverage: 8 }; // Low risk, but gone by the time the list is made
+    await toTarget(tech({ windowMinutes: [5, 5], maxRisk: 'low' }), 'Mudkip', fixedPlanRunner([passed, ...later]).runner);
+    await waitTargets();
+    expect(screen.queryByTestId('over-risk')).toBeNull();
+    clock += 390_000;
+    await waitFor(() => expect(screen.getByTestId('update-list')).toBeTruthy());
+    fireEvent.click(screen.getByTestId('update-list'));
+    expect(screen.getByTestId('over-risk').textContent).toBe('No target is within your Low risk limit, so all are listed.');
+    for (const x of later) expect(targets().some((tr) => cell(tr, 0) === formatPlayTime(x.frames))).toBe(true);
+  });
+  it('says nothing when the limit hides none', async () => {
+    await openTargets('high');
+    expect(screen.queryByTestId('over-risk')).toBeNull();
+  });
+});

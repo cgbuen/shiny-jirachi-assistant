@@ -167,15 +167,17 @@ export function TargetStep(props: {
   const natureChoices = qualifying.length >= 2 ? [...qualifying].sort((a, b) => spreadOf(a).nature.localeCompare(spreadOf(b).nature)) : [];
   const wantSeed = nature !== null && natureChoices.includes(nature) ? nature : null;
   // With a nature asked for, a row is scored for that seed alone (not any shiny seed). Rows under the minimum score are left out, unless that is all of them.
-  const ranked = useMemo(() => {
-    if (!prefRows) return [];
+  const { ranked, overLimit } = useMemo(() => {
+    if (!prefRows) return { ranked: [], overLimit: false };
     const at = wantSeed === null ? null : SHINY_SEEDS.indexOf(wantSeed);
     // With a nature asked for only the play times that reach it directly are listed (a re-aim can still make up the other outcomes).
     const bit = at === null ? 0 : 1 << at;
     const scored = withQuality(at === null ? prefRows : prefRows.filter((r) => r.masks.some((m) => (m & bit) !== 0)), at, listNb, faintByOutcome(s.plan.gender, s.plan.starter))
       .map((r) => (wantSeed === null ? r : { ...r, seeds: [wantSeed] }));
+    // The limit is judged on the play times still reachable: one that has passed must not hide all the later ones.
     const kept = rankByRate(scored.filter((r) => withinRisk(r.success, t.maxRisk)));
-    return kept.length > 0 ? kept : rankByRate(scored);
+    const over = scored.some((r) => r.frames >= listNb) && !kept.some((r) => r.frames >= listNb);
+    return over || kept.length === 0 ? { ranked: rankByRate(scored), overLimit: over } : { ranked: kept, overLimit: false };
   }, [prefRows, t.maxRisk, wantSeed, listNb, s.plan.gender, s.plan.starter]);
   // Coming back with a target already picked keeps it selected, if it can still be reached.
   const [picked, setPicked] = useState<number | null>(() => (s.target !== null && reachability(s.target, id.frame, props.elapsedMs, interval, beeps, k).ok ? s.target : null));
@@ -383,6 +385,7 @@ export function TargetStep(props: {
             ) : null}
             </div>
           </div>
+          {overLimit ? <p class="mute small" data-testid="over-risk">No target is within your {RISK_NAME[t.maxRisk]} risk limit, so all are listed.</p> : null}
           <div class="table-wrap targets" tabIndex={0} aria-label="Targets" ref={targetsBox} onScroll={() => { if (ours.current) ours.current = false; else byHand.current = true; }}>
             <table class="spread" data-testid="targets">
               <thead><tr><th>Play time</th><th class="c">Shiny seeds</th><th class="c">Natures<InfoTip text={NATURES_TIP} /></th><th class="c">Risk</th><th>Time shifts<InfoTip text={SHIFT_TIP} /></th><th>Time until cue<InfoTip text="How long from the stopwatch now until the final cue for this play time. It includes the ID frame and your bias settings, so it is not the play time." /></th></tr></thead>
