@@ -120,7 +120,7 @@ $('runCue').onclick = () => {
     if (squareOnly) { sq.classList.add('on'); setTimeout(() => sq.classList.remove('on'), 120); }
     else { body.classList.add('flash'); body.classList.toggle('final', final); setTimeout(() => body.classList.remove('flash', 'final'), 120); }
   };
-  $('cueOut').textContent = 'running for about 61 s... keep this window visible';
+  $('cueOut').textContent = 'running for about 61s... keep this window visible';
   const tick = (t: number) => {
     if (last) deltas.push(t - last);
     last = t;

@@ -19,7 +19,7 @@
         "textSpeed" : "Fast",
         "tid" : 17070
       },
-      "label" : "R current options 0 to 15 min",
+      "label" : "R current options 0 to 15min",
       "maxFrames" : 57599,
       "minFrames" : 0,
       "targets" : [
@@ -173,7 +173,7 @@
         "textSpeed" : "Fast",
         "tid" : 17070
       },
-      "label" : "R current options 0 to 12 min (whole minutes, ends inclusive)",
+      "label" : "R current options 0 to 12min (whole minutes, ends inclusive)",
       "maxFrames" : 46799,
       "minFrames" : 0,
       "targets" : [
@@ -303,7 +303,7 @@
         "textSpeed" : "Fast",
         "tid" : 17070
       },
-      "label" : "R tuned 5 to 8 min",
+      "label" : "R tuned 5 to 8min",
       "maxFrames" : 32399,
       "minFrames" : 18000,
       "targets" : [
@@ -649,7 +649,7 @@
         "textSpeed" : "Fast",
         "tid" : 17070
       },
-      "label" : "R tuned 0 to 59 min",
+      "label" : "R tuned 0 to 59min",
       "maxFrames" : 215999,
       "minFrames" : 0,
       "targets" : [
@@ -1429,7 +1429,7 @@
         "textSpeed" : "Slow",
         "tid" : 19715
       },
-      "label" : "random 0 tuned 2 min window",
+      "label" : "random 0 tuned 2min window",
       "maxFrames" : 85069,
       "minFrames" : 77870,
       "targets" : [
@@ -8614,7 +8614,7 @@
         "textSpeed" : "Mid",
         "tid" : 20798
       },
-      "label" : "random 1 tuned 2 min window",
+      "label" : "random 1 tuned 2min window",
       "maxFrames" : 18461,
       "minFrames" : 11262,
       "targets" : [
@@ -10495,7 +10495,7 @@
         "textSpeed" : "Slow",
         "tid" : 41769
       },
-      "label" : "random 2 tuned 2 min window",
+      "label" : "random 2 tuned 2min window",
       "maxFrames" : 15138,
       "minFrames" : 7939,
       "targets" : [
@@ -16839,7 +16839,7 @@
         "textSpeed" : "Fast",
         "tid" : 13385
       },
-      "label" : "random 3 tuned 2 min window",
+      "label" : "random 3 tuned 2min window",
       "maxFrames" : 12356,
       "minFrames" : 5157,
       "targets" : [
@@ -20451,7 +20451,7 @@
         "textSpeed" : "Fast",
         "tid" : 32486
       },
-      "label" : "random 4 tuned 2 min window",
+      "label" : "random 4 tuned 2min window",
       "maxFrames" : 204762,
       "minFrames" : 197563,
       "targets" : [
@@ -45199,7 +45199,7 @@
         "textSpeed" : "Fast",
         "tid" : 1880
       },
-      "label" : "random 5 tuned 2 min window",
+      "label" : "random 5 tuned 2min window",
       "maxFrames" : 54251,
       "minFrames" : 47052,
       "targets" : [
@@ -57607,7 +57607,7 @@
         "textSpeed" : "Mid",
         "tid" : 3663
       },
-      "label" : "random 6 tuned 2 min window",
+      "label" : "random 6 tuned 2min window",
       "maxFrames" : 202717,
       "minFrames" : 195518,
       "targets" : [
@@ -60780,7 +60780,7 @@
         "textSpeed" : "Mid",
         "tid" : 39657
       },
-      "label" : "random 7 tuned 2 min window",
+      "label" : "random 7 tuned 2min window",
       "maxFrames" : 175423,
       "minFrames" : 168224,
       "targets" : [
@@ -71428,7 +71428,7 @@
         "textSpeed" : "Fast",
         "tid" : 17706
       },
-      "label" : "random 8 tuned 2 min window",
+      "label" : "random 8 tuned 2min window",
       "maxFrames" : 199101,
       "minFrames" : 191902,
       "targets" : [
@@ -94472,7 +94472,7 @@
         "textSpeed" : "Fast",
         "tid" : 3519
       },
-      "label" : "random 9 tuned 2 min window",
+      "label" : "random 9 tuned 2min window",
       "maxFrames" : 145432,
       "minFrames" : 138233,
       "targets" : [
@@ -119253,7 +119253,7 @@
         "textSpeed" : "Fast",
         "tid" : 43812
       },
-      "label" : "random 10 tuned 2 min window",
+      "label" : "random 10 tuned 2min window",
       "maxFrames" : 23336,
       "minFrames" : 16137,
       "targets" : [
@@ -124609,7 +124609,7 @@
         "textSpeed" : "Mid",
         "tid" : 36144
       },
-      "label" : "random 11 tuned 2 min window",
+      "label" : "random 11 tuned 2min window",
       "maxFrames" : 116124,
       "minFrames" : 108925,
       "targets" : [

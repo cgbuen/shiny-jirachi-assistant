@@ -8,7 +8,7 @@ Status key: `[ ]` not done, `[x]` done (write the result after the dash).
 
 The page schedules each cue to within half a display frame (about 8ms at 60Hz) by its own timestamps. That says nothing about the display and capture chain, so measure it.
 
-- [ ] **Display delay.** Timers tab, Cue test: start a test next to the console output on the capture preview and compare when the panel flashes with when the capture shows the console cue (or use a phone camera at 240 fps pointed at the monitor and the capture window). Write the delay in ms here, enter it as "Display delay" in Settings (a positive number draws the flash earlier), and repeat until the flash and the reference line up.
+- [ ] **Display delay.** Timers tab, Cue test: start a test next to the console output on the capture preview and compare when the panel flashes with when the capture shows the console cue (or use a phone camera at 240fps pointed at the monitor and the capture window). Write the delay in ms here, enter it as "Display delay" in Settings (a positive number draws the flash earlier), and repeat until the flash and the reference line up.
   - Result: ____ ms (date ____)
 - [ ] **Observed error per cue.** With the delay entered, run the Cue test with 5 beeps at 500ms and read the "observed error" column.
   - Result: worst error ____ ms

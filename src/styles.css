@@ -245,7 +245,8 @@ tr[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2p
 .arm-numbers { gap: 36px; align-items: flex-start; margin-top: var(--s3); }
 .check:has(input:disabled), .check input:disabled { cursor: default; }
 .arm-numbers .bignum { font-size: 2.125rem; }
-.armed-view .remain { font-size: 4rem; }
+/* One line on phones too: a long countdown (up to 3540.000s) shrinks with the screen. */
+.armed-view .cue-panel .remain { font-size: min(3.5rem, 12vw); white-space: nowrap; }
 /* The toggle is at least 24px tall (WCAG 2.5.8). */
 details > summary { cursor: pointer; padding-block: 3px; }
 details[open] > summary + * { margin-top: var(--s2); }

@@ -212,7 +212,7 @@ describe('timing', () => {
     const ms = performance.now() - t0;
     expect(ranked.length).toBeGreaterThanOrEqual(0);
     expect(ms).toBeLessThan(3000);
-    console.log(`scoreWindow and ranking 5-15min: ${Math.round(ms)} ms, ${ranked.length} targets at risk up to ${T.maxRisk}`);
+    console.log(`scoreWindow and ranking 5-15min: ${Math.round(ms)}ms, ${ranked.length} targets at risk up to ${T.maxRisk}`);
   });
 });
 

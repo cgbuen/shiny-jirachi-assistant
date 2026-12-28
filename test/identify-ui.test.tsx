@@ -132,13 +132,13 @@ describe('Identify tab', () => {
   });
 
   describe('near-target check', () => {
-    it('defaults to the last committed target, and a typed seed replaces it', () => {
+    it('defaults to the last finished target, and a typed seed replaces it', () => {
       mount({ lastAim: { seed: 0xf500, frames: playTimeFrames(8, 2, 27), options: START_OPTIONS, seen: NOTHING_SEEN } });
       fillFive();
-      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last committed target (08m 02s 27F)');
+      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last finished target (08m 02s 27F)');
       type(screen.getByLabelText('Seed (hex)'), '2354');
       type(screen.getByLabelText('Seed (hex)'), 'F5');
-      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last committed target'); // 2 digits is not a seed
+      expect(screen.getByTestId('aim-source').textContent).toContain('Using F500, the last finished target'); // 2 digits is not a seed
       type(screen.getByLabelText('Seed (hex)'), '2354');
       expect(screen.getByTestId('aim-source').textContent).toBe('Using 2354 (typed).');
       expect(tinted().map((x) => x.children[0]!.textContent)).toEqual(['2354']);
@@ -329,7 +329,7 @@ describe('Identify tab', () => {
         };
         return { jobs, runner: runner as never };
       };
-      it('asks for the times nearest the last committed target and shows how far each is from it', async () => {
+      it('asks for the times nearest the last finished target and shows how far each is from it', async () => {
         const { jobs, runner } = stub();
         mount({ timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN } });
         own();
@@ -419,6 +419,50 @@ describe('Identify tab', () => {
         expect(screen.getByTestId('open-log')).toBeTruthy();
         r.rerender(<Identify {...props} runKey={2} />); // the next Run, with the same aim
         expect(screen.queryByTestId('open-log')).toBeNull();
+      });
+      it('keeps what was logged held through a new Run and a new aim, so starting over cannot log it twice', async () => {
+        const { runner } = stub();
+        const aim = { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN };
+        const props = { store: memoryStore(), character: R, hasIds: true, timesRunner: runner, onAddLog: vi.fn(() => ({ attached: false })) };
+        const r = render(<Identify {...props} lastAim={aim} runKey={1} />);
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        logRow();
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
+        r.rerender(<Identify {...props} lastAim={aim} runKey={null} />); // started over
+        r.rerender(<Identify {...props} lastAim={{ ...aim, seed: 0x3d60 }} runKey={2} />); // committed to another target, then abandoned
+        await waitFor(() => expect(screen.getByTestId('log-candidate').textContent).toBe('Added ✓'));
+        expect(screen.getAllByRole('button', { name: 'Added ✓' })).toHaveLength(2);
+      });
+      it('still holds what was logged after a reload, until Clear', async () => {
+        const { runner } = stub();
+        const props = { character: R, hasIds: true, timesRunner: runner, lastAim: { seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN }, onAddLog: vi.fn(() => ({ attached: false, id: 'x' })) };
+        const store = memoryStore();
+        const a = render(<Identify {...props} store={store} />);
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        logRow();
+        fireEvent.click(screen.getByRole('button', { name: 'Log without a candidate' }));
+        a.unmount();
+        render(<Identify {...props} store={store} />);
+        await waitFor(() => expect(screen.getByTestId('log-candidate').textContent).toBe('Added ✓'));
+        expect(screen.getAllByRole('button', { name: 'Added ✓' })).toHaveLength(2);
+        fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+        own();
+        await waitFor(() => expect(f500Cell()).toContain('(+62)'));
+        expect(screen.queryByRole('button', { name: 'Added ✓' })).toBeNull();
+      });
+      it('works out play times with the character the aim was made with, unless another seed is typed', async () => {
+        const jobs: Character[] = [];
+        const who = { name: R.name, gender: R.gender, starter: R.starter, clock: R.clock, tid: R.tid, sid: R.sid, frame: 4500 };
+        const later: Character = { ...R, tid: 1, sid: 2, starter: 'Torchic' };
+        render(<Identify store={memoryStore()} character={later} hasIds={true}
+          lastAim={{ seed: 0xf500, frames: P, options: START_OPTIONS, seen: NOTHING_SEEN, who }}
+          timesRunner={(job) => { jobs.push(job.character); return { done: new Promise(() => {}), cancel: () => {} }; }} />);
+        own();
+        await waitFor(() => expect(jobs.at(-1)).toMatchObject({ tid: R.tid, sid: R.sid, starter: 'Mudkip' }));
+        type(screen.getByLabelText('Seed (hex)'), '3D60');
+        await waitFor(() => expect(jobs.at(-1)).toMatchObject({ tid: 1, sid: 2, starter: 'Torchic' }));
       });
       it('without a candidate, the log records the nearest candidate with its play time, and works out the result and notes', async () => {
         const onAddLog = mountPicking();
@@ -729,7 +773,13 @@ describe('Identify tab', () => {
 });
 
 describe('Identify in the app', () => {
-  beforeEach(() => { vi.spyOn(performance, 'now').mockImplementation(() => 1000); });
+  let clock = 1000;
+  beforeEach(() => { clock = 1000; vi.spyOn(performance, 'now').mockImplementation(() => clock); });
+  /** Runs the armed timer out. */
+  const finishTimer = async () => {
+    clock += 10 * 60_000;
+    await waitFor(() => expect(screen.getByTestId('done')).toBeTruthy());
+  };
   const TECH: Technique = { ...DEFAULT_TECHNIQUE, windowMinutes: [8, 8], maxRisk: 'high' };
   const panel = (id: string) => within(document.getElementById(`panel-${id}`)!);
 
@@ -755,27 +805,27 @@ describe('Identify in the app', () => {
     bestNudgeAt(C, OUTCOMES.find((o) => o.zigzagoon === z && o.wurmple === w && o.wingull === g)!, frames)?.seed;
   const stored = (store: KeyValueStore) => JSON.parse(store.getItem('shiny-jirachi-assistant:v1')!).lastAim as { seed: number; frames: number; options: unknown; seen: unknown } | undefined;
 
-  it('the aimed seed becomes the seed of the armed nudge, and it is remembered', async () => {
+  it('the aimed seed becomes the seed of the nudge once the timer finishes, and it is remembered', async () => {
     const store = memoryStore();
-    const run = await armR(store);
+    await armR(store);
     const want = nudgeSeed(false, false, false);
     expect(want).toEqual(expect.any(Number)); // the seed of a nudge exists for this outcome
-    // Picking a different target returns to the Run, so the tabs work again and the aim is still known.
-    fireEvent.click(run.getByRole('button', { name: 'Pick a different target' }));
+    expect(stored(store)).toBeUndefined(); // nothing is aimed until the save can have been made
+    await finishTimer(); // the other tabs work again
     fireEvent.click(screen.getByRole('tab', { name: 'Identify' }));
-    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last committed target`);
+    expect(panel('identify').getByTestId('aim-source').textContent).toContain(`Using ${hex4(want!)}, the last finished target`);
     expect(stored(store)).toMatchObject({ seed: want, frames: P });
     // The options the nudge asked for and the encounters ticked are kept with it, for Identify's play times.
     const n = bestNudgeAt(C, OUTCOMES[7]!, P)!;
     expect(stored(store)).toMatchObject({ options: n.variant, seen: { zigzagoon: false, wurmple: false, wingull: false } });
   });
 
-  it('the Calculator\'s Load from Run brings the encounters, options and aimed time of the last committed target', async () => {
+  it('the Calculator\'s Load from Run brings the encounters, options and aimed time of the last finished target', async () => {
     const store = memoryStore();
     const run = await armR(store);
     fireEvent.click(run.getByLabelText('Zigzagoon'));
+    await finishTimer();
     await waitFor(() => expect(stored(store)).toMatchObject({ seen: { zigzagoon: true, wurmple: false, wingull: false } }));
-    fireEvent.click(run.getByRole('button', { name: 'Pick a different target' }));
     fireEvent.click(screen.getByRole('tab', { name: 'Calculator' }));
     fireEvent.click(panel('calculator').getByText('Load from Run'));
     const aim = stored(store)!;
@@ -788,12 +838,11 @@ describe('Identify in the app', () => {
   it('the aim follows the encounters ticked in the armed view', async () => {
     const store = memoryStore();
     const run = await armR(store);
-    const combos: [string, boolean, boolean, boolean][] = [['Zigzagoon', true, false, false], ['Wurmple', true, true, false], ['Wingull', true, true, true]];
-    for (const [name, z, w, g] of combos) {
-      fireEvent.click(run.getByLabelText(name));
-      const want = nudgeSeed(z, w, g);
-      if (want !== undefined) await waitFor(() => expect(stored(store)).toMatchObject({ seed: want, frames: P }));
-    }
+    for (const name of ['Zigzagoon', 'Wurmple']) fireEvent.click(run.getByLabelText(name));
+    const want = nudgeSeed(true, true, false);
+    expect(want).toEqual(expect.any(Number));
+    await finishTimer();
+    await waitFor(() => expect(stored(store)).toMatchObject({ seed: want, frames: P, seen: { zigzagoon: true, wurmple: true, wingull: false } }));
   });
 
   it('play times need the TID: Identify says so before the TID and shows times after', async () => {

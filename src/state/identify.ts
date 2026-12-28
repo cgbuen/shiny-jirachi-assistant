@@ -2,6 +2,8 @@ import type { Berry } from '../core/jirachi';
 import { NATURES, natureIndex } from '../core/natures';
 import { NO_EVS, type Observation, type Six } from '../core/identify';
 import type { IdRow } from '../core/gen3';
+import type { Character } from '../core/checksum';
+import { parsePlan } from './run';
 import { clampInt } from '../core/u32';
 import { NOTHING_SEEN, type Seen } from '../core/nudge';
 import { START_OPTIONS } from '../core/planner';
@@ -56,6 +58,13 @@ export const DEFAULT_IDENTIFY: IdentifyState = {
 export const MAX_OBSERVATIONS = 2;
 
 
+/** Ready for another Jirachi: what was read off the last one goes, the display settings stay. */
+export const clearedIdentify = (s: IdentifyState): IdentifyState =>
+  ({ ...DEFAULT_IDENTIFY, tune: s.tune, range: s.range, approxRange: s.approxRange });
+
+/** True when `clearedIdentify` would change nothing. */
+export const isCleared = (s: IdentifyState): boolean => JSON.stringify(s) === JSON.stringify(clearedIdentify(s));
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 /** A copy of `t` with entry `i` replaced. */
 export const setSix = (t: Six, i: number, v: number): Six =>
@@ -99,6 +108,18 @@ export interface LastAim {
   seed: number; frames: number; options: OptionVariant; seen: Seen;
   /** The Bias and cue type the Run was armed with. Missing in a record saved before they were kept. */
   bias?: number; mode?: CueMode;
+  /** Who it was aimed for. A later Run that was left unfinished does not change it. Missing in a record saved before it was kept. */
+  who?: AimedFor;
+}
+
+/** The character's identity with the TID, SID and frame of the Run that read them. */
+export type AimedFor = IdRow & Pick<Character, 'name' | 'gender' | 'starter' | 'clock'>;
+
+function parseWho(raw: unknown): AimedFor | undefined {
+  const ids = parseLastIds(raw);
+  if (!ids) return undefined;
+  const { name, gender, starter, clock } = parsePlan(raw);
+  return { ...ids, name, gender, starter, clock };
 }
 
 /** The options in a saved record, or null when any is missing or not one of the game's choices. */
@@ -127,7 +148,8 @@ export function parseLastAim(raw: unknown): LastAim | null {
   const seen: Seen = { zigzagoon: s.zigzagoon === true, wurmple: s.wurmple === true, wingull: s.wingull === true };
   const bias = typeof raw.bias === 'number' && Number.isFinite(raw.bias) ? raw.bias : undefined;
   const mode = CUE_MODES.find((m) => m === raw.mode);
-  return { seed, frames, options, seen: isRecord(raw.seen) ? seen : NOTHING_SEEN, ...(bias !== undefined && mode !== undefined ? { bias, mode } : {}) };
+  const who = parseWho(raw.who);
+  return { seed, frames, options, seen: isRecord(raw.seen) ? seen : NOTHING_SEEN, ...(bias !== undefined && mode !== undefined ? { bias, mode } : {}), ...(who ? { who } : {}) };
 }
 
 /** The ids of the last Run that read a TID, kept after the Run ends so Identify and the Calculator can still use them. */
@@ -136,6 +158,13 @@ export function parseLastIds(raw: unknown): IdRow | null {
   const { frame, tid, sid } = raw;
   const int = (v: unknown, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= hi;
   return int(frame, 16_776_959) && int(tid, 65535) && int(sid, 65535) ? { frame, tid, sid } : null;
+}
+
+/** The candidates logged since Identify was last cleared: what was logged, and the entry it went to. */
+export function parseLogged(raw: unknown): ReadonlyMap<string, string | undefined> {
+  if (!Array.isArray(raw)) return new Map();
+  return new Map(raw.flatMap((e): [string, string | undefined][] =>
+    Array.isArray(e) && typeof e[0] === 'string' ? [[e[0], typeof e[1] === 'string' ? e[1] : undefined]] : []));
 }
 
 /** What the form means: observations that were entered (some stat > 0), turned into core observations. */

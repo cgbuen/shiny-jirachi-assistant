@@ -101,7 +101,7 @@ export function ArmedView(props: {
         <>
           <CueRunner run={run} settings={props.cue} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} onTick={tick}>
             <div class="mute">Time remaining</div>
-            <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span> <small>s</small></div>
+            <div class="bignum remain"><span ref={left} data-testid="remaining">{((remaining(engine, cfg, now()) ?? 0) / 1000).toFixed(3)}</span><small>s</small></div>
             <div class="mute small">elapsed <span class="mono" ref={spent} data-testid="armed-elapsed">{formatStopwatch(elapsed(engine, now()))}</span> · target play time <span data-testid="armed-target">{formatPlayTime(s.target!)}</span>{aim ? <span data-testid="armed-aim"> · {hex4(aim.seed)} · {spreadOf(aim.seed).nature}</span> : null}</div>
           </CueRunner>
           {s.armError ? <p class="notice" role="alert">Refused: {s.armError}.</p> : null}

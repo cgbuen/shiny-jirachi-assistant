@@ -23,7 +23,7 @@ function fakeDisplay(hz: number, phase: number) {
 
 describe('nearest frame selection', () => {
   for (const hz of [30, 60, 120]) {
-    it(`offline choice is within half a frame at ${hz} Hz for many target phases`, () => {
+    it(`offline choice is within half a frame at ${hz}Hz for many target phases`, () => {
       const period = 1000 / hz;
       const frames = Array.from({ length: 400 }, (_, i) => 3.7 + i * period);
       for (let k = 0; k < 500; k++) {
@@ -33,7 +33,7 @@ describe('nearest frame selection', () => {
       }
     });
 
-    it(`the frame loop fires every cue once, within half a frame, at ${hz} Hz`, () => {
+    it(`the frame loop fires every cue once, within half a frame, at ${hz}Hz`, () => {
       for (const phase of [0, 1.3, 5.1, 9.9]) {
         const d = fakeDisplay(hz, phase);
         const cues = scheduleCues(cuesFor(3000, 500, 5), 100, 0);
@@ -46,12 +46,12 @@ describe('nearest frame selection', () => {
         for (const f of fired) {
           // The first cue may not have a measured period yet, but 1/60s is the right size for 60Hz and
           // the bound below uses the true period for the others.
-          if (f.index > 0) expect(Math.abs(f.errorMs), `${hz} Hz phase ${phase} cue ${f.index}`).toBeLessThanOrEqual(d.period / 2 + 1e-9);
+          if (f.index > 0) expect(Math.abs(f.errorMs), `${hz}Hz phase ${phase} cue ${f.index}`).toBeLessThanOrEqual(d.period / 2 + 1e-9);
         }
       }
     });
 
-    it(`the online choice equals the offline nearest frame at ${hz} Hz`, () => {
+    it(`the online choice equals the offline nearest frame at ${hz}Hz`, () => {
       const d = fakeDisplay(hz, 2.2);
       const period = d.period;
       const target = 1000.4;

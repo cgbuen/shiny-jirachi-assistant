@@ -135,6 +135,12 @@ describe('attachIdentification', () => {
       expect(attachIdentification([], found(), null, fb()).attempts[0]!.outcome).toEqual({ shiny: null, notes: '' });
     });
   });
+  it('a standalone entry takes the character and ids of the aim, not those of a later Run', () => {
+    const who = { name: 'ＡＢ', gender: 'Girl' as const, starter: 'Torchic' as const, clock: '00:00' as const, tid: 5, sid: 6, frame: 4600 };
+    const s = standaloneAttempt(armed(), CTX, { options: START_OPTIONS, seen: { zigzagoon: false, wurmple: false, wingull: false }, who });
+    expect(s).toMatchObject({ idFrame: 4600, character: { name: 'ＡＢ', gender: 'Girl', starter: 'Torchic', clock: '00:00', tid: 5, sid: 6 } });
+    expect(validateAttempt(s)).toEqual(s);
+  });
   it('standalone entries are valid even without a TID', () => {
     const s = standaloneAttempt(initialRun(), CTX);
     expect(validateAttempt(s)).toEqual(s);

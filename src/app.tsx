@@ -109,9 +109,9 @@ export function App(props: { runner?: Runner; planRunner?: PlanRunner; technique
       character: aimedCharacter, aimFrames: lastAim?.frames ?? null, idFrame: ids?.frame ?? null, useBlocked: blocked,
       onUse: (c) => dispatch({ type: 'plan', patch: { name: c.name, gender: c.gender, starter: c.starter, clock: c.clock } }),
     }} />,
-    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter} runKey={run.startedAt} onOpenLog={() => setTab('log')}
+    identify: () => <Identify store={store} lastAim={lastAim} bias={{ byMode: settings.biasByMode, apply: settings.setBiasFor }} hasIds={ids !== null} character={aimedCharacter} runKey={run.startedAt} finishedRun={run.finished ? run.startedAt : null} onOpenLog={() => setTab('log')}
       onAddLog={(found, aim, derived) => {
-        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), lastAim, ids), derived);
+        const r = attachIdentification(log.attempts, found, aim, standaloneAttempt(run, context(), aim ?? (lastAim ? { options: lastAim.options, seen: lastAim.seen } : null), ids), derived);
         log.replaceAll(r.attempts);
         return { attached: r.attached, id: r.id };
       }} inLog={(id) => log.attempts.some((a) => a.id === id)} />,

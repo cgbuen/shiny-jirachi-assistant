@@ -67,10 +67,10 @@ struct Driver {
         r.textSpeed = .fast; r.battleSceneOn = false; r.battleStyle = .set; r.sound = .stereo; r.buttonMode = .la; r.frameType = 2
 
         var cases: [[String: Any]] = []
-        cases.append(search("R current options 0 to 15 min", r, minFrames: 0, maxFrames: 15 * 3600 + 3599, tune: false, keep: nil))
-        cases.append(search("R current options 0 to 12 min (whole minutes, ends inclusive)", r, minFrames: 0, maxFrames: 12 * 3600 + 3599, tune: false, keep: nil))
-        cases.append(search("R tuned 5 to 8 min", r, minFrames: 5 * 3600, maxFrames: 8 * 3600 + 3599, tune: true, keep: 40))
-        cases.append(search("R tuned 0 to 59 min", r, minFrames: 0, maxFrames: 59 * 3600 + 3599, tune: true, keep: 40))
+        cases.append(search("R current options 0 to 15min", r, minFrames: 0, maxFrames: 15 * 3600 + 3599, tune: false, keep: nil))
+        cases.append(search("R current options 0 to 12min (whole minutes, ends inclusive)", r, minFrames: 0, maxFrames: 12 * 3600 + 3599, tune: false, keep: nil))
+        cases.append(search("R tuned 5 to 8min", r, minFrames: 5 * 3600, maxFrames: 8 * 3600 + 3599, tune: true, keep: 40))
+        cases.append(search("R tuned 0 to 59min", r, minFrames: 0, maxFrames: 59 * 3600 + 3599, tune: true, keep: 40))
         cases.append(search("R tuned full range", r, minFrames: -5, maxFrames: 999_999, tune: true, keep: 40))
         cases.append(search("R tuned one frame", r, minFrames: 8 * 3600 + 2 * 60 + 27, maxFrames: 8 * 3600 + 2 * 60 + 27, tune: true, keep: nil))
         cases.append(search("R empty range", r, minFrames: 100, maxFrames: 99, tune: false, keep: nil))
@@ -91,7 +91,7 @@ struct Driver {
             s.buttonMode = ButtonMode.allCases[rng.below(3)]; s.frameType = 1 + rng.below(20)
             cases.append(search("random \(k) untuned full range", s, minFrames: 0, maxFrames: SeedSettings.maxFrames, tune: false, keep: nil))
             let start = rng.below(SeedSettings.maxFrames - 7200)
-            cases.append(search("random \(k) tuned 2 min window", s, minFrames: start, maxFrames: start + 7199, tune: true, keep: nil))
+            cases.append(search("random \(k) tuned 2min window", s, minFrames: start, maxFrames: start + 7199, tune: true, keep: nil))
         }
 
         let doc: [String: Any] = [

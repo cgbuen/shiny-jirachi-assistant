@@ -1,3 +1,4 @@
+import type { AimedFor } from './identify';
 import type { Attempt, DerivedOutcome, Identification } from '../core/attemptlog';
 import { newAttemptId } from '../core/attemptlog';
 import type { Character } from '../core/checksum';
@@ -74,13 +75,17 @@ export function attachIdentification(
  * and encounters of the last aimed target when there is one. `ids` are the TID, SID and frame to record. They default
  * to the live Run's, but after a Run is reset the Identify tab still uses the remembered ones, so the caller passes those.
  */
-export function standaloneAttempt(run: RunState, ctx: Context, aimed: { options: OptionVariant; seen: Seen } | null = null, ids: IdRow | null = run.id): Attempt {
+export function standaloneAttempt(run: RunState, ctx: Context, aimed: { options: OptionVariant; seen: Seen; who?: AimedFor | undefined } | null = null, ids: IdRow | null = run.id): Attempt {
   const from = aimed?.seen ?? run.seen;
   const seen = { seenZigzagoon: from.zigzagoon, seenWurmple: from.wurmple, seenWingull: from.wingull };
+  // Who the aim was made for wins over the live Run, which may be a later one that was left unfinished.
+  const who = aimed?.who;
+  const id = who ?? ids;
+  const identity = who ? { name: who.name, gender: who.gender, starter: who.starter, clock: who.clock } : {};
   return {
     id: ctx.id ?? newAttemptId(ctx.now), at: new Date(ctx.now).toISOString(),
-    character: { ...runCharacter(run), tid: ids?.tid ?? 0, sid: ids?.sid ?? 0, ...(aimed?.options ?? {}), ...seen },
-    constants: ctx.plan, cues: cueSnapshot(ctx), idFrame: ids?.frame ?? null, aim: null,
+    character: { ...runCharacter(run), ...identity, tid: id?.tid ?? 0, sid: id?.sid ?? 0, ...(aimed?.options ?? {}), ...seen },
+    constants: ctx.plan, cues: cueSnapshot(ctx), idFrame: id?.frame ?? null, aim: null,
     outcome: { shiny: null, notes: '' }, identification: null,
   };
 }

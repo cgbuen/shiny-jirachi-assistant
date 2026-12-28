@@ -237,19 +237,19 @@ describe('Target step', () => {
 
   it('makes a list for ten seconds ahead: the default pick has that lead to spare, and a row inside it is still usable', async () => {
     const start = playTimeFrames(8, 0, 0);
-    const fixed = fixedPlanRunner(Array.from({ length: 6 }, (_, i) => start + i * 600)).runner; // targets 10 s apart
+    const fixed = fixedPlanRunner(Array.from({ length: 6 }, (_, i) => start + i * 600)).runner; // targets 10s apart
     await toTarget(tech({ windowMinutes: [8, 8], maxRisk: 'high' }), 'Mudkip', fixed);
     await waitTargets();
     const cue0 = targetForPlay(start, 4500, DEFAULT_PLAN);
     const shown = () => screen.getByTestId('stopwatch').textContent;
     const was = shown();
-    clock = 1000 + cue0 - 7000; // the first target is 7 s away: usable (5 s needed) but inside the 10 s lead
+    clock = 1000 + cue0 - 7000; // the first target is 7s away: usable (5s needed) but inside the 10s lead
     await waitFor(() => expect(shown()).not.toBe(was), { timeout: 5000 });
     fireEvent.click(run().getByLabelText('20s')); // makes the list again at this time
     const first = targets().find((tr) => cell(tr, 0) === formatPlayTime(start))!;
     expect(first).toBeDefined();
     expect(first.classList.contains('grey')).toBe(false); // still usable by hand
-    expect(screen.getByTestId('selected-target').textContent).toContain(formatPlayTime(start + 600)); // but the default is the next, with 17 s to spare
+    expect(screen.getByTestId('selected-target').textContent).toContain(formatPlayTime(start + 600)); // but the default is the next, with 17s to spare
   });
 
   describe('nature filter', () => {
