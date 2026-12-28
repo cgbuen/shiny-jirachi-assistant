@@ -6,7 +6,8 @@ import { planRowNatures } from '../core/desired';
 import type { Attempt } from '../core/attemptlog';
 import { DEFAULT_PLAN, type PlanConstants } from '../core/flowplan';
 import { DEFAULT_TECHNIQUE, type Technique } from '../core/planner';
-import { DEFAULT_CUES, type CueSettings } from '../cues/gating';
+import { DEFAULT_CUES, flashEnabled, soundEnabled, type CueSettings } from '../cues/gating';
+import { prefersReducedMotion } from '../cues/render';
 import type { PlanRunner } from '../worker/plan-job';
 import { workerPlanRunner } from '../worker/plan-runner';
 import { ArmedView } from './armed-view';
@@ -52,6 +53,8 @@ export function Run(props: {
   const technique = props.technique ?? DEFAULT_TECHNIQUE;
   const plan = props.plan ?? DEFAULT_PLAN;
   const cues = props.cues ?? RUN_CUES;
+  const cue = props.cue ?? DEFAULT_CUES;
+  const flashes = flashEnabled(cue, props.reducedMotion ?? prefersReducedMotion());
   const idx = (st: RunStep) => ORDER.indexOf(st);
   const at = idx(s.step);
   const mode = (st: RunStep): Mode => (idx(st) < at ? 'done' : st === s.step ? 'active' : 'locked');
@@ -70,7 +73,7 @@ export function Run(props: {
   }, [s.step, s.target, s.want, s.id, s.plan]);
 
   if (s.armed) {
-    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} cue={props.cue ?? DEFAULT_CUES} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.onIdentify ? { onIdentify: props.onIdentify } : {})} {...(props.inLog ? { inLog: props.inLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
+    return <ArmedView state={s} dispatch={dispatch} plan={plan} cues={cues} cue={cue} {...(props.onLog ? { onLog: props.onLog } : {})} {...(props.onIdentify ? { onIdentify: props.onIdentify } : {})} {...(props.inLog ? { inLog: props.inLog } : {})} {...(props.reducedMotion === undefined ? {} : { reducedMotion: props.reducedMotion })} />;
   }
 
   return (
@@ -88,6 +91,8 @@ export function Run(props: {
         <button type="button" class="btn primary big" disabled={!planReady(p)} onClick={() => dispatch({ type: 'start', now: performance.now() })}>Start</button>
         <span class="stopwatch mono mute"> 0:00.0</span>
         <p class="mute small">See Settings &gt; Timing Constants and Cues.</p>
+        {/* The last point where the output can still be changed: Start locks the other tabs. */}
+        {soundEnabled(cue) ? <p class="mute small" data-testid="start-bluetooth">Sound cues are on. Bluetooth audio plays late, so use wired or built-in speakers.</p> : null}
       </Step>
 
       <Step n={3} id="tid" title="TID" mode={mode('tid')}
@@ -103,7 +108,7 @@ export function Run(props: {
       </Step>
 
       <Step n={5} id="arm" title="Commit" mode={mode('arm')}>
-        <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} />
+        <ArmStep state={s} dispatch={dispatch} plan={plan} cues={cues} elapsedMs={elapsed} flashes={flashes} sound={soundEnabled(cue)} />
       </Step>
     </div>
   );

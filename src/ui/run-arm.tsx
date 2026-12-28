@@ -7,7 +7,7 @@ import { variableConfig, type RunCues, type RunAction, type RunState } from '../
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 /** The Arm step: the target and lead time, the Frame and Offset in a collapsed Details section, and the Arm button. */
-export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; elapsedMs: number }) {
+export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => void; plan: PlanConstants; cues: RunCues; elapsedMs: number; flashes: boolean; sound: boolean }) {
   const { state: s, dispatch, plan: k } = props;
   if (s.target === null || s.id === null) return null;
   const { interval, beeps } = props.cues;
@@ -18,6 +18,8 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
   const needed = cueSpan(interval, beeps) + RUN_MARGIN_MS;
   const ok = lead >= needed;
   const cfg = variableConfig(offset, k.fps, props.cues);
+  // Named after what will happen: with flashing off and no sound, only the sweep bar marks the cues.
+  const signals = [...(props.flashes ? ['flashes'] : []), ...(props.sound ? ['beeps'] : [])].join(' and ') || 'ticks on the sweep bar';
   return (
     <div class="stack">
       <div class="stack tight">
@@ -26,7 +28,7 @@ export function ArmStep(props: { state: RunState; dispatch: (a: RunAction) => vo
       </div>
       <details data-testid="arm-details">
         <summary class="mute">Details</summary>
-        <p class="mute" data-testid="arm-cues">Cues: {beeps} flashes, {interval}ms apart, the last one at the target.</p>
+        <p class="mute" data-testid="arm-cues">Cues: {beeps} {signals}, {interval}ms apart, the last one at the target.</p>
         <div class="row arm-numbers">
           <div><div class="mute small">Frame (submitted)</div><output class="bignum" aria-label="Frame">{frame}</output><div class="mute small">frame {s.id.frame} {k.idFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.idFrameAdjustment)}</div></div>
           <div><div class="mute small">Offset (ms)</div><output class="bignum" aria-label="Offset">{offset}</output><div class="mute small">(P {k.finalFrameAdjustment < 0 ? '−' : '+'} {Math.abs(k.finalFrameAdjustment)}) / {k.fps} + {k.extraDelayMs}</div></div>
