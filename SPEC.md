@@ -692,7 +692,7 @@ Tab bar dimmed and disabled; an always-visible **Pick a different target** (a pl
 ##### Game Options card
 
 - The Game Options card has one line above six equal boxes, "Check off Pokemon you encounter during the run (the first 3 are already counted by required battles):", with your starter, the rival starter and Poochyena checked and disabled, then the three usable ones, one column on phones.
-- With no nudge and none of the three ticked (which may only mean none met yet), the card has no warning border and no table: "No options to set yet. Check off Pokemon as you meet them and this will update.", then "Meet none of these three? Move your target N frames later, to (time), and set: (options)" with a plain Move target button.
+- With no nudge and none of the three ticked (which may only mean none met yet), the card has no warning border and no table: "No options to set yet. Check off Pokemon as you meet them and this will update.", then "Back at the lab without meeting any of these three? Move your target N frames later, to (time), and set: (options)" with a plain Move target button.
 - With no nudge and any of the three ticked, the card has the warning border and reads "This play time won't work with the Pokemon you met.", then "Move your target N frames later, to (time), then set: (options)" with a primary "Move target to (time)" button.
 - When the aim has moved and no nudge exists, the Move target and Undo buttons share one row with "The aim was moved from ..." right after Undo, and no sentence about the cue span margin is shown (the nearest time is already limited to times that far ahead).
 - Disabled checkboxes use the default cursor.

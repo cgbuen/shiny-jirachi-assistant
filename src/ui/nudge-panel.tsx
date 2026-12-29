@@ -78,14 +78,14 @@ export function NudgePanel(props: {
         <>
           <p><strong>This play time won't work with the Pokemon you met.</strong></p>
           {near
-            ? <p data-testid="reaim-row">Move your target {move}, then set: <span class="mono">{options}</span></p>
+            ? <p data-testid="reaim-row">Move your target {move}, then set: <span class="mono reaim-options">{options}</span></p>
             : <p class="mute" data-testid="no-reaim">No later play time near this one reaches a shiny for these encounters in time.</p>}
         </>
       ) : (
         <>
           <p>No options to set yet. Check off Pokemon as you meet them and this will update.</p>
           {near
-            ? <p class="mute" data-testid="reaim-row">Meet none of these three? Move your target {move}, and set: <span class="mono">{options}</span></p>
+            ? <p class="mute" data-testid="reaim-row">Back at the lab without meeting any of these three? Move your target {move}, and set: <span class="mono reaim-options">{options}</span></p>
             : <p class="mute" data-testid="no-reaim">If you meet none of these three, no later play time near this one reaches a shiny in time.</p>}
         </>
       )}

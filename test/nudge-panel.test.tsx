@@ -186,7 +186,7 @@ describe('Nudge panel', () => {
     const panel = screen.getByTestId('nudge-panel');
     expect(panel.classList.contains('bad')).toBe(false);
     expect(panel.textContent).toContain('No options to set yet. Check off Pokemon as you meet them and this will update.');
-    expect(screen.getByTestId('reaim-row').textContent).toMatch(/^Meet none of these three\? Move your target \d+ frames? (later|earlier), to .+, and set: /);
+    expect(screen.getByTestId('reaim-row').textContent).toMatch(/^Back at the lab without meeting any of these three\? Move your target \d+ frames? (later|earlier), to .+, and set: /);
     expect(panel.querySelector('table')).toBeNull();
     expect(run().getByRole('button', { name: 'Move target' }).classList.contains('primary')).toBe(false);
   });

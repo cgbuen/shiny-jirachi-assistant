@@ -173,7 +173,8 @@ textarea.input { height: auto; padding: 6px 9px; }
 /* A line that may be empty but keeps its height, so what is below it does not move. */
 .line-hold { min-block-size: 1.5em; }
 .btn.pad { width: 100%; padding: 18px; font-size: 1rem; }
-.tag { display: inline-block; border-radius: 99px; padding: 1px 10px; font: 600 0.75rem var(--sans); border: 1px solid var(--line); vertical-align: baseline; letter-spacing: 0; }
+.tag { display: inline-block; white-space: nowrap; border-radius: 99px; padding: 1px 10px; font: 600 0.75rem var(--sans); border: 1px solid var(--line); vertical-align: baseline; letter-spacing: 0; }
+.reaim-options { display: block; } /* all six options start their own line, so none is left behind on the sentence */
 .tag.ok { color: var(--ok); border-color: var(--ok); }
 .tag.warn, .tag.bad { color: var(--warn); border-color: var(--warn); }
 .tag.high { color: var(--bad); border-color: var(--bad); } /* red, the High risk level: 5.5:1 or better on every surface in both themes */
